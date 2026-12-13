@@ -1,0 +1,235 @@
+import "server-only";
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
+import { db } from "@/lib/db";
+
+/* ───────────────────────── Cookie session ───────────────────────── */
+
+export const SESSION_COOKIE = "an_session";
+const SESSION_DAYS = 30;
+
+export type DbUser = {
+  id: string;
+  email: string;
+  mobile: string | null;
+  name: string | null;
+  verified: number;
+  createdAt: number;
+};
+
+/** Placeholder domain used when a person signs up with a mobile number only. */
+export const MOBILE_EMAIL_DOMAIN = "mobile.arthavednepse.local";
+
+export function mobileToEmail(mobile: string): string {
+  return `${mobile}@${MOBILE_EMAIL_DOMAIN}`;
+}
+
+export function displayEmail(email: string): string | null {
+  return email.endsWith(`@${MOBILE_EMAIL_DOMAIN}`) ? null : email;
+}
+
+/* ───────────────────────── Passwords ───────────────────────── */
+
+export function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `scrypt$${salt}$${hash}`;
+}
+
+export function verifyPassword(password: string, stored: string | null | undefined): boolean {
+  if (!stored) return false;
+  const [scheme, salt, hash] = stored.split("$");
+  if (scheme !== "scrypt" || !salt || !hash) return false;
+  const test = crypto.scryptSync(password, salt, 64);
+  const known = Buffer.from(hash, "hex");
+  if (known.length !== test.length) return false;
+  return crypto.timingSafeEqual(test, known);
+}
+
+/* ───────────────────────── Users ───────────────────────── */
+
+const USER_COLS = "id, email, mobile, name, verified, createdAt";
+
+export async function findUserByEmail(email: string): Promise<(DbUser & { passwordHash: string }) | null> {
+  const r = await db.execute({
+    sql: `SELECT ${USER_COLS}, passwordHash FROM users WHERE email = ? LIMIT 1`,
+    args: [email.trim().toLowerCase()],
+  });
+  const row = r.rows[0];
+  if (!row) return null;
+  return row as unknown as DbUser & { passwordHash: string };
+}
+
+export async function findUserByMobile(mobile: string): Promise<DbUser | null> {
+  const r = await db.execute({
+    sql: `SELECT ${USER_COLS} FROM users WHERE mobile = ? LIMIT 1`,
+    args: [mobile],
+  });
+  const row = r.rows[0];
+  return row ? (row as unknown as DbUser) : null;
+}
+
+export async function createUser(input: {
+  email: string;
+  password: string;
+  name?: string;
+  mobile?: string | null;
+  verified?: boolean;
+}): Promise<DbUser> {
+  const now = Date.now();
+  const user: DbUser & { passwordHash: string } = {
+    id: crypto.randomUUID(),
+    email: input.email.trim().toLowerCase(),
+    mobile: input.mobile ?? null,
+    name: input.name?.trim() || null,
+    verified: input.verified ? 1 : 0,
+    createdAt: now,
+    passwordHash: hashPassword(input.password),
+  };
+  await db.execute({
+    sql: `INSERT INTO users (id, email, mobile, name, passwordHash, verified, createdAt)
+          VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    args: [user.id, user.email, user.mobile, user.name, user.passwordHash, user.verified, user.createdAt],
+  });
+  return user;
+}
+
+export async function touchUserVerified(userId: string) {
+  await db.execute({ sql: "UPDATE users SET verified = 1 WHERE id = ?", args: [userId] });
+}
+
+/* ───────────────────────── Sessions ───────────────────────── */
+
+export async function startSession(user: DbUser): Promise<string> {
+  const token = crypto.randomBytes(32).toString("hex");
+  const expiresAt = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
+  await db.execute({
+    sql: "INSERT INTO sessions (token, userId, expiresAt, createdAt) VALUES (?, ?, ?, ?)",
+    args: [token, user.id, expiresAt, Date.now()],
+  });
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_DAYS * 24 * 60 * 60,
+  });
+  return token;
+}
+
+export async function endSession() {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  if (token) await db.execute({ sql: "DELETE FROM sessions WHERE token = ?", args: [token] });
+  jar.delete(SESSION_COOKIE);
+}
+
+/* ───────────────────────── OTP ───────────────────────── */
+
+const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_COOLDOWN_MS = 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+
+/** Keep only digits. Accepts 98/97 prefixed 10 digit NEPAL numbers. */
+export function normalizeMobile(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "");
+  const local = digits.startsWith("977") ? digits.slice(3) : digits;
+  if (!/^9[678]\d{8}$/.test(local)) return null;
+  return local;
+}
+
+const sha = (value: string) => crypto.createHash("sha256").update(value).digest("hex");
+
+export type OtpIssue =
+  | { ok: true; code: string }
+  | { ok: false; error: string; retryAfter?: number };
+
+export async function issueOtp(identifier: string, purpose: string): Promise<OtpIssue> {
+  const last = await db.execute({
+    sql: "SELECT createdAt FROM otps WHERE email = ? AND purpose = ? ORDER BY createdAt DESC LIMIT 1",
+    args: [identifier, purpose],
+  });
+  const lastAt = Number(last.rows[0]?.createdAt ?? 0);
+  if (lastAt && Date.now() - lastAt < OTP_COOLDOWN_MS) {
+    return {
+      ok: false,
+      error: "Please wait a minute before you ask for a new code.",
+      retryAfter: Math.ceil((OTP_COOLDOWN_MS - (Date.now() - lastAt)) / 1000),
+    };
+  }
+
+  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+  await db.execute({ sql: "DELETE FROM otps WHERE email = ? AND purpose = ?", args: [identifier, purpose] });
+  await db.execute({
+    sql: `INSERT INTO otps (email, codeHash, purpose, expiresAt, attempts, createdAt)
+          VALUES (?, ?, ?, ?, 0, ?)`,
+    args: [identifier, sha(code), purpose, Date.now() + OTP_TTL_MS, Date.now()],
+  });
+  return { ok: true, code };
+}
+
+export type OtpResult = { ok: true } | { ok: false; error: string };
+
+export async function verifyOtp(identifier: string, code: string, purpose: string): Promise<OtpResult> {
+  const r = await db.execute({
+    sql: `SELECT codeHash, expiresAt, attempts FROM otps
+          WHERE email = ? AND purpose = ? ORDER BY createdAt DESC LIMIT 1`,
+    args: [identifier, purpose],
+  });
+  const row = r.rows[0];
+  if (!row) return { ok: false, error: "Ask for a code first." };
+  if (Number(row.expiresAt) < Date.now()) {
+    await db.execute({ sql: "DELETE FROM otps WHERE email = ? AND purpose = ?", args: [identifier, purpose] });
+    return { ok: false, error: "That code has expired. Ask for a new one." };
+  }
+  if (Number(row.attempts) >= OTP_MAX_ATTEMPTS) {
+    return { ok: false, error: "Too many wrong codes. Ask for a new one." };
+  }
+  if (sha(code.trim()) !== String(row.codeHash)) {
+    await db.execute({
+      sql: "UPDATE otps SET attempts = attempts + 1 WHERE email = ? AND purpose = ?",
+      args: [identifier, purpose],
+    });
+    return { ok: false, error: "Wrong code. Please try again." };
+  }
+  await db.execute({ sql: "DELETE FROM otps WHERE email = ? AND purpose = ?", args: [identifier, purpose] });
+  return { ok: true };
+}
+
+/* ───────────────────────── SMS delivery ───────────────────────── */
+
+/**
+ * Sends the OTP by SMS when a provider is configured.
+ * With no provider the code is written to the server log and returned to the
+ * caller as devCode, so local testing works without paying for SMS.
+ */
+export async function sendOtpSms(mobile: string, code: string): Promise<{ delivered: boolean; devCode?: string; note?: string }> {
+  const url = process.env.SMS_API_URL;
+  const key = process.env.SMS_API_KEY;
+  const text = `${code} is your Arthaved Nepse code. It expires in 5 minutes.`;
+
+  if (url && key) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ to: `977${mobile}`, message: text }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (res.ok) return { delivered: true };
+      console.error("SMS provider error", res.status);
+    } catch (e) {
+      console.error("SMS provider failed", (e as Error).message);
+    }
+  }
+
+  console.log(`[otp] ${mobile} -> ${code}`);
+  return {
+    delivered: false,
+    devCode: code,
+    note: "SMS provider is not configured, so the code is shown here.",
+  };
+}
+
+export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
