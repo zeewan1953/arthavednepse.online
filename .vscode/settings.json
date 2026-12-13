@@ -1,0 +1,51 @@
+{
+  // ACTION NEPSE — VS Code Workspace Settings
+  // Project: Advanced Computing & Trading Intelligence Optimization Network for Nepal Stock Exchange
+
+  "files.associations": {
+    "*.tsx": "typescriptreact",
+    "*.ts": "typescript",
+    "*.json": "jsonc"
+  },
+
+  "typescript.preferences.importModuleSpecifier": "relative",
+
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+
+  "eslint.validate": [
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact"
+  ],
+
+  "cSpell.words": [
+    "nepse",
+    "floorsheet",
+    "brokerwise",
+    "stockwise",
+    "merolagani",
+    "sharehub",
+    "nabil",
+    "sundhara",
+    "apScheduler",
+    "psycopg2"
+  ],
+
+  "workbench.colorTheme": "Default Dark Modern",
+  "workbench.iconTheme": "vscode-icons",
+
+  "explorer.excludeGitIgnore": true,
+  "files.exclude": {
+    "**/.git": true,
+    "**/.next": true,
+    "**/node_modules": true,
+    "**/.vercel": true,
+    "**/.vercel-tmp": true,
+    "**/__pycache__": true,
+    "**/*.pyc": true
+  }
+}

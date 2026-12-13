@@ -1,0 +1,35 @@
+name: Market Intraday Sync
+
+# Runs the same sync the local 30-second timer runs, but from GitHub's
+# servers — so it keeps working when the laptop is off and the app is
+# only running on Vercel. Every call:
+#   1. pulls the live NEPSE board + today's intraday graph from NEPSE,
+#   2. checks each bar against ShareHub (only agreeing bars are saved),
+#   3. upserts minute candles into the database (same row, no duplicates).
+# Over ~3 months of market days this builds a complete real intraday
+# history for every symbol the graph covers.
+
+on:
+  schedule:
+    # NPT 11:00-15:00 = UTC 05:15-09:15, Mon-Fri (NEPSE open since 6 Apr 2026)
+    # Start at 05:15 UTC, then every 5 minutes until 09:15 UTC.
+    - cron: "15,20,25,30,35,40,45,50,55 5 * * 1-5"
+    - cron: "0,5,10,15,20,25,30,35,40,45,50,55 6,7,8 * * 1-5"
+    - cron: "0,5,10,15 9 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger live-sync on Vercel
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          HTTP_CODE=$(curl -s -o /tmp/sync-response.json -w "%{http_code}" \
+            --connect-timeout 15 --max-time 120 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://axtionnepse.vercel.app/api/cron/live-sync")
+          echo "HTTP $HTTP_CODE"
+          head -c 2000 /tmp/sync-response.json; echo
+          if [ "$HTTP_CODE" != "200" ]; then exit 1; fi

@@ -1,0 +1,13 @@
+import Database from "better-sqlite3";
+const db = new Database("data/darisir.db", { readonly: true, fileMustExist: true });
+const g = (s, ...a) => db.prepare(s).get(...a);
+console.log("integrity:", g("PRAGMA integrity_check"));
+console.log("stocks rows/distinct:", g("SELECT COUNT(*) n, COUNT(DISTINCT symbol) d FROM stocks"));
+console.log("live_ohlc rows/distinct:", g("SELECT COUNT(*) n, COUNT(DISTINCT symbol) d FROM live_ohlc"));
+console.log("ohlcv latest:", g("SELECT COUNT(*) tot, COUNT(DISTINCT symbol || '|' || tradeDate) d, MAX(tradeDate) dt FROM stock_daily_ohlcv"));
+console.log("broker latest:", g("SELECT COUNT(*) n, COUNT(DISTINCT brokerCode) d, MAX(tradeDate) dt FROM merolagani_broker_daily"));
+console.log("intraday rows/distinct(sym,ts):", g("SELECT COUNT(*) n, (SELECT COUNT(*) FROM (SELECT DISTINCT symbol, ts FROM intraday_candles)) d FROM intraday_candles"));
+console.log("last live-sync logs:");
+for (const r of db.prepare("SELECT status, detail, duration_ms FROM sync_logs WHERE phase='live-sync' ORDER BY id DESC LIMIT 4").all()) console.log(" ", r);
+console.log("stored hash row:", g("SELECT k, substr(v,1,16) v, updated_at FROM live_sync_state WHERE k='payloadHash'"));
+db.close();

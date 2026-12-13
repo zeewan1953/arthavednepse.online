@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Action Nepse - Trading Dashboard</title>
+  <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:Arial,sans-serif; background:#101820; color:#fff; padding:20px; }
+    .dashboard { width:100%; max-width:1400px; margin:auto; }
+    .dashboard-header { margin-bottom:20px; }
+    .dashboard-header h1 { font-size:24px; margin-bottom:6px; }
+    .dashboard-header p { color:#9ca3af; font-size:14px; }
+    .chart-card { background:#18232f; border:1px solid #293746; border-radius:10px; padding:15px; }
+    .chart-toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px; }
+    .chart-toolbar h2 { font-size:18px; }
+    .timeframe-selector, .symbol-box { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .timeframe-selector button { background:#263545; color:white; border:1px solid #3b4b5c; padding:7px 12px; border-radius:5px; cursor:pointer; }
+    .timeframe-selector button:hover { background:#38516b; }
+    .timeframe-selector button.active { background:#1f6feb; border-color:#1f6feb; font-weight:bold; }
+    .symbol-box input { background:#101820; color:#fff; border:1px solid #3b4b5c; padding:7px 10px; border-radius:5px; width:130px; text-transform:uppercase; }
+    .symbol-box button { background:#263545; color:white; border:1px solid #3b4b5c; padding:7px 12px; border-radius:5px; cursor:pointer; }
+    #chart-container { width:100%; height:550px; position:relative; }
+    .ind-bar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+    .ind-bar button { background:#263545; color:#fff; border:1px solid #3b4b5c; padding:6px 10px; border-radius:5px; cursor:pointer; font-size:12px; }
+    .ind-bar button.on { background:#1f6feb; border-color:#1f6feb; font-weight:bold; }
+    .ind-bar button:disabled { opacity:.4; cursor:not-allowed; }
+    .symbol-box { position:relative; }
+    #suggest { position:absolute; top:100%; left:0; z-index:30; min-width:250px; max-height:240px; overflow:auto; background:#18232f; border:1px solid #3b4b5c; border-radius:6px; margin-top:4px; display:none; }
+    #suggest button { display:block; width:100%; text-align:left; background:transparent; border:0; color:#fff; padding:7px 10px; cursor:pointer; font-size:12px; }
+    #suggest button:hover { background:#263545; }
+    #meta { color:#9ca3af; font-size:12px; margin-bottom:12px; }
+    #status { color:#9ca3af; font-size:13px; margin-bottom:10px; min-height:18px; }
+    @media (max-width:768px) { #chart-container { height:400px; } }
+  </style>
+</head>
+<body>
+  <main class="dashboard">
+    <header class="dashboard-header">
+      <h1>Action Nepse</h1>
+      <p>NEPSE Market Analysis Dashboard</p>
+    </header>
+    <section class="chart-card">
+      <div class="chart-toolbar">
+        <h2>NEPSE Candlestick Chart</h2>
+        <div class="symbol-box">
+          <input id="symbol" value="NABIL" maxlength="20" aria-label="Stock symbol" autocomplete="off" />
+          <button id="loadSymbol" type="button">Load</button>
+          <div id="suggest" role="listbox"></div>
+        </div>
+        <div class="timeframe-selector" id="frames">
+          <button data-res="1">1m</button>
+          <button data-res="2">2m</button>
+          <button data-res="3">3m</button>
+          <button data-res="5">5m</button>
+          <button data-res="10">10m</button>
+          <button data-res="15">15m</button>
+          <button data-res="30">30m</button>
+          <button data-res="45">45m</button>
+          <button data-res="60">1h</button>
+          <button data-res="1D" class="active">1D</button>
+          <button data-res="1W">1W</button>
+          <button data-res="1M">1M</button>
+        </div>
+      </div>
+      <div class="ind-bar" id="indBar">
+        <button data-ind="bb">Bollinger Bands</button>
+        <button data-ind="ema">EMA 21</button>
+        <button data-ind="sma">SMA 20</button>
+        <button data-ind="rsi">RSI 14</button>
+        <button data-ind="stochrsi">Stoch RSI</button>
+        <button data-ind="atr">ATR 14</button>
+        <button data-ind="volume">Volume</button>
+        <button data-ind="obv">OBV</button>
+      </div>
+      <p id="meta">Data status loading…</p>
+      <p id="status">Loading…</p>
+      <div id="chart-container"></div>
+    </section>
+  </main>
+
+  <script>
+    var statusEl = document.getElementById('status');
+    var container = document.getElementById('chart-container');
+    var symbolEl = document.getElementById('symbol');
+    var resolution = '1D';
+    var realTimes = []; // index -> real epoch seconds (for axis labels)
+    var candles = [];   // validated candles with ordinal time
+    var indOn = { bb:false, ema:false, sma:false, rsi:false, stochrsi:false, atr:false, volume:true, obv:false };
+    var indSeries = {}; // key -> [series, ...]
+    var loadSeq = 0;    // drops stale responses (symbol/timeframe switch)
+
+    function fmtNpt(ts) {
+      var d = new Date((ts + 20700) * 1000);
+      var p = function (n) { return String(n).padStart(2, '0'); };
+      return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+    }
+
+    if (!window.LightweightCharts) {
+      statusEl.textContent = 'Chart library did not load. Check the internet connection.';
+      throw new Error('LightweightCharts missing');
+    }
+
+    var chart = LightweightCharts.createChart(container, {
+      width: container.clientWidth,
+      height: 550,
+      layout: {
+        background: { color: '#ffffff' },
+        textColor: '#191919'
+      },
+      grid: {
+        vertLines: { color: '#eeeeee' },
+        horzLines: { color: '#eeeeee' }
+      },
+      rightPriceScale: { borderColor: '#cccccc' },
+      timeScale: {
+        borderColor: '#cccccc', timeVisible: true, secondsVisible: false,
+        tickMarkFormatter: function (time) {
+          var i = Math.round(Number(time) / 86400);
+          return realTimes[i] != null ? fmtNpt(realTimes[i]) : '';
+        }
+      },
+      crosshair: { mode: LightweightCharts.CrosshairMode.Normal }
+    });
+
+    var candleSeries = chart.addSeries(LightweightCharts.CandlestickSeries, {
+      upColor: '#26a69a', downColor: '#ef5350',
+      borderUpColor: '#26a69a', borderDownColor: '#ef5350',
+      wickUpColor: '#26a69a', wickDownColor: '#ef5350'
+    });
+    var volumeSeries = chart.addSeries(LightweightCharts.HistogramSeries, {
+      priceScaleId: '', priceFormat: { type: 'volume' }
+    });
+    chart.priceScale('').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+
+    new ResizeObserver(function (entries) {
+      var r = entries[0].contentRect;
+      chart.applyOptions({ width: Math.floor(r.width), height: Math.floor(r.height) });
+    }).observe(container);
+
+    function clearIndicators() {
+      Object.keys(indSeries).forEach(function (k) {
+        indSeries[k].forEach(function (s) { try { chart.removeSeries(s); } catch (e) {} });
+      });
+      indSeries = {};
+    }
+    function line(points, color, width) {
+      var s = chart.addSeries(LightweightCharts.LineSeries, { color: color, lineWidth: width || 1, priceLineVisible: false, lastValueVisible: false });
+      s.setData(points.filter(function (p) { return Number.isFinite(p.value); }));
+      return s;
+    }
+    function smaArr(src, n) {
+      var out = [], sum = 0;
+      for (var i = 0; i < src.length; i++) { sum += src[i]; if (i >= n) sum -= src[i - n]; out.push(i >= n - 1 ? sum / n : null); }
+      return out;
+    }
+    function emaArr(src, n) {
+      var k = 2 / (n + 1), out = [], prev = null;
+      for (var i = 0; i < src.length; i++) { prev = prev == null ? src[i] : src[i] * k + prev * (1 - k); out.push(i >= n - 1 ? prev : null); }
+      return out;
+    }
+    function rsiArr(closes, n) {
+      var out = [], g = 0, l = 0;
+      for (var i = 0; i < closes.length; i++) {
+        if (i === 0) { out.push(null); continue; }
+        var d = closes[i] - closes[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0);
+        if (i <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; }
+        out.push(i >= n ? (l === 0 ? 100 : 100 - 100 / (1 + g / l)) : null);
+      }
+      return out;
+    }
+    function stochRsiArr(closes) {
+      var r = rsiArr(closes, 14), out = [];
+      for (var i = 0; i < closes.length; i++) {
+        var w = r.slice(Math.max(0, i - 13), i + 1).filter(function (v) { return v != null; });
+        if (w.length < 14 || r[i] == null) { out.push(null); continue; }
+        var mn = Math.min.apply(null, w), mx = Math.max.apply(null, w);
+        out.push(mx === mn ? null : (r[i] - mn) / (mx - mn) * 100);
+      }
+      return out;
+    }
+    function atrArr(cs, n) {
+      var out = [], prev = null;
+      for (var i = 0; i < cs.length; i++) {
+        var tr = i === 0 ? cs[i].high - cs[i].low : Math.max(cs[i].high - cs[i].low, Math.abs(cs[i].high - cs[i - 1].close), Math.abs(cs[i].low - cs[i - 1].close));
+        if (i < n) { out.push(null); continue; }
+        prev = i === n ? tr : prev;
+        if (i > n) prev = (prev * (n - 1) + tr) / n;
+        out.push(prev);
+      }
+      return out;
+    }
+    function obvArr(cs) {
+      var out = [], v = 0;
+      for (var i = 0; i < cs.length; i++) {
+        if (i > 0) { if (cs[i].close > cs[i - 1].close) v += cs[i].volume || 0; else if (cs[i].close < cs[i - 1].close) v -= cs[i].volume || 0; }
+        out.push(v);
+      }
+      return out;
+    }
+    function pts(values) { return values.map(function (v, i) { return { time: candles[i].time, value: v }; }); }
+    function renderIndicators() {
+      clearIndicators();
+      if (!candles.length) return;
+      var closes = candles.map(function (c) { return c.close; });
+      if (indOn.bb) {
+        var m = smaArr(closes, 20), up = [], dn = [];
+        for (var i = 0; i < closes.length; i++) {
+          if (i < 19) { up.push(null); dn.push(null); continue; }
+          var s = 0; for (var j = i - 19; j <= i; j++) s += (closes[j] - m[i]) * (closes[j] - m[i]);
+          var sd = Math.sqrt(s / 20); up.push(m[i] + 2 * sd); dn.push(m[i] - 2 * sd);
+        }
+        indSeries.bb = [line(pts(m), '#787b86'), line(pts(up), '#2962ff'), line(pts(dn), '#2962ff')];
+      }
+      if (indOn.ema) indSeries.ema = [line(pts(emaArr(closes, 21)), '#f59e0b')];
+      if (indOn.sma) indSeries.sma = [line(pts(smaArr(closes, 20)), '#8e24aa')];
+      if (indOn.rsi) indSeries.rsi = [line(pts(rsiArr(closes, 14)), '#7e57c2')];
+      if (indOn.stochrsi) indSeries.stochrsi = [line(pts(stochRsiArr(closes)), '#ec407a')];
+      if (indOn.atr) indSeries.atr = [line(pts(atrArr(candles, 14)), '#26a69a')];
+      if (indOn.obv) indSeries.obv = [line(pts(obvArr(candles)), '#ab47bc')];
+      volumeSeries.applyOptions({ visible: !!indOn.volume });
+    }
+    document.querySelectorAll('#indBar button').forEach(function (b) {
+      if (b.dataset.ind === 'volume') b.classList.add('on');
+      b.addEventListener('click', function () {
+        var k = b.dataset.ind;
+        indOn[k] = !indOn[k];
+        b.classList.toggle('on', indOn[k]);
+        renderIndicators();
+      });
+    });
+
+    async function loadMeta(symbol) {
+      var el = document.getElementById('meta');
+      try {
+        var r = await fetch('/api/chart/market-overview?symbol=' + encodeURIComponent(symbol), { cache: 'no-store' });
+        var j = await r.json();
+        if (!r.ok || j.error) throw new Error(j.error || 'failed');
+        el.textContent = 'Stock: ' + j.symbol + ' · Timeframe: ' + resolution + ' · Source: ' + j.dataStatus.source + ' · Type: ' + (j.dataKind === 'live' ? 'Live' : 'Historical (end-of-day)') + ' · Last update: ' + (loadedAtText || '-') + ' · Loaded candles: ' + candles.length;
+      } catch (e) { el.textContent = 'Data status unavailable.'; }
+    }
+    var loadedAtText = '';
+    function validBar(o, h, l, c) {
+      return [o, h, l, c].every(function (v) { return Number.isFinite(v) && v > 0; })
+        && h >= l && h >= Math.max(o, c) && l <= Math.min(o, c);
+    }
+
+    async function load() {
+      var seq = ++loadSeq;
+      var symbol = (symbolEl.value || 'NABIL').trim().toUpperCase();
+      symbolEl.value = symbol;
+      candleSeries.setData([]); volumeSeries.setData([]); clearIndicators();
+      candles = []; realTimes = [];
+      statusEl.textContent = 'Loading ' + symbol + ' ' + resolution + '…';
+      try {
+        var url = '/api/chart/udf/history?symbol=' + encodeURIComponent(symbol) + '&resolution=' + resolution + '&countback=1500';
+        var res = await fetch(url, { cache: 'no-store' });
+        var data = await res.json();
+        if (seq !== loadSeq) return; // stale response, a newer load owns the chart
+        if (!res.ok || data.s === 'error') throw new Error(data.errmsg || 'Request failed');
+        if (data.s === 'no_data' || !Array.isArray(data.t) || !data.t.length) {
+          statusEl.textContent = 'No data for ' + symbol + ' ' + resolution + '. Real minute data starts 2026-08-19; older intraday periods are empty, not filled.';
+          loadMeta(symbol);
+          return;
+        }
+        var seen = {}, vols = [], dropped = 0;
+        (data.t || []).forEach(function (_, i) {
+          var t = Number(data.t[i]), o = Number(data.o[i]), h = Number(data.h[i]), l = Number(data.l[i]), c = Number(data.c[i]);
+          var v = data.v ? Number(data.v[i]) : 0;
+          if (!Number.isFinite(t) || seen[t] || !validBar(o, h, l, c)) { dropped++; return; }
+          seen[t] = true;
+          var idx = realTimes.length;
+          realTimes.push(t);
+          /* Ordinal axis: bar 0,1,2… mapped to epoch days. No weekend or
+             overnight gaps, same rule as the main chart. */
+          var ot = idx * 86400;
+          candles.push({ time: ot, open: o, high: h, low: l, close: c, volume: Number.isFinite(v) ? v : 0 });
+          if (Number.isFinite(v)) vols.push({ time: ot, value: v, color: c >= o ? 'rgba(38,166,154,0.5)' : 'rgba(239,83,80,0.5)' });
+        });
+        candles.sort(function (a, b) { return a.time - b.time; });
+        vols.sort(function (a, b) { return a.time - b.time; });
+        candleSeries.setData(candles.map(function (c) { return { time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }; }));
+        volumeSeries.setData(vols);
+        renderIndicators();
+        loadedAtText = new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        chart.timeScale().fitContent();
+        statusEl.textContent = symbol + ' ' + resolution + ' · ' + candles.length + ' valid candles · ' + dropped + ' invalid/duplicate dropped · ' + fmtNpt(realTimes[0]) + ' to ' + fmtNpt(realTimes[realTimes.length - 1]) + ' NPT';
+        loadMeta(symbol);
+      } catch (e) {
+        if (seq !== loadSeq) return;
+        candleSeries.setData([]); volumeSeries.setData([]); candles = []; realTimes = [];
+        statusEl.textContent = 'Could not load data: ' + e.message;
+        loadMeta(symbol);
+      }
+    }
+
+    document.querySelectorAll('#frames button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('#frames button').forEach(function (x) { x.classList.remove('active'); });
+        b.classList.add('active');
+        resolution = b.dataset.res;
+        load();
+      });
+    });
+    var suggestEl = document.getElementById('suggest');
+    var suggestTimer = null;
+    symbolEl.addEventListener('input', function () {
+      var q = symbolEl.value.trim().toUpperCase();
+      clearTimeout(suggestTimer);
+      if (q.length < 2) { suggestEl.style.display = 'none'; return; }
+      suggestTimer = setTimeout(async function () {
+        try {
+          var r = await fetch('/api/chart/udf/search?query=' + encodeURIComponent(q) + '&limit=12', { cache: 'no-store' });
+          var rows = await r.json();
+          if (!Array.isArray(rows) || !rows.length) { suggestEl.style.display = 'none'; return; }
+          suggestEl.innerHTML = '';
+          rows.forEach(function (row) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = row.symbol + ' — ' + (row.description || '');
+            b.addEventListener('click', function () {
+              symbolEl.value = row.symbol;
+              suggestEl.style.display = 'none';
+              load();
+            });
+            suggestEl.appendChild(b);
+          });
+          suggestEl.style.display = 'block';
+        } catch (e) { suggestEl.style.display = 'none'; }
+      }, 250);
+    });
+    document.addEventListener('click', function (e) {
+      if (!suggestEl.contains(e.target) && e.target !== symbolEl) suggestEl.style.display = 'none';
+    });
+
+    document.getElementById('loadSymbol').addEventListener('click', load);
+    symbolEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') load(); });
+    load();
+  </script>
+</body>
+</html>

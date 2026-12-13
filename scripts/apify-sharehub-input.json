@@ -1,0 +1,37 @@
+{
+  "crawlerType": "playwright:adaptive",
+  "startUrls": [
+    { "url": "https://sharehubnepal.com/" },
+    { "url": "https://sharehubnepal.com/company/NABIL" }
+  ],
+  "useSitemaps": true,
+  "maxCrawlDepth": 2,
+  "maxCrawlPages": 700,
+  "maxConcurrency": 2,
+  "requestTimeoutSecs": 60,
+  "maxRequestRetries": 3,
+  "dynamicContentWaitSecs": 10,
+  "respectRobotsTxtFile": true,
+  "htmlTransformer": "readableText",
+  "saveMarkdown": true,
+  "saveHtml": false,
+  "saveScreenshots": false,
+  "blockMedia": true,
+  "removeCookieWarnings": true,
+  "includeUrlGlobs": [
+    "https://sharehubnepal.com/company/*"
+  ],
+  "excludeUrlGlobs": [
+    "**/company/*/floorsheet**",
+    "**/company/*/broker-analysis**",
+    "**/company/*/fundamental-analysis/report-analysis**",
+    "**/account/**",
+    "**/subscription**",
+    "**/payment/**",
+    "**/profile**",
+    "**?*page=*"
+  ],
+  "removeElementsCssSelector": "nav, footer, script, style, noscript, svg, img[src^='data:'], [role=\"alert\"], [role=\"banner\"], [role=\"dialog\"], [role=\"alertdialog\"], [aria-modal=\"true\"], iframe[src*='googleads'], iframe[src*='doubleclick'], .adsbygoogle",
+  "proxyConfiguration": { "useApifyProxy": true },
+  "readableTextCharThreshold": 100
+}

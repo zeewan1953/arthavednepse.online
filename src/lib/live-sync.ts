@@ -1,0 +1,443 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { fetchMeroLaganiSummary, calcMeroPercent, type MeroMarketSummary } from "@/lib/merolagani";
+import { buildCheckedDailyBars, fetchNepseIndices, pricesAgree, checkBar } from "@/lib/dual-source";
+import { upsertDailyBars } from "@/lib/charting/store";
+import {
+  db,
+  saveLiveSnapshot,
+  saveStocks,
+  saveDailyOhlcv,
+  saveDailyIndex,
+  upsertBrokerDailySummary,
+  saveIntradayCandles,
+  saveIntradayCandlesBatch,
+  isRealSessionMinute,
+  getBrokerDailyHash,
+  computeHash,
+  type IntradayCandle,
+  type IndexDailyInput,
+} from "@/lib/db";
+import { isNepseTradingDay } from "@/lib/charting/calendar";
+
+/**
+ * Background live sync — runs inside the app server while the market is open.
+ *
+ * Why this exists: the /api/live request path used to fetch MeroLagani itself.
+ * With many tabs/users that meant many upstream fetches and many DB writes.
+ * Now ONE server-side tick every 30 seconds does the fetch and writes to the
+ * D: databases. Browser requests only read the database (see /api/live).
+ *
+ * No duplicates, by construction:
+ *  - stocks / live_ohlc: PRIMARY KEY(symbol) upsert.
+ *  - stock_daily_ohlcv: PRIMARY KEY(tradeDate, symbol) upsert.
+ *  - merolagani_broker_daily: PRIMARY KEY(tradeDate, brokerCode) upsert, and a
+ *    hash check skips the write entirely when nothing changed.
+ *  - intraday_candles: PRIMARY KEY(symbol, ts) upsert, one key per minute.
+ * Same data arriving twice simply overwrites the same row. Nothing is ever
+ * appended twice.
+ *
+ * No lag/hang: the tick is a single fetch + a few batched writes. If a tick is
+ * still running when the next one is due, it is skipped (never queued), so
+ * ticks can never pile up. Failures are logged to error_logs and the next tick
+ * retries; a failed tick never blocks page rendering.
+ *
+ * Dual-source accuracy (user requirement: NEPSE direct API + ShareHub API,
+ * analyse and verify, then keep only checked data):
+ *  - buildCheckedDailyBars() (dual-source.ts) merges the live board with the
+ *    direct NEPSE board and the ShareHub latest row for the same date.
+ *    Every bar must pass hard OHLCV checks; disagreements between sources
+ *    are logged and the live value is kept. Rejected bars never reach the DB.
+ *  - ShareHub verification (one page-1 request per traded symbol, max 6 at
+ *    a time) runs at most once every 10 minutes, not every 30 seconds, so
+ *    the page and the source are never loaded down. Manual calls always verify.
+ *  - The NEPSE index and sub-indices come from the direct NEPSE API every tick.
+ */
+
+const NPT = "Asia/Kathmandu";
+
+function nptDate(d = new Date()): string {
+  return d.toLocaleDateString("en-CA", { timeZone: NPT });
+}
+
+function normalizeDate(raw: string | undefined, fallback: string): string {
+  if (!raw) return fallback;
+  const head = raw.split(" ")[0].replace(/\//g, "-");
+  return /^\d{4}-\d{2}-\d{2}$/.test(head) ? head : fallback;
+}
+
+/** Stable hash of the parts that matter for change detection. */
+function stableHash(value: unknown): string {
+  const stable = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(stable);
+    if (v && typeof v === "object") {
+      return Object.keys(v as Record<string, unknown>)
+        .sort()
+        .reduce<Record<string, unknown>>((acc, k) => {
+          acc[k] = stable((v as Record<string, unknown>)[k]);
+          return acc;
+        }, {});
+    }
+    return v;
+  };
+  return createHash("sha256").update(JSON.stringify(stable(value))).digest("hex");
+}
+
+let running = false;
+
+// In-memory copy of the last good payload hash + rows. /api/live reads the DB,
+// this is only for change detection and status reporting.
+const state = {
+  lastRunAt: 0,
+  lastSuccessAt: 0,
+  lastHash: "",
+  lastStatus: "idle" as string,
+  lastError: null as string | null,
+  lastStocks: 0,
+  lastBrokers: 0,
+  runs: 0,
+  writes: 0,
+  skips: 0,
+  // Accuracy verification summary (dual-source). Updated on every verified tick.
+  lastVerifyAt: 0,
+  verifyShareHubChecked: 0,
+  verifyMatchedClose: 0,
+  verifyMatchedQty: 0,
+  verifyNepseLiveSymbols: 0,
+  verifyNepseMatchedClose: 0,
+  rejectedCount: 0,
+  rejectedSample: [] as Array<{ symbol: string; issue: string }>,
+  disagreementCount: 0,
+  disagreementSample: [] as Array<{ symbol: string; issue: string }>,
+  indexRows: 0,
+  chartRows: 0,
+  intradayCandles: 0,
+  intradaySymbols: 0,
+};
+
+export type LiveSyncStatus = typeof state & { running: boolean };
+
+export function getLiveSyncStatus(): LiveSyncStatus {
+  return { ...state, running };
+}
+
+// Persistent hash: survives a server restart, so the first tick after a
+// restart also knows "nothing changed" instead of rewriting everything.
+async function loadStoredHash(): Promise<string> {
+  try {
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS live_sync_state (
+        k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at INTEGER NOT NULL
+      )
+    `);
+    const r = await db.execute({ sql: "SELECT v FROM live_sync_state WHERE k = 'payloadHash'", args: [] });
+    return r.rows.length ? String(r.rows[0].v) : "";
+  } catch {
+    return "";
+  }
+}
+
+async function storeHash(hash: string): Promise<void> {
+  try {
+    await db.execute({
+      sql: `INSERT INTO live_sync_state(k, v, updated_at) VALUES('payloadHash', ?, ?)
+            ON CONFLICT(k) DO UPDATE SET v=excluded.v, updated_at=excluded.updated_at`,
+      args: [hash, Date.now()],
+    });
+  } catch {
+    /* in-memory hash still protects this process */
+  }
+}
+
+async function logSync(status: string, detail: string, durationMs: number, error?: string): Promise<void> {
+  try {
+    await db.execute({
+      sql: `INSERT INTO sync_logs(ts, attempt, phase, status, detail, duration_ms, error)
+            VALUES (?, 0, 'live-sync', ?, ?, ?, ?)`,
+      args: [Date.now(), status, detail, durationMs, error ?? null],
+    });
+  } catch {
+    /* logging must never break the tick */
+  }
+}
+
+/**
+ * One sync tick. Safe to call concurrently — overlapping calls return
+ * { skipped: true } immediately.
+ */
+export async function syncLiveOnce(reason = "timer"): Promise<{
+  skipped?: boolean;
+  changed?: boolean;
+  stocks?: number;
+  brokers?: number;
+  indexRows?: number;
+  chartRows?: number;
+  date?: string;
+  durationMs?: number;
+  error?: string;
+  rejected?: number;
+  disagreements?: number;
+  verify?: {
+    sharehubChecked: number;
+    matchedClose: number;
+    matchedQty: number;
+    nepseLiveSymbols: number;
+    nepseMatchedClose: number;
+  };
+}> {
+  if (running) {
+    state.skips++;
+    return { skipped: true };
+  }
+  // Market-closed guard: on a closed day (Sat/Sun/holiday) or outside the
+  // session no tick runs at all, so nothing is fetched, written or changed.
+  // Manual calls (cron button) still run, but every write below is already
+  // refused for non-session minutes by saveIntradayCandles(Batch).
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (reason === "timer" && (!isNepseTradingDay(nptDate()) || !isRealSessionMinute(nowSec))) {
+    state.lastStatus = "market_closed";
+    state.lastError = null;
+    state.runs++;
+    return { skipped: true };
+  }
+  running = true;
+  const started = Date.now();
+  state.lastRunAt = started;
+  try {
+    // Dual-source merge: live board + direct NEPSE board + ShareHub latest row.
+    // ShareHub check runs at most once per 10 minutes on timer ticks (manual = always),
+    // so the whole-board check never slows the 30-second tick or the source.
+    const manual = reason === "manual" || reason === "live-route-cold";
+    const shareHubDue = manual || Date.now() - state.lastVerifyAt > 10 * 60_000;
+    const merged = await buildCheckedDailyBars({ verifyWithShareHub: shareHubDue, verifyWithNepseLive: true });
+    const mero: MeroMarketSummary | null = merged.mero;
+    if (!mero?.stock?.detail?.length) {
+      state.lastStatus = "error";
+      state.lastError = "MeroLagani returned no stock data";
+      await logSync("error", state.lastError, Date.now() - started, state.lastError);
+      return { error: state.lastError, durationMs: Date.now() - started };
+    }
+    if (shareHubDue) state.lastVerifyAt = Date.now();
+    state.verifyShareHubChecked = merged.stats.sharehubChecked || state.verifyShareHubChecked;
+    if (merged.stats.sharehubChecked) state.verifyMatchedClose = merged.stats.sharehubMatchedClose;
+    if (merged.stats.sharehubChecked) state.verifyMatchedQty = merged.stats.sharehubMatchedQty;
+    state.verifyNepseLiveSymbols = merged.stats.nepseLiveSymbols;
+    state.verifyNepseMatchedClose = merged.stats.nepseMatchedClose;
+    state.rejectedCount = merged.rejected.length;
+    state.rejectedSample = merged.rejected.slice(0, 8);
+    state.disagreementCount = merged.disagreements.length;
+    state.disagreementSample = merged.disagreements.slice(0, 8);
+
+    const tradeDate = normalizeDate(mero.stock.date ?? mero.overall?.d, nptDate());
+    const turnoverBySymbol = new Map((mero.turnover?.detail ?? []).map((t) => [t.s, t]));
+
+    // Index values are fetched BEFORE the hash check, and included in the hash.
+    // So a new index value is never skipped just because stock prices did not move.
+    let indexRowsForHash: IndexDailyInput[] = [];
+    try {
+      const idx = await fetchNepseIndices();
+      const mk = (name: string, c: number, h: number, l: number, prev: number, chg: number, pct: number): IndexDailyInput | null => {
+        if (!name || !(c > 0)) return null;
+        if (checkBar(name, { open: c, high: h || c, low: l || c, close: c, volume: 0 }).length) return null;
+        return { indexName: name, open: 0, high: h || c, low: l || c, close: c, change: chg, perChange: pct || (prev ? (chg / prev) * 100 : 0), volume: 0 };
+      };
+      if (idx.main) { const r = mk("NEPSE Index", idx.main.current, idx.main.high, idx.main.low, idx.main.prevClose, idx.main.change, idx.main.perChange); if (r) indexRowsForHash.push(r); }
+      for (const s of idx.subs) { const r = mk(s.name, s.current, s.high, s.low, s.prevClose, s.change, s.perChange); if (r) indexRowsForHash.push(r); }
+    } catch { /* no index this tick; stock write still proceeds */ }
+
+    // Hash only the fields we persist, the CHECKED bars, and the index rows.
+    // If every source sends the same data again, the hash matches and we skip.
+    const payload = {
+      date: tradeDate,
+      mt: mero.mt,
+      checked: merged.bars.map((b) => [b.symbol, b.open, b.high, b.low, b.close, b.volume]),
+      rejected: merged.rejected.map((r) => r.symbol),
+      index: indexRowsForHash.map((r) => [r.indexName, r.close, r.change, r.perChange]),
+      broker: (mero.broker?.detail ?? []).map((b) => [b.b, b.p, b.s, b.t]),
+    };
+    const hash = stableHash(payload);
+    if (!state.lastHash) state.lastHash = await loadStoredHash();
+
+    // Accumulate today's real intraday graph ticks for every symbol.
+    // This must run even when the daily payload is unchanged (quiet tick):
+    // the graph grows minute by minute while prices barely move, and the
+    // hash only covers daily bars. Skipping here would lose real minutes.
+    const runAccumulate = async () => {
+      try {
+        const { accumulateTodayIntraday } = await import("@/lib/charting/intraday-accumulate");
+        const acc = await accumulateTodayIntraday();
+        state.intradayCandles = acc.candles + acc.indexCandles;
+        state.intradaySymbols = acc.symbols + acc.indexSymbols;
+      } catch { /* accumulation is best-effort */ }
+    };
+
+    if (hash === state.lastHash) {
+      await runAccumulate();
+      state.lastStatus = "unchanged";
+      state.lastError = null;
+      state.lastSuccessAt = Date.now();
+      state.runs++;
+      return { changed: false, stocks: state.lastStocks, brokers: state.lastBrokers, date: tradeDate, durationMs: Date.now() - started };
+    }
+
+    const activeStocks = mero.stock.detail.filter((s) => s.lp > 0 && s.q > 0);
+
+    // 1) Live snapshot (one row per symbol) + search table.
+    await saveLiveSnapshot(
+      mero.stock.detail.map((s) => {
+        const t = turnoverBySymbol.get(s.s);
+        return {
+          symbol: s.s,
+          openPrice: t?.op ?? 0,
+          highPrice: t?.h ?? 0,
+          lowPrice: t?.l ?? 0,
+          averageTradedPrice: t?.lp ?? 0,
+        };
+      }),
+    );
+    await saveStocks(
+      mero.stock.detail.map((s) => ({
+        symbol: s.s,
+        name: s.s,
+        lastTradedPrice: s.lp,
+        percentageChange: calcMeroPercent(s),
+        totalTradeQuantity: s.q,
+      })),
+    );
+
+    // 2) Today's daily OHLCV — ONLY the checked bars from the dual-source merge.
+    //    Bad bars were dropped in buildCheckedDailyBars and are reported above.
+    let stockRows = 0;
+    const checkedBySymbol = new Map(merged.bars.map((b) => [b.symbol, b]));
+    if (merged.bars.length) {
+      await saveDailyOhlcv(
+        tradeDate,
+        merged.bars.map((b) => ({
+          symbol: b.symbol,
+          open: b.open,
+          high: b.high,
+          low: b.low,
+          close: b.close,
+          volume: b.volume,
+          value: b.turnover,
+        })),
+      );
+      stockRows = merged.bars.length;
+    }
+
+    // 2b) The same checked bars into the chart database, so the chart and
+    // every analysis page see the same day. Upsert on (symbol, trade_date):
+    // repeated ticks update the same row, never duplicate. Best-effort — a
+    // chart write failure must not break the normal sync above.
+    let chartRows = 0;
+    if (merged.bars.length) {
+      try {
+        chartRows = await upsertDailyBars(
+          merged.bars.map((b) => ({
+            symbol: b.symbol,
+            tradeDate,
+            open: b.open,
+            high: b.high,
+            low: b.low,
+            close: b.close,
+            prevClose: null,
+            volume: b.volume,
+            turnover: b.turnover,
+            trades: null,
+            source: `dual-source:${b.source}`,
+            status: "ok" as const,
+          })),
+        );
+      } catch { /* chart write is best-effort */ }
+    }
+    state.chartRows = chartRows;
+
+    // 2c) Save the index rows fetched above (already checked, already in the hash).
+    let indexRowsSaved = 0;
+    if (indexRowsForHash.length) {
+      try { indexRowsSaved = await saveDailyIndex(tradeDate, indexRowsForHash); } catch { /* stock write already done */ }
+    }
+    state.indexRows = indexRowsSaved;
+    void checkedBySymbol;
+    void pricesAgree;
+
+    // 3b) Accumulate today's REAL intraday ticks for every symbol + index
+    //     (see runAccumulate above; unchanged ticks go through the same path).
+    await runAccumulate();
+
+    // 4) Broker daily summary — hash-checked so repeats cost nothing.
+    let brokerRows = 0;
+    const brokerDetail = mero.broker?.detail ?? [];
+    if (brokerDetail.length) {
+      const brokerDate = normalizeDate(mero.broker.date ?? tradeDate, tradeDate);
+      const brokers = brokerDetail
+        .map((b) => {
+          const code = b?.b != null ? String(b.b).trim() : "";
+          const p = Number(b?.p);
+          const s = Number(b?.s);
+          if (!code || !Number.isFinite(p) || !Number.isFinite(s)) return null;
+          return {
+            brokerCode: code,
+            brokerName: b?.n ? String(b.n) : "",
+            purchaseAmt: p,
+            sellAmt: s,
+            netAmt: p - s,
+            totalAmt: Number.isFinite(Number(b?.t)) ? Number(b.t) : p + s,
+          };
+        })
+        .filter(Boolean) as Array<{
+        brokerCode: string; brokerName: string; purchaseAmt: number; sellAmt: number; netAmt: number; totalAmt: number;
+      }>;
+      if (brokers.length) {
+        const newHash = computeHash(brokers);
+        const existingHash = await getBrokerDailyHash(brokerDate).catch(() => null);
+        if (existingHash !== newHash) {
+          brokerRows = await upsertBrokerDailySummary(brokerDate, brokers);
+        }
+      }
+    }
+
+    state.lastHash = hash;
+    await storeHash(hash);
+    state.lastStatus = "ok";
+    state.lastError = null;
+    state.lastSuccessAt = Date.now();
+    state.lastStocks = stockRows;
+    state.lastBrokers = brokerRows;
+    state.runs++;
+    state.writes++;
+    const durationMs = Date.now() - started;
+    const detail =
+      `live-sync ${reason}: ${stockRows} checked stocks (rejected ${merged.rejected.length}, ` +
+      `disagree ${merged.disagreements.length}), ${brokerRows} brokers, ${indexRowsSaved} index rows, ${chartRows} chart rows, ` +
+      `sharehub ${merged.stats.sharehubMatchedClose}/${merged.stats.sharehubChecked} close pulled, ` +
+      `nepse-direct live ${merged.stats.nepseLiveSymbols} symbols, ${tradeDate}`;
+    await logSync("success", detail, durationMs);
+    return {
+      changed: true,
+      stocks: stockRows,
+      brokers: brokerRows,
+      indexRows: indexRowsSaved,
+      chartRows,
+      date: tradeDate,
+      durationMs,
+      rejected: merged.rejected.length,
+      disagreements: merged.disagreements.length,
+      verify: {
+        sharehubChecked: merged.stats.sharehubChecked,
+        matchedClose: merged.stats.sharehubMatchedClose,
+        matchedQty: merged.stats.sharehubMatchedQty,
+        nepseLiveSymbols: merged.stats.nepseLiveSymbols,
+        nepseMatchedClose: merged.stats.nepseMatchedClose,
+      },
+    };
+  } catch (e) {
+    state.lastStatus = "error";
+    state.lastError = (e as Error)?.message ?? "unknown error";
+    const durationMs = Date.now() - started;
+    await logSync("error", `live-sync ${reason} failed`, durationMs, state.lastError);
+    return { error: state.lastError, durationMs };
+  } finally {
+    running = false;
+  }
+}

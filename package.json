@@ -1,0 +1,47 @@
+{
+  "name": "action-nepse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Advanced Computing & Trading Intelligence Optimization Network for Nepal Stock Exchange — NEPSE analytics and trading research platform",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "backtest:level": "vitest run tests/level-trading && node -e \"console.log('backtest: use GET /api/admin/level-trading/backtest?run=1')\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.104.1",
+    "@libsql/client": "^0.17.4",
+    "@rumess/nepse-api": "^1.0.5",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-virtual": "^3.14.34",
+    "better-sqlite3": "^12.11.1",
+    "chart.js": "^4.5.1",
+    "google-auth-library": "^10.7.0",
+    "groq-sdk": "^1.2.1",
+    "lightweight-charts": "^5.2.0",
+    "next": "16.2.7",
+    "pg": "^8.23.1",
+    "react": "19.2.4",
+    "react-chartjs-2": "^5.3.1",
+    "react-dom": "19.2.4",
+    "resend": "^6.12.4",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^20",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.7",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^3.2.7"
+  }
+}

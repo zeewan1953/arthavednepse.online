@@ -1,0 +1,19 @@
+{
+  // ACTION NEPSE — Recommended Extensions
+  // Install these extensions for the best development experience
+
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "dsznajder.es7-react-js-snippets",
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "ms-toolsai.jupyter",
+    "ms-vscode.vscode-json",
+    "redhat.vscode-yaml",
+    "tomoki1207.pdf",
+    "yzane.markdown-pdf"
+  ],
+
+  "unwantedRecommendations": []
+}

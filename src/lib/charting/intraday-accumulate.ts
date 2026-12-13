@@ -1,0 +1,132 @@
+import "server-only";
+import { isRealSessionMinute, saveIntradayCandlesBatch } from "@/lib/db";
+import { getSecurityIntradayPoints, getIndexIntradayPoints } from "@/lib/charting/index-history";
+import { aggregateIntraday } from "@/lib/charting/udf";
+import { listStockSymbols } from "@/lib/charting/store";
+import { fetchShareHubCompanyTicks, fetchShareHubIndexCandles } from "@/lib/dual-source";
+
+/**
+ * Accumulate today's REAL per-minute ticks for every stock + index into
+ * intraday_candles, so the 1m/5m/15m/30m/1h history grows day by day.
+ *
+ * Why this exists (user requirement: data must never be lost, laptop off or
+ * app closed must not matter):
+ *  - The chart used to fetch the NEPSE graph on demand and only persist it
+ *    when someone opened that symbol's chart. Symbols nobody opened were
+ *    never saved, and on Vercel the /tmp copy was lost on the next cold start.
+ *  - This function pulls the graph for EVERY symbol directly from NEPSE and
+ *    upserts real 1-minute candles keyed by (symbol, ts). Running it twice
+ *    overwrites the same rows — nothing is duplicated, and past days are
+ *    never touched (only today's graph ticks are read; a closed day gives
+ *    no ticks because isRealSessionMinute also refuses non-session minutes).
+ *
+ * Volume: the NEPSE graph gives price ticks only. Candles therefore carry
+ * volume 0 and the chart marks them no_volume; prices, highs and lows are
+ * real tick values, never invented from the daily bar.
+ */
+
+export type AccumulateResult = {
+  symbols: number; // stocks whose graph was fetched
+  candles: number; // 1-minute candles upserted
+  indexSymbols: number;
+  indexCandles: number;
+  errors: number;
+};
+
+/** Index symbols whose graph is fetched through getIndexIntradayPoints. */
+const INDEX_SYMBOLS = ["NEPSE INDEX", "BANKING", "DEVELOPMENT BANK", "HYDROPOWER", "FINANCE", "HOTEL", "LIFE INSURANCE", "MANUFACTURING", "MICROFINANCE", "NON LIFE INSURANCE", "OTHERS", "TRADING"] as const;
+
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
+  const result: AccumulateResult = { symbols: 0, candles: 0, indexSymbols: 0, indexCandles: 0, errors: 0 };
+
+  // 1) Index graphs (cheap: one call per index, today's ticks only).
+  //    ShareHub's live index candles come first (they carry volume); the
+  //    NEPSE graph ticks are the fallback. Real session minutes only.
+  const idxResults = await mapLimit([...INDEX_SYMBOLS], 4, async (sym) => {
+    try {
+      const candles = await fetchShareHubIndexCandles(sym).catch(() => []);
+      if (candles.length) {
+        return { sym, bars: candles.filter((c) => isRealSessionMinute(c.ts)).map((c) => ({ t: c.ts, o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume })) };
+      }
+      const pts = await getIndexIntradayPoints(sym).catch(() => [] as Array<[number, number]>);
+      const oneMin = aggregateIntraday(
+        pts.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: 0 })),
+        1,
+      ).filter((b) => isRealSessionMinute(b.t));
+      return { sym, bars: oneMin };
+    } catch {
+      return { sym, bars: [] as ReturnType<typeof aggregateIntraday> };
+    }
+  });
+  const idxRows: Array<{ symbol: string; candle: { ts: number; open: number; high: number; low: number; close: number; volume: number } }> = [];
+  for (const r of idxResults) {
+    if (r.bars.length) result.indexSymbols++;
+    result.indexCandles += r.bars.length;
+    for (const b of r.bars) idxRows.push({ symbol: r.sym, candle: { ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v ?? 0 } });
+  }
+  if (idxRows.length) {
+    // Index symbols are stored under their provider names; the chart reads
+    // them by the same symbol, so this stays consistent.
+    try { await saveIntradayCandlesBatch(idxRows); } catch { result.errors++; }
+  }
+
+  // 2) Every stock's security graph (bounded concurrency, real ticks only).
+  const stocks = await listStockSymbols().catch(() => [] as Array<{ symbol: string }>);
+  const syms = stocks.map((s) => s.symbol.toUpperCase());
+  const fetched = await mapLimit(syms, 6, async (sym) => {
+    try {
+      // ShareHub company trades first: real contract rates AND quantities,
+      // so the saved candles carry real per-minute volume. Its tick sum and
+      // last rate were verified against the day's volume/close. Fall back
+      // to the NEPSE security graph (price ticks, no volume) when empty.
+      const ticks = await fetchShareHubCompanyTicks(sym).catch(() => []);
+      if (ticks.length) {
+        const oneMin = aggregateIntraday(
+          ticks.map((t) => ({ ts: t.ts, open: t.price, high: t.price, low: t.price, close: t.price, volume: t.qty })),
+          1,
+        ).filter((b) => isRealSessionMinute(b.t));
+        return { sym, bars: oneMin };
+      }
+      const pts = await getSecurityIntradayPoints(sym);
+      const oneMin = aggregateIntraday(
+        pts.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: 0 })),
+        1,
+      ).filter((b) => isRealSessionMinute(b.t));
+      return { sym, bars: oneMin };
+    } catch {
+      result.errors++;
+      return { sym, bars: [] as ReturnType<typeof aggregateIntraday> };
+    }
+  });
+
+  const rows: Array<{ symbol: string; candle: { ts: number; open: number; high: number; low: number; close: number; volume: number } }> = [];
+  for (const r of fetched) {
+    if (r.bars.length) result.symbols++;
+    result.candles += r.bars.length;
+    for (const b of r.bars) rows.push({ symbol: r.sym, candle: { ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v ?? 0 } });
+  }
+
+  // Write in chunks so a single statement never gets huge.
+  const CHUNK = 2000;
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    try {
+      await saveIntradayCandlesBatch(rows.slice(i, i + CHUNK));
+    } catch {
+      result.errors++;
+    }
+  }
+  return result;
+}
