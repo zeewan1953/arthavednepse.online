@@ -149,7 +149,11 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     resetMessages();
     const cleanEmail = email.trim().toLowerCase();
 
-    if (!EMAIL_RE.test(cleanEmail)) return setError("Enter a valid email address.");
+    if (mode === "login") {
+      if (!cleanEmail) return setError("Enter your email and password.");
+    } else if (!EMAIL_RE.test(cleanEmail)) {
+      return setError("Enter a valid email address.");
+    }
     if (mode === "signup") {
       if (!name.trim()) return setError("Enter your full name.");
       if (!/^9[678]\d{8}$/.test(mobile.replace(/\D/g, "").replace(/^977/, ""))) {
@@ -526,7 +530,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
                 <Field label={mode === "signup" ? "Email address" : "Email or username"}>
                   <input
                     className={inputBase}
-                    type="email"
+                    type={mode === "signup" ? "email" : "text"}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"

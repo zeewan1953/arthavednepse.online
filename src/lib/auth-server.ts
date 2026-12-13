@@ -106,6 +106,48 @@ export async function updateUserPassword(userId: string, password: string) {
   });
 }
 
+/**
+ * Master login: a private owner ID + 4 digit PIN, no email and no OTP.
+ * Only scrypt hashes live in env (MASTER_ID_HASH, MASTER_PASSWORD_HASH),
+ * never the plain values. The master account gets a normal session, so
+ * every private page opens the same way.
+ */
+export function checkMasterCredentials(id: string, password: string): boolean {
+  const idHash = masterHash(process.env.MASTER_ID_HASH ?? "");
+  const pinHash = masterHash(process.env.MASTER_PASSWORD_HASH ?? "");
+  if (!idHash || !pinHash) return false;
+  const clean = String(id ?? "").trim();
+  const pin = String(password ?? "");
+  if (!clean || !pin) return false;
+  return verifyPassword(clean, idHash) && verifyPassword(pin, pinHash);
+}
+
+/** Master hashes are stored base64url encoded, so env parsers cannot change them. */
+function masterHash(value: string): string {
+  const clean = value.trim();
+  if (!clean) return "";
+  if (clean.startsWith("scrypt$")) return clean;
+  try {
+    return Buffer.from(clean, "base64url").toString("utf8");
+  } catch {
+    return "";
+  }
+}
+
+export async function ensureMasterUser(): Promise<DbUser> {
+  const email = mobileToEmail("master");
+  const existing = await findUserByEmail(email);
+  if (existing) return existing;
+  const created = await createUser({
+    email,
+    // Random password: the master account signs in with the master PIN only.
+    password: crypto.randomBytes(24).toString("hex"),
+    name: "Master",
+    verified: true,
+  });
+  return created;
+}
+
 /** A password change signs out every old device. */
 export async function deleteUserSessions(userId: string) {
   await db.execute({ sql: "DELETE FROM sessions WHERE userId = ?", args: [userId] });

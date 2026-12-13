@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   AUTH_OTP_PURPOSE,
+  checkMasterCredentials,
   displayEmail,
+  ensureMasterUser,
   findUserByEmail,
   issueOtp,
   maskedMobile,
@@ -25,6 +27,17 @@ export async function POST(req: NextRequest) {
 
     if (!email || !password) {
       return NextResponse.json({ ok: false, error: "Enter your email and password." }, { status: 400 });
+    }
+
+    // Master login: ID + 4 digit PIN, no email, no OTP, no mobile check.
+    if (checkMasterCredentials(email, password)) {
+      const master = await ensureMasterUser();
+      await startSession(master);
+      return NextResponse.json({
+        ok: true,
+        step: "done",
+        user: { name: "Master", email: null, mobile: null },
+      });
     }
 
     const user = await findUserByEmail(email);
