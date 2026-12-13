@@ -264,31 +264,9 @@ export default function AppHeader() {
           </div>
 
           {/* Right: Search + Notification Bell */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Level Trading — small button in the existing header toolbar */}
-            <Link
-              href="/level-trading"
-              title="Level Trading"
-              aria-label="Level Trading"
-              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-bold text-[#d4af37] transition hover:bg-[#d4af37]/10 sm:px-3 sm:text-xs"
-              style={{ border: "1px solid rgba(212,175,55,0.35)" }}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 20h18M6 16l4-5 3 3 5-7" />
-              </svg>
-              <span className="hidden min-[640px]:inline">Level Trading</span>
-            </Link>
-            {/* AI Stock Analysis — separate page, dashboard layout unchanged */}
-            <Link
-              href="/ai-analysis"
-              title="AI Stock Analysis"
-              aria-label="AI Stock Analysis"
-              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-bold text-[#d4af37] transition hover:bg-[#d4af37]/10 sm:px-3 sm:text-xs"
-              style={{ border: "1px solid rgba(212,175,55,0.55)" }}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zM19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9L19 15zM5 14l.7 2L7.7 16.7 5.7 17.4 5 19.4 4.3 17.4 2.3 16.7 4.3 16 5 14z"/></svg>
-              <span className="hidden min-[480px]:inline">AI Stock Analysis</span>
-            </Link>
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            {/* Divider keeps the market numbers separate from the actions */}
+            <div className="mx-0.5 hidden h-6 w-px sm:block" style={{ background: "rgba(0,0,0,0.10)" }} />
             {/* Search Button */}
             <StockSearchPopup />
             
