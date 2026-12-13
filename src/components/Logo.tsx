@@ -28,7 +28,7 @@ export function Logo({
           <span className="font-extrabold tracking-tight leading-none" style={{ fontSize: textSize }}>
             <span style={{ color: "#0f6b2f" }}>ARTHAVED</span> <span style={{ color: "#1d4ed8" }}>NEPSE</span>
           </span>
-          <span className="font-medium tracking-tight leading-none" style={{ fontSize: tagSize, color: "#64748B" }}>
+          <span className="hidden font-medium tracking-tight leading-none sm:block" style={{ fontSize: tagSize, color: "#64748B" }}>
             Provided by Zeewan Gadtaula
           </span>
         </span>

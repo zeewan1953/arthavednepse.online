@@ -227,20 +227,20 @@ export default function AppHeader() {
     <header className="sticky top-0 z-50">
       {/* ── Main Header Bar: Logo + Market Stats + Search ──── */}
       <div className="border-b" style={{ borderColor: "rgba(0,0,0,0.12)", background: "#fff" }}>
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-1.5 sm:gap-4 px-2 sm:px-4 py-1.5 sm:py-2.5">
+        <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-2 py-1.5 sm:gap-4 sm:px-4 sm:py-2">
           {/* Left: Logo + Market Stats */}
           <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
             {/* Logo */}
             <Link href="/" className="flex shrink-0 items-center">
-              <Logo variant="medium" size={28} />
+              <Logo variant="medium" size={24} />
             </Link>
 
-            {/* Market Stats - Responsive Size */}
-            <div className="flex items-center gap-2 sm:gap-5 text-xs sm:text-sm font-semibold overflow-x-auto whitespace-nowrap flex-1 min-w-0 scrollbar-hide">
-              <div className="flex items-baseline gap-1 sm:gap-1.5">
+            {/* Market Stats - one compact line on phones */}
+            <div className="flex items-center gap-1.5 sm:gap-5 text-xs sm:text-sm font-semibold whitespace-nowrap flex-1 min-w-0">
+              <div className="flex items-baseline gap-1 sm:gap-1.5 shrink-0">
                 <span className="text-[9px] sm:text-xs text-muted font-medium">NEPSE</span>
-                <span className="text-base sm:text-xl font-bold text-foreground">{num(indices.data?.index?.find(i => i.index === "NEPSE Index")?.currentValue ?? 0)}</span>
-                <span className={`text-xs sm:text-base font-bold ${(() => {
+                <span className="text-[15px] sm:text-xl font-bold tabular-nums text-foreground">{num(indices.data?.index?.find(i => i.index === "NEPSE Index")?.currentValue ?? 0)}</span>
+                <span className={`text-[10px] sm:text-base font-bold tabular-nums ${(() => {
                   const nepse = indices.data?.index?.find(i => i.index === "NEPSE Index");
                   return (nepse?.perChange ?? 0) >= 0 ? "text-up" : "text-down";
                 })()}`}>
@@ -250,21 +250,21 @@ export default function AppHeader() {
                   })()}
                 </span>
               </div>
-              <div className="hidden lg:flex items-center gap-3 text-xs">
+              <div className="hidden items-center gap-3 text-xs md:flex">
                 <div className="flex items-baseline gap-1">
                   <span className="text-muted font-medium">Turnover</span>
-                  <span className="font-bold text-foreground">{marketStats.totalValue}</span>
+                  <span className="font-bold tabular-nums text-foreground">{marketStats.totalValue}</span>
                 </div>
-                <div className="flex items-baseline gap-1">
+                <div className="hidden items-baseline gap-1 lg:flex">
                   <span className="text-muted font-medium">Volume</span>
-                  <span className="font-bold text-foreground">{marketStats.totalVolume}</span>
+                  <span className="font-bold tabular-nums text-foreground">{marketStats.totalVolume}</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Right: Search + Notification Bell */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
             {/* Divider keeps the market numbers separate from the actions */}
             <div className="mx-0.5 hidden h-6 w-px sm:block" style={{ background: "rgba(0,0,0,0.10)" }} />
             {/* Search Button */}
@@ -279,7 +279,7 @@ export default function AppHeader() {
       {/* ── Navigation (second line) ──────────────────── */}
       <nav className="border-b" style={{ borderColor: "rgba(0,0,0,0.12)", background: "#fff" }}>
         {/* Mobile: 3 grouped buttons (replaces the long nav list) */}
-        <div className="md:hidden px-2 py-1.5">
+        <div className="md:hidden px-2 py-1">
           <div className="flex gap-1.5">
             {MOBILE_GROUPS.map((g) => {
               const groupActive = g.items.some((it) => (it.href === "/" ? pathname === "/" : pathname.startsWith(it.href)));
@@ -289,7 +289,7 @@ export default function AppHeader() {
                   key={g.key}
                   onClick={() => setOpenGroup(isOpen ? null : g.key)}
                   aria-expanded={isOpen}
-                  className="flex flex-1 items-center justify-between gap-1 rounded-lg border px-2.5 py-2 text-[11px] font-semibold transition"
+                  className="flex flex-1 items-center justify-between gap-1 rounded-lg border px-2 py-1.5 text-[10.5px] font-semibold transition"
                   style={
                     isOpen || groupActive
                       ? { flex: "1 1 0", borderColor: "var(--primary)", background: "var(--primary)", color: "var(--text-inverse)" }
