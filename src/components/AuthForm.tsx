@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { GOOGLE_CLIENT_ID, googleRedirectUri, hasGoogleClientId } from "@/lib/google-auth";
 
 export default function AuthForm({ initialMode }: { initialMode: "login" | "signup" }) {
   const router = useRouter();
@@ -12,8 +13,7 @@ export default function AuthForm({ initialMode }: { initialMode: "login" | "sign
   const googleBtnRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-    if (!clientId || clientId.includes("PASTE")) return;
+    if (!hasGoogleClientId()) return;
 
     const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
     if (existing) { initGoogle(); return; }
@@ -27,13 +27,14 @@ export default function AuthForm({ initialMode }: { initialMode: "login" | "sign
   }, []);
 
   function initGoogle() {
-    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-    if (!clientId) return;
+    if (!hasGoogleClientId()) return;
     // @ts-ignore
     const google = window.google;
     if (!google?.accounts?.id) return;
     google.accounts.id.initialize({
-      client_id: clientId,
+      client_id: GOOGLE_CLIENT_ID,
+      // Env-driven origin: works on localhost and on the live site unchanged.
+      login_uri: googleRedirectUri(),
       callback: handleGoogleCredential,
       auto_select: false,
     });
