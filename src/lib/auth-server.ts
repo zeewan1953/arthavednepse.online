@@ -164,6 +164,15 @@ export function publicUser(user: DbUser) {
 
 /* ───────────────────────── OTP ───────────────────────── */
 
+/** Purpose tag for the sign-in / signup code. */
+export const AUTH_OTP_PURPOSE = "login";
+
+/** 98XXXXXXXX -> 98******01 */
+export function maskedMobile(mobile: string): string {
+  if (mobile.length !== 10) return mobile;
+  return `${mobile.slice(0, 2)}******${mobile.slice(-2)}`;
+}
+
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_COOLDOWN_MS = 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;

@@ -1,17 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  AUTH_OTP_PURPOSE,
   createUser,
   findUserByEmail,
+  findUserByMobile,
   isEmail,
-  startSession,
-  displayEmail,
+  issueOtp,
+  maskedMobile,
+  normalizeMobile,
+  sendOtpSms,
 } from "@/lib/auth-server";
 
 export const runtime = "nodejs";
 
 /**
- * POST /api/auth/signup  { name?, email, password }
- * Creates an email + password account and starts a session.
+ * POST /api/auth/signup { name, email, mobile, password }
+ * Creates the account but does NOT sign in. The account is only usable after
+ * POST /api/auth/otp/verify succeeds on the mobile number.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -19,20 +24,41 @@ export async function POST(req: NextRequest) {
     const email = String(body.email ?? "").trim().toLowerCase();
     const password = String(body.password ?? "");
     const name = String(body.name ?? "").trim();
+    const mobileRaw = String(body.mobile ?? "");
+    const mobile = normalizeMobile(mobileRaw);
 
+    if (!name) return NextResponse.json({ ok: false, error: "Enter your full name." }, { status: 400 });
     if (!isEmail(email)) return NextResponse.json({ ok: false, error: "Enter a valid email address." }, { status: 400 });
-    if (password.length < 8) return NextResponse.json({ ok: false, error: "Password must be at least 8 characters." }, { status: 400 });
+    if (!mobile) {
+      return NextResponse.json({ ok: false, error: "Enter a valid 10 digit mobile number." }, { status: 400 });
+    }
+    if (password.length < 8) {
+      return NextResponse.json({ ok: false, error: "Password must be at least 8 characters." }, { status: 400 });
+    }
 
     if (await findUserByEmail(email)) {
       return NextResponse.json({ ok: false, error: "This email is already registered. Please sign in." }, { status: 409 });
     }
+    if (await findUserByMobile(mobile)) {
+      return NextResponse.json({ ok: false, error: "This mobile number is already registered. Please sign in." }, { status: 409 });
+    }
 
-    const user = await createUser({ email, password, name });
-    await startSession(user);
+    await createUser({ email, password, name, mobile, verified: false });
 
+    const issued = await issueOtp(mobile, AUTH_OTP_PURPOSE);
+    if (!issued.ok) {
+      return NextResponse.json({ ok: false, error: issued.error, retryAfter: issued.retryAfter }, { status: 429 });
+    }
+
+    const sent = await sendOtpSms(mobile, issued.code);
     return NextResponse.json({
       ok: true,
-      user: { name: user.name ?? email.split("@")[0], email: displayEmail(user.email), mobile: user.mobile },
+      step: "otp",
+      mobile,
+      maskedMobile: maskedMobile(mobile),
+      delivered: sent.delivered,
+      devCode: sent.devCode ?? null,
+      note: sent.note ?? null,
     });
   } catch (err) {
     console.error("signup error", err);

@@ -6,17 +6,11 @@ import { useAuth } from "@/lib/useAuth";
 import { GOOGLE_CLIENT_ID, googleRedirectUri, hasGoogleClientId } from "@/lib/google-auth";
 
 type Mode = "login" | "signup";
-type Method = "email" | "mobile";
+type Step = "form" | "otp";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">{label}</span>
@@ -30,20 +24,23 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
   const auth = useAuth();
 
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [method, setMethod] = useState<Method>("email");
+  const [step, setStep] = useState<Step>("form");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Form fields
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [mobile, setMobile] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const [mobile, setMobile] = useState("");
+  // OTP step
+  const [maskedMobile, setMaskedMobile] = useState("");
   const [otp, setOtp] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
   const [devCode, setDevCode] = useState<string | null>(null);
+  const [resendIn, setResendIn] = useState(0);
 
   const googleBtnRef = useRef<HTMLDivElement>(null);
   const [googleReady, setGoogleReady] = useState(false);
@@ -55,24 +52,24 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
 
   function switchMode(next: Mode) {
     setMode(next);
+    setStep("form");
     resetMessages();
-    setOtpSent(false);
     setOtp("");
     setDevCode(null);
+    setMaskedMobile("");
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", next === "login" ? "/login" : "/signup");
     }
   }
 
-  function switchMethod(next: Method) {
-    setMethod(next);
-    resetMessages();
-    setOtpSent(false);
-    setOtp("");
-    setDevCode(null);
-  }
+  /* Resend countdown */
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((v) => v - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
 
-  /* Google button (kept at the bottom of the card) */
+  /* Google button */
   useEffect(() => {
     if (!hasGoogleClientId() || !googleBtnRef.current) return;
     const init = () => {
@@ -111,6 +108,12 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     document.head.appendChild(script);
   }, [mode]);
 
+  function finish(json: { user?: { name?: string; email?: string | null } }, fallbackName: string) {
+    auth.login(json.user?.name ?? fallbackName, json.user?.email ?? null);
+    router.push("/");
+    router.refresh();
+  }
+
   function handleGoogleCredential(response: any) {
     setLoading(true);
     resetMessages();
@@ -121,35 +124,59 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     })
       .then((r) => r.json())
       .then((j) => {
-        if (j.ok) {
-          auth.login(j.user?.name ?? "", j.user?.email ?? null);
-          router.push("/");
-          router.refresh();
-        } else setError(j.error ?? "Google sign-in failed. Please try again.");
+        if (j.ok) finish(j, "");
+        else setError(j.error ?? "Google sign-in failed. Please try again.");
       })
       .catch(() => setError("Google sign-in failed. Check your connection."))
       .finally(() => setLoading(false));
   }
 
-  async function submitEmail(e: React.FormEvent) {
+  /** Step 1: password (login) or full details (signup). No session starts here. */
+  async function submitForm(e: React.FormEvent) {
     e.preventDefault();
     resetMessages();
     const cleanEmail = email.trim().toLowerCase();
+
     if (!EMAIL_RE.test(cleanEmail)) return setError("Enter a valid email address.");
-    if (mode === "signup" && password.length < 8) return setError("Password must be at least 8 characters.");
+    if (mode === "signup") {
+      if (!name.trim()) return setError("Enter your full name.");
+      if (!/^9[678]\d{8}$/.test(mobile.replace(/\D/g, "").replace(/^977/, ""))) {
+        return setError("Enter a valid 10 digit mobile number.");
+      }
+      if (password.length < 8) return setError("Password must be at least 8 characters.");
+    }
 
     setLoading(true);
     try {
       const res = await fetch(mode === "signup" ? "/api/auth/signup" : "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email: cleanEmail, password }),
+        body: JSON.stringify({
+          name,
+          email: cleanEmail,
+          password,
+          mobile: mode === "signup" ? mobile : undefined,
+        }),
       });
       const json = await res.json();
       if (!json.ok) return setError(json.error ?? "Something went wrong. Please try again.");
-      auth.login(json.user?.name ?? name, json.user?.email ?? cleanEmail);
-      router.push("/");
-      router.refresh();
+
+      if (json.step === "otp") {
+        if (json.mobile) setMobile(String(json.mobile));
+        setMaskedMobile(json.maskedMobile ?? "");
+        setDevCode(json.devCode ?? null);
+        setOtp("");
+        setStep("otp");
+        setResendIn(60);
+        setNotice(
+          json.delivered
+            ? `Code sent to ${json.maskedMobile}.`
+            : "SMS is not set up yet, so the code is shown below."
+        );
+        return;
+      }
+
+      finish(json, cleanEmail);
     } catch {
       setError("Could not reach the server. Please try again.");
     } finally {
@@ -157,32 +184,12 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     }
   }
 
-  async function sendCode(e: React.FormEvent) {
-    e.preventDefault();
-    resetMessages();
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/otp/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mobile }),
-      });
-      const json = await res.json();
-      if (!json.ok) return setError(json.error ?? "Could not send the code.");
-      setOtpSent(true);
-      setDevCode(json.devCode ?? null);
-      setNotice(json.delivered ? `Code sent to ${json.mobile}.` : json.note ?? "Code created.");
-    } catch {
-      setError("Could not reach the server. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function verifyCode(e: React.FormEvent) {
+  /** Step 2: the code. This is the only call that starts a session. */
+  async function submitCode(e: React.FormEvent) {
     e.preventDefault();
     resetMessages();
     if (otp.length !== 6) return setError("Enter the 6 digit code.");
+
     setLoading(true);
     try {
       const res = await fetch("/api/auth/otp/verify", {
@@ -192,9 +199,29 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
       });
       const json = await res.json();
       if (!json.ok) return setError(json.error ?? "Could not verify the code.");
-      auth.login(json.user?.name ?? mobile, json.user?.email ?? null);
-      router.push("/");
-      router.refresh();
+      finish(json, email || mobile);
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function resendCode() {
+    resetMessages();
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile }),
+      });
+      const json = await res.json();
+      if (!json.ok) return setError(json.error ?? "Could not send a new code.");
+      setDevCode(json.devCode ?? null);
+      setMaskedMobile(json.maskedMobile ?? maskedMobile);
+      setResendIn(60);
+      setNotice(json.delivered ? `New code sent to ${json.maskedMobile}.` : "New code created.");
     } catch {
       setError("Could not reach the server. Please try again.");
     } finally {
@@ -203,12 +230,14 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
   }
 
   const inputBase =
-    "w-full rounded-xl border bg-surface px-3.5 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/20";
+    "w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/20";
+  const primaryBtn =
+    "flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-text-inverse transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
     <div className="mx-auto w-full max-w-5xl px-1 py-2 sm:px-0 sm:py-6">
       <div className="grid overflow-hidden rounded-3xl border border-border bg-surface shadow-xl lg:grid-cols-[1.05fr_1fr]">
-        {/* ── Brand panel (desktop only) ── */}
+        {/* Brand panel (desktop) */}
         <div className="relative hidden flex-col justify-between bg-gradient-to-br from-[#0b3d24] via-[#0f6b2f] to-[#0b2f5e] p-10 text-white lg:flex">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -239,222 +268,232 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
           <p className="text-[11px] text-white/40">Provided by Zeewan Gadtaula</p>
         </div>
 
-        {/* ── Form panel ── */}
+        {/* Form panel */}
         <div className="p-5 sm:p-8 lg:p-10">
           <div className="mb-6 flex justify-center lg:hidden">
             <Logo size={34} />
           </div>
 
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            {mode === "login" ? "Sign in" : "Create your account"}
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            {mode === "login" ? "Use your email or mobile number." : "Start with email, or use your mobile number."}
-          </p>
+          {step === "form" ? (
+            <>
+              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                {mode === "login" ? "Sign in" : "Create your account"}
+              </h1>
+              <p className="mt-1 text-sm text-muted">
+                {mode === "login"
+                  ? "Enter your email and password. We then send a code to your mobile."
+                  : "Fill in your details. We then send a code to your mobile."}
+              </p>
 
-          {/* Tabs */}
-          <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1">
-            {(["login", "signup"] as Mode[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => switchMode(m)}
-                className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                  mode === m ? "bg-surface text-foreground shadow-sm" : "text-muted hover:text-foreground"
-                }`}
-              >
-                {m === "login" ? "Login" : "Create account"}
-              </button>
-            ))}
-          </div>
+              <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1">
+                {(["login", "signup"] as Mode[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => switchMode(m)}
+                    className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                      mode === m ? "bg-surface text-foreground shadow-sm" : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    {m === "login" ? "Login" : "Create account"}
+                  </button>
+                ))}
+              </div>
 
-          {/* Method */}
-          <div className="mt-4 flex gap-2">
-            {([
-              ["email", "Email & password"],
-              ["mobile", "Mobile & OTP"],
-            ] as [Method, string][]).map(([m, label]) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => switchMethod(m)}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-                  method === m
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border text-muted hover:border-primary/40 hover:text-foreground"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {error && (
-            <div role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-down/30 bg-down-bg px-3 py-2.5 text-sm text-down">
-              <span className="mt-0.5 text-xs">⚠</span>
-              <span>{error}</span>
-            </div>
-          )}
-          {notice && !error && (
-            <div className="mt-4 rounded-xl border border-up/30 bg-up-bg px-3 py-2.5 text-sm text-up">{notice}</div>
-          )}
-
-          {/* Email form */}
-          {method === "email" && (
-            <form onSubmit={submitEmail} className="mt-5 space-y-4">
-              {mode === "signup" && (
-                <Field label="Full name (optional)">
-                  <input
-                    className={`${inputBase} border-border`}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Ram Bahadur"
-                    autoComplete="name"
-                  />
-                </Field>
+              {error && (
+                <div role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-down/30 bg-down-bg px-3 py-2.5 text-sm text-down">
+                  <span className="mt-0.5 text-xs">⚠</span>
+                  <span>{error}</span>
+                </div>
               )}
-              <Field label="Email address">
-                <input
-                  className={`${inputBase} border-border`}
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  required
-                />
-              </Field>
-              <Field label="Password">
-                <div className="relative">
+
+              <form onSubmit={submitForm} className="mt-5 space-y-4">
+                {mode === "signup" && (
+                  <Field label="Full name">
+                    <input
+                      className={inputBase}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Ram Bahadur Thapa"
+                      autoComplete="name"
+                      required
+                    />
+                  </Field>
+                )}
+
+                <Field label={mode === "signup" ? "Email address" : "Email or username"}>
                   <input
-                    className={`${inputBase} border-border pr-16`}
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
-                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    className={inputBase}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete={mode === "signup" ? "email" : "username"}
                     required
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-[11px] font-semibold text-muted hover:text-foreground"
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
-              </Field>
+                </Field>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-text-inverse transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loading && (
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-text-inverse/40 border-t-text-inverse" />
+                {mode === "signup" && (
+                  <Field label="Mobile number">
+                    <input
+                      className={`${inputBase} tracking-wide`}
+                      type="tel"
+                      inputMode="numeric"
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value)}
+                      placeholder="98XXXXXXXX"
+                      autoComplete="tel"
+                      required
+                    />
+                  </Field>
                 )}
-                {loading ? "Please wait..." : mode === "signup" ? "Create account" : "Sign in"}
-              </button>
-            </form>
-          )}
 
-          {/* Mobile form */}
-          {method === "mobile" && (
-            <form onSubmit={otpSent ? verifyCode : sendCode} className="mt-5 space-y-4">
-              <Field label="Mobile number">
-                <input
-                  className={`${inputBase} border-border tracking-wide`}
-                  type="tel"
-                  inputMode="numeric"
-                  value={mobile}
-                  onChange={(e) => setMobile(e.target.value)}
-                  placeholder="98XXXXXXXX"
-                  autoComplete="tel"
-                  required
-                />
-              </Field>
+                <Field label="Password">
+                  <div className="relative">
+                    <input
+                      className={`${inputBase} pr-16`}
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
+                      autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-[11px] font-semibold text-muted hover:text-foreground"
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                </Field>
 
-              {otpSent && (
+                {mode === "signup" && (
+                  <p className="text-[11px] leading-relaxed text-muted">
+                    Your account opens only after you enter the code we send to this mobile number.
+                  </p>
+                )}
+
+                <button type="submit" disabled={loading} className={primaryBtn}>
+                  {loading && (
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-text-inverse/40 border-t-text-inverse" />
+                  )}
+                  {loading
+                    ? "Please wait..."
+                    : mode === "signup"
+                      ? "Create account and send code"
+                      : "Continue"}
+                </button>
+              </form>
+
+              <div className="mt-7">
+                <div className="flex items-center gap-3">
+                  <span className="h-px flex-1 bg-border" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">or continue with</span>
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+                <div className="mt-4 flex justify-center" ref={googleBtnRef} />
+                {!googleReady && (
+                  <p className="mt-2 text-center text-xs text-muted">
+                    Google sign-in is not configured. Set NEXT_PUBLIC_GOOGLE_CLIENT_ID.
+                  </p>
+                )}
+              </div>
+
+              <p className="mt-6 text-center text-xs text-muted">
+                {mode === "signup" ? (
+                  <>
+                    Already have an account?{" "}
+                    <button onClick={() => switchMode("login")} className="font-semibold text-primary hover:underline">
+                      Sign in
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    New here?{" "}
+                    <button onClick={() => switchMode("signup")} className="font-semibold text-primary hover:underline">
+                      Create account
+                    </button>
+                  </>
+                )}
+              </p>
+            </>
+          ) : (
+            /* ── OTP step ── */
+            <>
+              <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-sm font-extrabold tracking-wide text-primary">
+                OTP
+              </div>
+              <h1 className="mt-4 text-xl font-bold tracking-tight text-foreground sm:text-2xl">Enter your code</h1>
+              <p className="mt-1 text-sm text-muted">
+                We sent a 6 digit code to <span className="font-semibold text-foreground">{maskedMobile}</span>. Your
+                account opens only after this check.
+              </p>
+
+              {error && (
+                <div role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-down/30 bg-down-bg px-3 py-2.5 text-sm text-down">
+                  <span className="mt-0.5 text-xs">⚠</span>
+                  <span>{error}</span>
+                </div>
+              )}
+              {notice && !error && (
+                <div className="mt-4 rounded-xl border border-up/30 bg-up-bg px-3 py-2.5 text-sm text-up">{notice}</div>
+              )}
+
+              <form onSubmit={submitCode} className="mt-5 space-y-4">
                 <Field label="6 digit code">
                   <input
-                    className={`${inputBase} border-border text-center text-lg font-bold tracking-[0.5em]`}
+                    className={`${inputBase} text-center text-xl font-bold tracking-[0.5em]`}
                     type="text"
                     inputMode="numeric"
+                    autoComplete="one-time-code"
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     placeholder="000000"
                     maxLength={6}
+                    autoFocus
                     required
                   />
                 </Field>
-              )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-text-inverse transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loading && (
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-text-inverse/40 border-t-text-inverse" />
+                {devCode && (
+                  <p className="rounded-xl border border-dashed border-border px-3 py-2 text-center text-xs text-muted">
+                    Test code: <span className="font-bold text-foreground">{devCode}</span>
+                  </p>
                 )}
-                {loading ? "Please wait..." : otpSent ? "Verify code" : "Send code"}
-              </button>
 
-              {otpSent && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOtpSent(false);
-                    setOtp("");
-                    setDevCode(null);
-                    resetMessages();
-                  }}
-                  className="w-full text-xs font-semibold text-muted hover:text-foreground"
-                >
-                  Use a different number
+                <button type="submit" disabled={loading || otp.length !== 6} className={primaryBtn}>
+                  {loading && (
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-text-inverse/40 border-t-text-inverse" />
+                  )}
+                  {loading ? "Checking..." : "Verify and sign in"}
                 </button>
-              )}
 
-              {devCode && (
-                <p className="rounded-xl border border-dashed border-border px-3 py-2 text-center text-xs text-muted">
-                  Test code: <span className="font-bold text-foreground">{devCode}</span>
-                </p>
-              )}
-            </form>
+                <div className="flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep("form");
+                      setOtp("");
+                      resetMessages();
+                    }}
+                    className="font-semibold text-muted hover:text-foreground"
+                  >
+                    ← Back
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resendCode}
+                    disabled={loading || resendIn > 0}
+                    className="font-semibold text-primary hover:underline disabled:text-muted disabled:no-underline"
+                  >
+                    {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
+                  </button>
+                </div>
+              </form>
+            </>
           )}
-
-          {/* Google stays at the bottom */}
-          <div className="mt-7">
-            <div className="flex items-center gap-3">
-              <span className="h-px flex-1 bg-border" />
-              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">or continue with</span>
-              <span className="h-px flex-1 bg-border" />
-            </div>
-            <div className="mt-4 flex justify-center" ref={googleBtnRef} />
-            {!googleReady && (
-              <p className="mt-2 text-center text-xs text-muted">
-                Google sign-in is not configured. Set NEXT_PUBLIC_GOOGLE_CLIENT_ID.
-              </p>
-            )}
-          </div>
-
-          <p className="mt-6 text-center text-xs text-muted">
-            {mode === "signup" ? (
-              <>
-                Already have an account?{" "}
-                <button onClick={() => switchMode("login")} className="font-semibold text-primary hover:underline">
-                  Sign in
-                </button>
-              </>
-            ) : (
-              <>
-                New here?{" "}
-                <button onClick={() => switchMode("signup")} className="font-semibold text-primary hover:underline">
-                  Create account
-                </button>
-              </>
-            )}
-          </p>
         </div>
       </div>
     </div>

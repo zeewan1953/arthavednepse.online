@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "node:crypto";
 import {
-  createUser,
+  AUTH_OTP_PURPOSE,
   displayEmail,
   findUserByMobile,
-  mobileToEmail,
   normalizeMobile,
+  publicUser,
   startSession,
   touchUserVerified,
   verifyOtp,
@@ -15,7 +14,8 @@ export const runtime = "nodejs";
 
 /**
  * POST /api/auth/otp/verify { mobile, code }
- * Checks the code. New numbers get an account, known numbers sign in.
+ * The only path that creates a session. The code must match a code issued by
+ * /api/auth/login, /api/auth/signup or /api/auth/otp/send.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -26,27 +26,22 @@ export async function POST(req: NextRequest) {
     if (!mobile) return NextResponse.json({ ok: false, error: "Enter a valid 10 digit mobile number." }, { status: 400 });
     if (!/^\d{6}$/.test(code)) return NextResponse.json({ ok: false, error: "Enter the 6 digit code." }, { status: 400 });
 
-    const checked = await verifyOtp(mobile, code, "mobile-login");
+    const user = await findUserByMobile(mobile);
+    if (!user) return NextResponse.json({ ok: false, error: "No account uses this mobile number." }, { status: 404 });
+
+    const checked = await verifyOtp(mobile, code, AUTH_OTP_PURPOSE);
     if (!checked.ok) return NextResponse.json({ ok: false, error: checked.error }, { status: 401 });
 
-    let user = await findUserByMobile(mobile);
-    if (!user) {
-      user = await createUser({
-        email: mobileToEmail(mobile),
-        // Random password: this account signs in with the mobile code only.
-        password: crypto.randomBytes(24).toString("hex"),
-        mobile,
-        verified: true,
-      });
-    } else if (!user.verified) {
-      await touchUserVerified(user.id);
-    }
+    if (!user.verified) await touchUserVerified(user.id);
 
     await startSession(user);
     return NextResponse.json({
       ok: true,
-      created: !user.verified ? false : undefined,
-      user: { name: user.name ?? mobile, email: displayEmail(user.email), mobile: user.mobile },
+      user: {
+        name: publicUser(user).name,
+        email: displayEmail(user.email),
+        mobile: user.mobile,
+      },
     });
   } catch (err) {
     console.error("otp verify error", err);
