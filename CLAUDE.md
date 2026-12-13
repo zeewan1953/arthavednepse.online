@@ -1,6 +1,6 @@
-# ACTION NEPSE — Claude Code Instructions
+# ARTHAVED NEPSE — Claude Code Instructions
 
-**Project:** ACTION NEPSE  
+**Project:** ARTHAVED NEPSE  
 **Full Form:** Advanced Computing & Trading Intelligence Optimization Network for Nepal Stock Exchange  
 **Description:** An intelligent Nepal Stock Exchange (NEPSE) analytics and trading research platform for market data collection, historical data analysis, floorsheet intelligence, broker analysis, technical indicators, market signals, portfolio insights, and data-driven decision support.
 
@@ -8,7 +8,7 @@
 
 ## Project Identity (Required — Use Consistently)
 
-Always refer to this project as **ACTION NEPSE**.  
+Always refer to this project as **ARTHAVED NEPSE**.  
 Full form: **Advanced Computing & Trading Intelligence Optimization Network for Nepal Stock Exchange**.
 
 Use this exact name in:
@@ -93,7 +93,7 @@ This is NOT the Next.js you know — APIs, conventions, and file structure may d
 - ❌ Do not commit API keys, passwords, or secrets.
 - ✅ Do create backups before database migrations.
 - ✅ Do test all changes locally before reporting.
-- ✅ Do use the official project name: **ACTION NEPSE**.
+- ✅ Do use the official project name: **ARTHAVED NEPSE**.
 
 ---
 

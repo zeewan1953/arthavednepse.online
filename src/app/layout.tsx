@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-/* Official ACTION NEPSE fonts (§10): Inter for English, Noto Sans
+/* Official ARTHAVED NEPSE fonts (§10): Inter for English, Noto Sans
    Devanagari for Nepali. Fallback chain lives in globals.css. */
 const inter = Inter({
   variable: "--font-inter",
@@ -35,20 +35,20 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://axtionnepse.vercel.app"),
-  title: "AXTION NEPSE — Professional NEPSE Analytics",
+  title: "ARTHAVED NEPSE — Professional NEPSE Analytics",
   description:
     "Live Nepal Stock Exchange market watch, floorsheet, charts and portfolio tracking.",
   openGraph: {
-    title: "AXTION NEPSE",
+    title: "ARTHAVED NEPSE",
     description:
       "Live Nepal Stock Exchange market watch, floorsheet, charts and portfolio tracking.",
     url: "https://axtionnepse.vercel.app",
-    siteName: "AXTION NEPSE",
+    siteName: "ARTHAVED NEPSE",
     type: "website",
   },
   twitter: {
     card: "summary",
-    title: "AXTION NEPSE",
+    title: "ARTHAVED NEPSE",
     description:
       "Live Nepal Stock Exchange market watch, floorsheet, charts and portfolio tracking.",
   },
@@ -56,7 +56,10 @@ export const metadata: Metadata = {
     icon: [
       { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/favicon-64.png", sizes: "64x64", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
+    shortcut: "/favicon-32.png",
     apple: "/apple-touch-icon-180.png",
   },
 };

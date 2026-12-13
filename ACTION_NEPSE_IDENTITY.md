@@ -1,6 +1,6 @@
-# ACTION NEPSE — Official Project Identity
+# ARTHAVED NEPSE — Official Project Identity
 
-**Project Name:** ACTION NEPSE  
+**Project Name:** ARTHAVED NEPSE  
 **Full Form:** Advanced Computing & Trading Intelligence Optimization Network for Nepal Stock Exchange  
 **Description:** An intelligent Nepal Stock Exchange (NEPSE) analytics and trading research platform designed for market data collection, historical data analysis, floorsheet intelligence, broker analysis, technical indicators, market signals, portfolio insights, and data-driven decision support.
 
@@ -8,7 +8,7 @@
 
 ## Identity Usage Requirements
 
-The official project name **ACTION NEPSE** and its full form must be used consistently across:
+The official project name **ARTHAVED NEPSE** and its full form must be used consistently across:
 
 | Location | File | Status |
 |----------|------|--------|
@@ -34,7 +34,7 @@ The official project name **ACTION NEPSE** and its full form must be used consis
 
 ## Do Not
 
-- ❌ Do not rename the project to anything other than ACTION NEPSE
+- ❌ Do not rename the project to anything other than ARTHAVED NEPSE
 - ❌ Do not delete or rename original source files unnecessarily
 - ❌ Do not overwrite original data files without explicit permission
 - ❌ Do not modify the main branch directly — use working branches
@@ -42,7 +42,7 @@ The official project name **ACTION NEPSE** and its full form must be used consis
 
 ## Do
 
-- ✅ Use "ACTION NEPSE" in all documentation and reports
+- ✅ Use "ARTHAVED NEPSE" in all documentation and reports
 - ✅ Use the full form "Advanced Computing & Trading Intelligence Optimization Network for Nepal Stock Exchange" on first reference
 - ✅ Create backups before database migrations
 - ✅ Test all changes locally at http://localhost:3000
@@ -50,5 +50,5 @@ The official project name **ACTION NEPSE** and its full form must be used consis
 
 ---
 
-**Official Project Identity: ACTION NEPSE**  
+**Official Project Identity: ARTHAVED NEPSE**  
 Advanced Computing & Trading Intelligence Optimization Network for Nepal Stock Exchange

@@ -262,7 +262,7 @@ const CATALOG: Array<{
   { key: "hma", name: "HMA", category: "Trend", pane: "overlay", length: 16, available: true },
   { key: "vwap", name: "VWAP", category: "Trend", pane: "overlay", available: true },
   { key: "supertrend", name: "Supertrend", category: "Trend", pane: "overlay", length: 10, available: true },
-  { key: "smartbuysell", name: "Action Nepse – Smart Reversal BUY/SELL", category: "Trend", pane: "overlay", available: true },
+  { key: "smartbuysell", name: "ARTHAVED NEPSE – Smart Reversal BUY/SELL", category: "Trend", pane: "overlay", available: true },
   { key: "ichimoku", name: "Ichimoku Cloud (9,26,52)", category: "Trend", pane: "overlay", available: true },
   { key: "psar", name: "Parabolic SAR", category: "Trend", pane: "overlay", available: true },
   { key: "adx", name: "ADX (14)", category: "Trend", pane: "pane", available: true },
@@ -647,7 +647,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   const priceLines = useRef<Array<ReturnType<ISeriesApi<"Candlestick">["createPriceLine"]>>>([]);
   const rsiRefLines = useRef<Array<ReturnType<ISeriesApi<any>["createPriceLine"]>>>([]);
   const markersRef = useRef<{ detach: () => void } | null>(null);
-  /* Action Nepse – Smart Reversal trendline anchors (confirmed major swings).
+  /* ARTHAVED NEPSE – Smart Reversal trendline anchors (confirmed major swings).
      Rendered by drawOverlay as plain SVG lines; never a series or panel. */
   const reversalLinesRef = useRef<{
     support: { aTime: number; aPrice: number; bTime: number; bPrice: number } | null;
@@ -1392,7 +1392,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
           break;
         }
         case "smartbuysell": {
-          // Action Nepse – Smart Reversal BUY/SELL (same engine, renamed).
+          // ARTHAVED NEPSE – Smart Reversal BUY/SELL (same engine, renamed).
           // Visible output ONLY: BUY/SELL markers + support/resistance lines.
           // Bollinger/RSI/StochRSI/TMA/DMA/Supertrend/ADX/ATR are internal.
           const priceSer = seriesRef.current.candles ?? seriesRef.current.bars ?? seriesRef.current.line ?? seriesRef.current.area ?? seriesRef.current.baseline;
@@ -2253,7 +2253,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
         out += `<circle cx="${mxp}" cy="${myp}" r="3" fill="${c}"/>`;
       }
     }
-    // ── Action Nepse – Smart Reversal automatic trendlines (SVG only) ──
+    // ── ARTHAVED NEPSE – Smart Reversal automatic trendlines (SVG only) ──
     // Two most recent CONFIRMED major swing lows -> support (green), highs
     // -> resistance (red). Anchored to exact swing candle times/prices via
     // the ordinal map, extended to the right edge of the chart. No labels.
@@ -2584,7 +2584,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
      The smartbuysell instance was renamed (id preserved) — migrate any
      saved instance still carrying the old "Smart Buy/Sell" label. */
   const indLabel = (ind: IndicatorInstance) => {
-    if (ind.key === "smartbuysell") return "Action Nepse – Smart Reversal BUY/SELL";
+    if (ind.key === "smartbuysell") return "ARTHAVED NEPSE – Smart Reversal BUY/SELL";
     return /\(\d+\)$/.test(ind.name) ? ind.name.replace(/\(\d+\)$/, `(${ind.length})`) : ind.name;
   };
 
@@ -3030,7 +3030,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
           <a href="/dashboard" className="text-[11px] font-bold text-muted hover:text-foreground">← Dashboard</a>
           <span className="flex items-center gap-1.5">
             <span className="grid h-5 w-5 place-items-center rounded bg-[#2563EB] text-[10px] font-black text-white">A</span>
-            <span className="text-[11px] font-black tracking-wide text-foreground">ACTION NEPSE</span>
+            <span className="text-[11px] font-black tracking-wide text-foreground">ARTHAVED NEPSE</span>
           </span>
           <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${marketOpen ? "bg-[#087A50] text-white" : "bg-surface-2 text-muted"}`}>{marketOpen ? "LIVE DATA" : "LAST DATA"}</span>
           <span className="ml-auto hidden text-[10px] text-muted sm:inline">NEPSE terminal · real stored data</span>
@@ -3577,7 +3577,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
                       <div className="space-y-0.5">
                         <div>Trend: <span className="font-bold">{trendLabel(trendInfo.cls)}</span></div>
                         <div>ADX: {trendInfo.adx != null ? trendInfo.adx.toFixed(1) : "—"} · EMA21 {trendInfo.ema21 != null ? r2(trendInfo.ema21) : "—"} · EMA50 {trendInfo.ema50 != null ? r2(trendInfo.ema50) : "—"} · EMA200 {trendInfo.ema200 != null ? r2(trendInfo.ema200) : "—"}</div>
-                        <div>Signals on chart: <span className="font-bold">{trendInfo.sigCount}</span> (Action Nepse – Smart Reversal BUY/SELL)</div>
+                        <div>Signals on chart: <span className="font-bold">{trendInfo.sigCount}</span> (ARTHAVED NEPSE – Smart Reversal BUY/SELL)</div>
                         {trendInfo.lastSig ? <div>Last: <span className={trendInfo.lastSig.side === "BUY" ? "font-bold text-profit" : "font-bold text-loss"}>{trendInfo.lastSig.side}</span> · {isoDay(trendInfo.lastSig.time)}</div> : <div>No confirmed signal yet.</div>}
                         <div className="text-muted">Trend is checked first. A low RSI touch alone never makes a BUY.</div>
                         <div className="mt-2 font-bold">Recent signals</div>

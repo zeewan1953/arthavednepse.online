@@ -106,7 +106,7 @@ export function Footer() {
         <div className="border-t border-border pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-sm text-muted">
-               © {currentYear} NEPSE AXION. All rights reserved. Smart Analysis. Smart Trading. Better Future.
+               © {currentYear} ARTHAVED NEPSE. All rights reserved. Smart Analysis. Smart Trading. Better Future.
             </p>
             <div className="flex items-center gap-6">
               <Link href="#" className="text-sm text-muted hover:text-foreground transition-colors">

@@ -221,7 +221,7 @@ export async function evaluateAlert(alert: AlertRow): Promise<EvaluationResult |
   );
 
   // Send push
-  await sendPushNotification(alert.user_id, "NEPSE AXION Alert", message);
+  await sendPushNotification(alert.user_id, "ARTHAVED NEPSE Alert", message);
 
   return { alertId: alert.id, userId: alert.user_id, message, observedValue };
 }

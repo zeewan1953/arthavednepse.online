@@ -22,11 +22,12 @@ export default function NewHeader() {
               ☰
             </button>
             <Link href="/" className="flex items-center gap-1">
-              <div className="w-8 h-8 rounded bg-[#0f172a] border border-[#00ff87]/30 flex items-center justify-center">
-                <span className="text-xl font-black text-[#00ff87]">▲</span>
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/arthaved-nepse-mark.webp" alt="Arthaved Nepse" height={32} style={{ height: 32, width: "auto" }} />
               <div className="flex flex-col">
-                <span className="text-lg font-black text-text-inverse tracking-tight">Action NEPSE</span>
+                <span className="text-lg font-black tracking-tight">
+                  <span className="text-[#22c55e]">ARTHAVED</span> <span className="text-[#60a5fa]">NEPSE</span>
+                </span>
                 <span className="text-[10px] text-[#64748b] uppercase tracking-wider">Smart Analytics · Better Decisions</span>
               </div>
             </Link>

@@ -223,7 +223,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
             <div>
                 <h1 class="text-2xl font-bold text-emerald-400 flex items-center gap-2">
-                    📈 Action Nepse <span class="text-xs bg-emerald-900 text-emerald-300 px-2 py-1 rounded-full border border-emerald-700">Live Localhost</span>
+                    📈 Arthaved Nepse <span class="text-xs bg-emerald-900 text-emerald-300 px-2 py-1 rounded-full border border-emerald-700">Live Localhost</span>
                 </h1>
                 <p class="text-xs text-slate-400">Real-time Nepal Stock Exchange Market Depth & Order Book</p>
             </div>
@@ -330,7 +330,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     </main>
 
     <footer class="text-center py-6 text-xs text-slate-500 border-t border-slate-800 mt-12">
-        Action Nepse Localhost Engine &copy; 2026 | Real-time Nepal Stock Exchange Platform
+        Arthaved Nepse Localhost Engine &copy; 2026 | Real-time Nepal Stock Exchange Platform
     </footer>
 
     <script>
@@ -439,7 +439,7 @@ if __name__ == "__main__":
     t.start()
 
     with socketserver.TCPServer(("0.0.0.0", PORT), NepseHandler) as httpd:
-        print(f"🚀 Action Nepse Localhost Server running at http://localhost:{PORT}")
+        print(f"🚀 Arthaved Nepse Localhost Server running at http://localhost:{PORT}")
         print("Press Ctrl+C to stop.")
         try:
             httpd.serve_forever()

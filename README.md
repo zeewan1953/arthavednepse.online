@@ -1,4 +1,4 @@
-# ACTION NEPSE
+# ARTHAVED NEPSE
 
 **Advanced Computing & Trading Intelligence Optimization Network for Nepal Stock Exchange**
 
@@ -8,7 +8,7 @@ An intelligent Nepal Stock Exchange (NEPSE) analytics and trading research platf
 
 | Field | Value |
 |-------|-------|
-| **Project Name** | ACTION NEPSE |
+| **Project Name** | ARTHAVED NEPSE |
 | **Full Form** | Advanced Computing & Trading Intelligence Optimization Network for Nepal Stock Exchange |
 | **Purpose** | NEPSE analytics, trading research, market data collection, floorsheet intelligence, broker analysis |
 | **Platform** | Next.js 16 + React 19 + Tailwind CSS (Frontend), FastAPI + PostgreSQL (Backend) |
@@ -86,7 +86,7 @@ NEPSE Website → Playwright Scraper → Cleaner/Validator → PostgreSQL → Fa
 ## Project Structure
 
 ```
-ACTION NEPSE/
+ARTHAVED NEPSE/
 ├── nepse-data-main/              # Main project directory
 │   ├── src/                      # Next.js frontend source
 │   │   ├── app/                  # App router pages & API routes
@@ -128,8 +128,8 @@ See the documentation files in the project root for detailed implementation guid
 
 ## License
 
-Private project — ACTION NEPSE
+Private project — ARTHAVED NEPSE
 
 ---
 
-**Official Project Identity:** ACTION NEPSE — Advanced Computing & Trading Intelligence Optimization Network for Nepal Stock Exchange
+**Official Project Identity:** ARTHAVED NEPSE — Advanced Computing & Trading Intelligence Optimization Network for Nepal Stock Exchange

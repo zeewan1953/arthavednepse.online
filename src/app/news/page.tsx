@@ -288,7 +288,7 @@ export default function NewsPage() {
       {/* Footer */}
       <div className="rounded-xl border border-border bg-surface p-4 text-center">
         <p className="text-xs text-muted">
-          News auto-refreshes every 5 minutes · Powered by NEPSE AXION
+          News auto-refreshes every 5 minutes · Powered by ARTHAVED NEPSE
         </p>
       </div>
     </div>

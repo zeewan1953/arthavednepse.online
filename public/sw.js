@@ -29,7 +29,7 @@ self.addEventListener('push', function(event) {
   };
 
   event.waitUntil(
-    self.registration.showNotification(data.title || 'NEPSE AXION Alert', options)
+    self.registration.showNotification(data.title || 'ARTHAVED NEPSE Alert', options)
   );
 });
 

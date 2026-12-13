@@ -1039,7 +1039,7 @@ export default function BrokerAnalysisPage() {
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-3 sm:px-4 pt-3">
           <div className="min-w-0">
             <h1 className="text-base font-bold text-foreground">
-              NEPSE AXION <span className="text-[11px] font-normal text-muted">· Broker Analysis</span>
+              ARTHAVED NEPSE <span className="text-[11px] font-normal text-muted">· Broker Analysis</span>
             </h1>
             <p className="mt-0.5 text-[11px] text-muted">{TAB_DEFS.find((t) => t.key === tab)?.desc ?? ""}</p>
           </div>
