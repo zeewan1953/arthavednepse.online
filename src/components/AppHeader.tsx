@@ -8,6 +8,7 @@ import { classifySymbol, TYPE_BADGE } from "@/lib/types";
 import { npr, num, pct } from "@/lib/format";
 import { useTheme } from "@/lib/ThemeProvider";
 import { useNotification } from "@/lib/NotificationContext";
+import { useAuth } from "@/lib/useAuth";
 import { getMarketSession, getMarketStatusLabel, getNPTNow } from "@/lib/market-hours";
 import { Logo } from "@/components/Logo";
 import StockSearchPopup from "@/components/StockSearchPopup";
@@ -141,10 +142,12 @@ function useClickOutside(ref: React.RefObject<HTMLElement | null>, cb: () => voi
 }
 
 /* ─── Icon Button ─── */
-function IconBtn({ d, size = 17, onClick, active, badge, cls = "" }: { d: string; size?: number; onClick?: () => void; active?: boolean; badge?: boolean; cls?: string }) {
+function IconBtn({ d, size = 17, onClick, active, badge, cls = "", label }: { d: string; size?: number; onClick?: () => void; active?: boolean; badge?: boolean; cls?: string; label?: string }) {
   return (
     <button
       onClick={onClick}
+      title={label}
+      aria-label={label}
       className={`relative grid h-7 w-7 sm:h-8 sm:w-8 place-items-center rounded-lg transition ${cls}`}
       style={{ background: active ? "var(--primary)" : "transparent", color: active ? "var(--text-inverse)" : "var(--muted)" }}
     >
@@ -163,6 +166,7 @@ export default function AppHeader() {
   useEffect(() => setOpenGroup(null), [pathname]);
   const theme = useTheme();
   const notif = useNotification();
+  const auth = useAuth();
 
   const status = usePoll<MarketStatus>("/api/market-status", 30_000);
   const indices = usePoll<IndicesResp>("/api/indices", 5_000);
@@ -272,6 +276,17 @@ export default function AppHeader() {
             
             {/* Notification Bell */}
             <NotificationBell />
+
+            {/* Sign out: clears the session token and returns to login */}
+            {auth.user && (
+              <IconBtn
+                d={icons.logout}
+                size={16}
+                onClick={() => void auth.logout()}
+                cls="hover:bg-surface-2 text-muted"
+                label="Sign out"
+              />
+            )}
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
+import { signSessionToken, verifySessionToken } from "@/lib/session-token";
 
 /* ───────────────────────── Cookie session ───────────────────────── */
 
@@ -101,8 +102,9 @@ export async function touchUserVerified(userId: string) {
 /* ───────────────────────── Sessions ───────────────────────── */
 
 export async function startSession(user: DbUser): Promise<string> {
-  const token = crypto.randomBytes(32).toString("hex");
   const expiresAt = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
+  // Signed token: the middleware can verify it without a database call.
+  const token = await signSessionToken({ uid: user.id, exp: expiresAt });
   await db.execute({
     sql: "INSERT INTO sessions (token, userId, expiresAt, createdAt) VALUES (?, ?, ?, ?)",
     args: [token, user.id, expiresAt, Date.now()],
@@ -122,7 +124,42 @@ export async function endSession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await db.execute({ sql: "DELETE FROM sessions WHERE token = ?", args: [token] });
+  jar.set(SESSION_COOKIE, "", { path: "/", maxAge: 0 });
   jar.delete(SESSION_COOKIE);
+}
+
+/**
+ * Full server-side check: signature, expiry, and a live row in sessions.
+ * Deleted rows (logout, revoke) stop working at once.
+ */
+export async function getSessionUser(): Promise<DbUser | null> {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  const payload = await verifySessionToken(token);
+  if (!payload) return null;
+
+  const r = await db.execute({
+    sql: "SELECT token, expiresAt FROM sessions WHERE token = ? LIMIT 1",
+    args: [token as string],
+  });
+  const row = r.rows[0];
+  if (!row || Number(row.expiresAt) < Date.now()) return null;
+
+  const u = await db.execute({
+    sql: `SELECT ${USER_COLS} FROM users WHERE id = ? LIMIT 1`,
+    args: [payload.uid],
+  });
+  const user = u.rows[0];
+  return user ? (user as unknown as DbUser) : null;
+}
+
+/** Turns a user row into the shape the browser may see. */
+export function publicUser(user: DbUser) {
+  return {
+    name: user.name ?? (displayEmail(user.email)?.split("@")[0] ?? user.mobile ?? "User"),
+    email: displayEmail(user.email),
+    mobile: user.mobile,
+  };
 }
 
 /* ───────────────────────── OTP ───────────────────────── */

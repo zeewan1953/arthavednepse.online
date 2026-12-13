@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
-import AppHeader from "@/components/AppHeader";
+import AppShell from "@/components/AppShell";
 import { ThemeProvider } from "@/lib/ThemeProvider";
 import { AuthProvider } from "@/lib/useAuth";
 import { NotificationProvider } from "@/lib/NotificationContext";
 import { QueryProvider } from "@/lib/query-provider";
-import NotificationWatcher from "@/components/NotificationWatcher";
-import MobileBottomNav from "@/components/mobile/MobileBottomNav";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -91,10 +89,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <NotificationProvider>
-              <NotificationWatcher />
-              <AppHeader />
-              <main className="w-full flex-1 px-3 pt-2 pb-3 sm:px-4 sm:pt-3 sm:pb-4">{children}</main>
-              <MobileBottomNav />
+              <AppShell>{children}</AppShell>
             </NotificationProvider>
           </AuthProvider>
         </ThemeProvider>
