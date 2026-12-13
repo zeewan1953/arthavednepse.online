@@ -67,7 +67,6 @@ export async function POST(req: NextRequest) {
       mobile: user.mobile,
       maskedMobile: maskedMobile(user.mobile),
       delivered: sent.delivered,
-      devCode: sent.devCode ?? null,
       note: sent.note ?? null,
     });
   } catch (err) {

@@ -230,6 +230,44 @@ export const AUTH_OTP_PURPOSE = "login";
 /** Purpose tag for the password reset code. */
 export const RESET_OTP_PURPOSE = "reset";
 
+const RESET_TTL_MS = 10 * 60 * 1000;
+
+const sha256 = (value: string) => crypto.createHash("sha256").update(value).digest("hex");
+
+function resetTokenHash(): string {
+  return sha256(`reset:${resetSecret()}:${process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? ""}`);
+}
+
+function resetSecret(): string {
+  return process.env.AUTH_SECRET ?? process.env.TURSO_AUTH_TOKEN ?? "dev-secret";
+}
+
+/** A one-time token that proves the email code was checked. Valid 10 minutes. */
+export function issueResetToken(email: string): string {
+  const body = `${email.trim().toLowerCase()}|${Date.now() + RESET_TTL_MS}`;
+  const sig = crypto.createHmac("sha256", resetSecret()).update(body + resetTokenHash()).digest("hex");
+  return `${Buffer.from(body).toString("base64url")}.${sig}`;
+}
+
+export function verifyResetToken(token: string, email: string): boolean {
+  const clean = String(token ?? "").trim();
+  const [encoded, sig] = clean.split(".");
+  if (!encoded || !sig) return false;
+  let body = "";
+  try {
+    body = Buffer.from(encoded, "base64url").toString("utf8");
+  } catch {
+    return false;
+  }
+  const [tokenEmail, expiresAt] = body.split("|");
+  if (!tokenEmail || tokenEmail !== email.trim().toLowerCase()) return false;
+  if (!expiresAt || Number(expiresAt) < Date.now()) return false;
+  const expect = crypto.createHmac("sha256", resetSecret()).update(body + resetTokenHash()).digest("hex");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expect);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 /** 98XXXXXXXX -> 98******01 */
 export function maskedMobile(mobile: string): string {
   if (mobile.length !== 10) return mobile;

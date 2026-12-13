@@ -26,13 +26,13 @@ export async function POST(req: NextRequest) {
 
     if (!(await emailExists(email))) {
       // Do not show that the account is missing.
-      return NextResponse.json({ ok: true, step: "code", maskedEmail: maskEmail(email), delivered: false, devCode: null });
+      return NextResponse.json({ ok: true, step: "code", maskedEmail: maskEmail(email), delivered: false });
     }
 
     const user = await findUserByEmail(email);
     // Google-only accounts have no password to reset.
     if (!user || user.email.endsWith("@mobile.arthavednepse.local")) {
-      return NextResponse.json({ ok: true, step: "code", maskedEmail: maskEmail(email), delivered: false, devCode: null });
+      return NextResponse.json({ ok: true, step: "code", maskedEmail: maskEmail(email), delivered: false });
     }
 
     const issued = await issueOtp(email, RESET_OTP_PURPOSE);
@@ -46,7 +46,6 @@ export async function POST(req: NextRequest) {
       step: "code",
       maskedEmail: maskEmail(email),
       delivered: sent.delivered,
-      devCode: sent.devCode ?? null,
       note: sent.note ?? null,
     });
   } catch (err) {

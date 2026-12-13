@@ -7,7 +7,7 @@ import { GOOGLE_CLIENT_ID, hasGoogleClientId } from "@/lib/google-auth";
 
 type Mode = "login" | "signup" | "reset";
 type Step = "form" | "otp";
-type ResetStep = "email" | "code" | "done";
+type ResetStep = "email" | "code" | "password" | "done";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -44,11 +44,10 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
   const [resetCode, setResetCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [maskedEmail, setMaskedEmail] = useState("");
-  const [resetDevCode, setResetDevCode] = useState<string | null>(null);
+  const [resetToken, setResetToken] = useState("");
 
   const [maskedMobile, setMaskedMobile] = useState("");
   const [otp, setOtp] = useState("");
-  const [devCode, setDevCode] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
 
   const googleBtnRef = useRef<HTMLDivElement>(null);
@@ -65,10 +64,9 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     setResetStep("email");
     setResetCode("");
     setNewPassword("");
-    setResetDevCode(null);
+    setResetToken("");
     resetMessages();
     setOtp("");
-    setDevCode(null);
     setMaskedMobile("");
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", next === "signup" ? "/signup" : "/login");
@@ -180,7 +178,6 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
       if (json.step === "otp") {
         if (json.mobile) setMobile(String(json.mobile));
         setMaskedMobile(json.maskedMobile ?? "");
-        setDevCode(json.devCode ?? null);
         setOtp("");
         setStep("otp");
         setResendIn(60);
@@ -234,7 +231,6 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
       });
       const json = await res.json();
       if (!json.ok) return setError(json.error ?? "Could not send a new code.");
-      setDevCode(json.devCode ?? null);
       setMaskedMobile(json.maskedMobile ?? maskedMobile);
       setResendIn(60);
       setNotice(json.delivered ? `New code sent to ${json.maskedMobile}.` : "New code created.");
@@ -245,7 +241,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     }
   }
 
-  /* ── Password reset ── */
+  /* ── Password reset. Step 1: email. Step 2: code. Step 3: new password. */
   async function requestResetCode(e: React.FormEvent) {
     e.preventDefault();
     resetMessages();
@@ -262,10 +258,10 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
       const json = await res.json();
       if (!json.ok) return setError(json.error ?? "Could not send the code.");
       setMaskedEmail(json.maskedEmail ?? clean);
-      setResetDevCode(json.devCode ?? null);
       setResetCode("");
+      setResetToken("");
       setResetStep("code");
-      setNotice(json.delivered ? `Code sent to ${json.maskedEmail}.` : "Email sender is not set up yet, so the code is shown below.");
+      setNotice(`A 6 digit code is sent to ${json.maskedEmail ?? clean}. Check your email inbox.`);
     } catch {
       setError("Could not reach the server. Please try again.");
     } finally {
@@ -273,10 +269,38 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     }
   }
 
-  async function submitNewPassword(e: React.FormEvent) {
+  /** Step 2: check the code from the email. Only then can a new password be set. */
+  async function verifyResetCode(e: React.FormEvent) {
     e.preventDefault();
     resetMessages();
     if (resetCode.length !== 6) return setError("Enter the 6 digit code from the email.");
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/password/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: resetEmail.trim().toLowerCase(), code: resetCode }),
+      });
+      const json = await res.json();
+      if (!json.ok) return setError(json.error ?? "Could not check the code.");
+      setResetToken(json.resetToken ?? "");
+      setResetCode("");
+      setNewPassword("");
+      setResetStep("password");
+      setNotice("Code accepted. Now set your new password.");
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  /** Step 3: save the new password with the verified reset token. */
+  async function submitNewPassword(e: React.FormEvent) {
+    e.preventDefault();
+    resetMessages();
+    if (!resetToken) return setError("First verify the code from your email.");
     if (newPassword.length < 8) return setError("Password must be at least 8 characters.");
 
     setLoading(true);
@@ -284,7 +308,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
       const res = await fetch("/api/auth/password/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: resetEmail.trim().toLowerCase(), code: resetCode, password: newPassword }),
+        body: JSON.stringify({ email: resetEmail.trim().toLowerCase(), resetToken, password: newPassword }),
       });
       const json = await res.json();
       if (!json.ok) return setError(json.error ?? "Could not change the password.");
@@ -292,6 +316,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
       setPassword("");
       setNewPassword("");
       setResetCode("");
+      setResetToken("");
       setResetStep("done");
       setError(null);
       setNotice(null);
@@ -354,8 +379,10 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
                 {resetStep === "email"
                   ? "Enter your account email. We send a one time code to it."
                   : resetStep === "code"
-                    ? "Enter the code from your email, then choose a new password."
-                    : "Your new password is saved. Old devices are signed out."}
+                    ? "Enter the code from your email. You can set a new password only after this check."
+                    : resetStep === "password"
+                      ? "Code accepted. Set your new password."
+                      : "Your new password is saved. Old devices are signed out."}
               </p>
 
               {error && (
@@ -396,9 +423,9 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
                   </button>
                 </form>
               ) : resetStep === "code" ? (
-                <form onSubmit={submitNewPassword} className="mt-5 space-y-4">
+                <form onSubmit={verifyResetCode} className="mt-5 space-y-4">
                   <p className="text-sm text-muted">
-                    Code sent to <span className="font-semibold text-foreground">{maskedEmail}</span>.
+                    Code sent to <span className="font-semibold text-foreground">{maskedEmail}</span>. Do not put a new password here.
                   </p>
                   <Field label="6 digit code">
                     <input
@@ -410,14 +437,39 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
                       onChange={(e) => setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                       placeholder="000000"
                       maxLength={6}
+                      autoFocus
                       required
                     />
                   </Field>
-                  {resetDevCode && (
-                    <p className="rounded-xl border border-dashed border-border px-3 py-2 text-center text-xs text-muted">
-                      Test code: <span className="font-bold text-foreground">{resetDevCode}</span>
-                    </p>
-                  )}
+                  <button type="submit" disabled={loading || resetCode.length !== 6} className={primaryBtn}>
+                    {loading && (
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-text-inverse/40 border-t-text-inverse" />
+                    )}
+                    {loading ? "Checking..." : "Verify code"}
+                  </button>
+                  <div className="flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetStep("email");
+                        setResetCode("");
+                        setResetToken("");
+                        resetMessages();
+                      }}
+                      className="font-semibold text-muted hover:text-foreground"
+                    >
+                      ← Change email
+                    </button>
+                    <button type="button" onClick={requestResetCode} disabled={loading} className="font-semibold text-primary hover:underline disabled:text-muted">
+                      Send new code
+                    </button>
+                  </div>
+                </form>
+              ) : resetStep === "password" ? (
+                <form onSubmit={submitNewPassword} className="mt-5 space-y-4">
+                  <p className="text-sm text-muted">
+                    Code verified for <span className="font-semibold text-foreground">{maskedEmail}</span>. Now set your new password.
+                  </p>
                   <Field label="New password">
                     <div className="relative">
                       <input
@@ -427,6 +479,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="At least 8 characters"
                         autoComplete="new-password"
+                        autoFocus
                         required
                       />
                       <button
@@ -444,22 +497,6 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
                     )}
                     {loading ? "Saving..." : "Set new password"}
                   </button>
-                  <div className="flex items-center justify-between text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setResetStep("email");
-                        setResetDevCode(null);
-                        resetMessages();
-                      }}
-                      className="font-semibold text-muted hover:text-foreground"
-                    >
-                      ← Change email
-                    </button>
-                    <button type="button" onClick={requestResetCode} disabled={loading} className="font-semibold text-primary hover:underline disabled:text-muted">
-                      Send new code
-                    </button>
-                  </div>
                 </form>
               ) : (
                 <div className="mt-6 space-y-4">
@@ -674,12 +711,6 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
                     required
                   />
                 </Field>
-
-                {devCode && (
-                  <p className="rounded-xl border border-dashed border-border px-3 py-2 text-center text-xs text-muted">
-                    Test code: <span className="font-bold text-foreground">{devCode}</span>
-                  </p>
-                )}
 
                 <button type="submit" disabled={loading || otp.length !== 6} className={primaryBtn}>
                   {loading && (
