@@ -380,43 +380,68 @@ export async function sendOtpSms(mobile: string, code: string): Promise<{ delive
 }
 
 /**
- * Sends the reset code by email. Uses Resend when RESEND_API_KEY is set
- * (free tier). With no key the code goes to the server log and back to the
- * caller as devCode, so the flow can be tested without paying.
+ * Sends the reset code by email.
+ * Brevo (BREVO_API_KEY + EMAIL_FROM) is first choice: free plan sends
+ * 300 emails/day and the sender is your own verified email, no domain needed.
+ * Resend (RESEND_API_KEY) is the fallback; without a verified domain it can
+ * only send to the account owner's own email.
+ * With no key at all the code only goes to the server log. It is never
+ * returned to the browser screen.
  */
-export async function sendOtpEmail(email: string, code: string): Promise<{ delivered: boolean; devCode?: string; note?: string }> {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM ?? "Arthaved Nepse <onboarding@resend.dev>";
-  const subject = "Your Arthaved Nepse password reset code";
-  const text = `${code} is your Arthaved Nepse password reset code. It expires in 5 minutes.`;
+export async function sendOtpEmail(email: string, code: string, opts?: { subject?: string }): Promise<{ delivered: boolean; devCode?: string; note?: string }> {
+  const subject = opts?.subject ?? "Your Arthaved Nepse password reset code";
+  const text = `${code} is your Arthaved Nepse code. It expires in 5 minutes. Do not share it with anyone.`;
+  const html = `<p style="font-family:Arial,sans-serif;font-size:15px">Your Arthaved Nepse code is:</p><p style="font-family:Arial,sans-serif;font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p><p style="font-family:Arial,sans-serif;font-size:14px">It expires in 5 minutes. Do not share it with anyone.</p>`;
 
-  if (key) {
+  const brevoKey = process.env.BREVO_API_KEY;
+  const brevoFrom = process.env.EMAIL_FROM ?? process.env.BREVO_FROM;
+  if (brevoKey && brevoFrom) {
+    try {
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "api-key": brevoKey, accept: "application/json" },
+        body: JSON.stringify({
+          sender: parseEmailFrom(brevoFrom),
+          to: [{ email }],
+          subject,
+          textContent: text,
+          htmlContent: html,
+        }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (res.ok) return { delivered: true };
+      console.error("brevo email error", res.status, (await res.text().catch(() => "")).slice(0, 400));
+    } catch (e) {
+      console.error("brevo email failed", (e as Error).message);
+    }
+  }
+
+  const resendKey = process.env.RESEND_API_KEY;
+  const resendFrom = process.env.RESEND_FROM ?? (brevoFrom && !brevoKey ? brevoFrom : undefined) ?? "Arthaved Nepse <onboarding@resend.dev>";
+  if (resendKey) {
     try {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({
-          from,
-          to: [email],
-          subject,
-          text,
-          html: `<p>${text}</p>`,
-        }),
-        signal: AbortSignal.timeout(10_000),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${resendKey}` },
+        body: JSON.stringify({ from: resendFrom, to: [email], subject, text, html }),
+        signal: AbortSignal.timeout(12_000),
       });
       if (res.ok) return { delivered: true };
-      console.error("email provider error", res.status, await res.text().catch(() => ""));
+      console.error("resend email error", res.status, (await res.text().catch(() => "")).slice(0, 400));
     } catch (e) {
-      console.error("email provider failed", (e as Error).message);
+      console.error("resend email failed", (e as Error).message);
     }
   }
 
   console.log(`[reset-otp] ${email} -> ${code}`);
-  return {
-    delivered: false,
-    devCode: code,
-    note: "Email sender is not configured, so the code is shown here.",
-  };
+  return { delivered: false, devCode: code, note: "Email service is not set up yet, so the code is only in the server log." };
+}
+
+/** "Name <a@b.c>" or "a@b.c" -> { name, email } for Brevo. */
+function parseEmailFrom(value: string): { name: string; email: string } {
+  const m = value.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
+  if (m) return { name: m[1].trim() || "Arthaved Nepse", email: m[2].trim() };
+  return { name: "Arthaved Nepse", email: value.trim() };
 }
 
 export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());

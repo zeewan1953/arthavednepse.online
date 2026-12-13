@@ -561,6 +561,14 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   const [compareBars, setCompareBars] = useState<Record<string, Bar[]>>({});
   const [openMenu, setOpenMenu] = useState<"tf" | "type" | "ind" | "draw" | "settings" | null>(null);
   const [searchOpen, setSearchOpen] = useState<null | "symbol" | "compare">(null);
+  // ── mobile full-screen chart layout ──
+  // isMobileView defined below
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(true);
+  const [drawHint, setDrawHint] = useState(false);
+  const [tfOpen, setTfOpen] = useState(false);
+  const [mobileInfoOpen, setMobileInfoOpen] = useState(false);
+  const wrapHolderRef = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Array<{ symbol: string; description: string; type: string; sector?: string | null }>>([]);
   const [indQuery, setIndQuery] = useState("");
@@ -569,6 +577,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   const [interact, setInteract] = useState(false);
   const holderHeight = expanded ? 620 : 150;
   const [isMobile, setIsMobile] = useState(false);
+  const isMobileView = fill && isMobile;
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
     const apply = () => setIsMobile(mq.matches);
@@ -1010,7 +1019,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
       handleScale: { axisPressedMouseMove: false, axisDoubleClickReset: true,
         mouseWheel: true, pinch: true },
       kineticScroll: { mouse: false, touch: false },
-      rightPriceScale: { borderColor: dark ? "#26364A" : "#E5EAF0", scaleMargins: { top: 0.12, bottom: 0.08 } },
+      rightPriceScale: { borderColor: dark ? "#26364A" : "#E5EAF0", scaleMargins: { top: 0.2, bottom: 0.08 } },
       timeScale: {
         borderColor: dark ? "#26364A" : "#E5EAF0",
         // Ordinal axis is a synthetic date-scale for every resolution, so
@@ -2292,6 +2301,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   const commitDrawings = (next: Drawing[]) => { past.current.push(drawings); future.current = []; setDrawings(next); };
   const finishTool = () => { pendingRef.current = null; drawPreviewRef.current = null; if (!stayMode) { setTool(null); setToolVariant(null); } setPendingPoint(null); };
   const onOverlayClick = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!toolsAllowed) { toolsBlocked(); return; }
     // eraser / select cursors
     if (!tool && (toolVariant === "eraser" || toolVariant === "arrow" || toolVariant === "dot")) {
       const hit = hitDrawing(e.clientX, e.clientY);
@@ -2360,6 +2370,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   };
 
   const onOverlayPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    /* Small mobile mode: drawing is blocked (tap shows hint), but
+       pan/pinch/crosshair must still work, so fall through without
+       letting a tool/drag start. */
+    const smallMobile = isMobileView && !mobileExpanded;
+    if (smallMobile) toolsBlocked();
     if (e.pointerType === "mouse" && e.button !== 0) return; // right-drag stays free for the context menu
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -2370,9 +2385,18 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
       return;
     }
     if (pointersRef.current.size > 2) return;
-    if (tool === "brush") { const pt = xyToPoint(e.clientX, e.clientY); if (pt) { brushRef.current = [pt]; drawOverlay(); } return; }
-    if (tool) return; // placement happens on click
-    if (toolVariant === "eraser") return; // click deletes
+    if (!smallMobile && tool === "brush") { const pt = xyToPoint(e.clientX, e.clientY); if (pt) { brushRef.current = [pt]; drawOverlay(); } return; }
+    if (!smallMobile && tool) return; // placement happens on click
+    if (!smallMobile && toolVariant === "eraser") return; // click deletes
+    if (smallMobile) {
+      const chart2 = chartRef.current;
+      const holder2 = holderRef.current;
+      if (chart2 && holder2) {
+        const range2 = chart2.timeScale().getVisibleLogicalRange();
+        if (range2) panRef.current = { pointerId: e.pointerId, startX: e.clientX, from: range2.from as number, to: range2.to as number, width: Math.max(1, holder2.clientWidth) };
+      }
+      return;
+    }
     const hit = hitDrawing(e.clientX, e.clientY);
     if (hit) {
       setSelectedDrawing(hit.d.id);
@@ -2595,9 +2619,42 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   const toggleFullscreen = async () => {
     const el = wrapRef.current;
     if (!el) return;
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await el.requestFullscreen();
+    const target = isMobileView ? wrapHolderRef.current ?? el : el;
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await target.requestFullscreen();
+    } catch { /* CSS expanded layout still applies */ }
   };
+
+  /* Expand/minimise: same mounted chart, no reload, so drawings,
+     indicators and timeframe are preserved exactly. */
+  const toggleMobileExpanded = async () => {
+    if (!mobileExpanded) {
+      setMobileExpanded(true);
+      setMobileToolsOpen(true);
+      setDrawHint(false);
+    } else {
+      setMobileExpanded(false);
+      setTool(null);
+      setToolVariant(null);
+      setRightPanel(false);
+      setBottomOpen(false);
+      setTextDraft(null);
+    }
+    await toggleFullscreen();
+  };
+
+  /* While the mobile chart is small, drawing tools stay off. */
+  const toolsAllowed = !isMobileView || mobileExpanded;
+  useEffect(() => { if (isMobileView && !mobileExpanded && (tool || toolVariant)) { setTool(null); setToolVariant(null); } }, [isMobileView, mobileExpanded, tool, toolVariant]);
+  const toolsBlocked = useCallback(() => {
+    if (!toolsAllowed) {
+      setDrawHint(true);
+      window.setTimeout(() => setDrawHint(false), 2500);
+      return true;
+    }
+    return false;
+  }, [toolsAllowed]);
 
   const filteredCatalog = useMemo(() => {
     const q = indQuery.trim().toLowerCase();
@@ -2922,7 +2979,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   return (
     <section
       ref={wrapRef}
-      className={`glass-panel relative w-full max-w-full overflow-hidden ${fill ? "flex h-full min-h-0 flex-col rounded-none border-0" : "rounded-md"} ${dark ? "" : ""}`}
+      className={`glass-panel relative w-full max-w-full overflow-hidden ${fill ? "flex h-full min-h-0 flex-col rounded-none border-0" : "rounded-md"} ${isMobileView && mobileExpanded ? "fixed inset-0 z-[70] flex flex-col bg-surface" : ""} ${dark ? "" : ""}`}
+    >
+    <div
+      ref={wrapHolderRef}
+      className={isMobileView && mobileExpanded ? "flex h-full min-h-0 flex-1 flex-col bg-surface" : "contents"}
     >
 
 
@@ -2949,17 +3010,21 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
               {Object.entries(grouped).map(([cat, list]) => (
                 <div key={cat} className="mb-2">
                   <div className={`px-1 text-[9px] font-bold uppercase tracking-wider ${dark ? "text-[#94A3B8]" : "text-[#64748B]"}`}>{cat}</div>
-                  {list.map((c) => (
+                  {list.map((c) => {
+                    const inst = indicators.find((i) => i.key === c.key);
+                    const checked = !!inst;
+                    return (
                     <button
                       key={c.key}
                       disabled={!c.available}
-                      onClick={() => addIndicator(c.key)}
+                      onClick={() => { if (!c.available) return; if (checked) removeIndicator(inst!.id); else addIndicator(c.key); }}
                       title={c.note}
                       className={`flex w-full items-center justify-between rounded px-1.5 py-1 text-left text-[11px] ${
                         c.available ? "hover:bg-primary/15" : "cursor-not-allowed opacity-40"
                       }`}
+                      aria-pressed={checked}
                     >
-                      <span>{c.name}</span>
+                      <span className="flex items-center gap-1.5"><input type="checkbox" readOnly checked={checked} disabled={!c.available} aria-label={c.name} />{c.name}</span>
                       <span className="flex items-center gap-1">
                         <span role="button" tabIndex={0} title={favIndicators.includes(c.key) ? "Remove favorite" : "Add favorite"}
                           onClick={(e) => { e.stopPropagation(); setFavIndicators((f) => f.includes(c.key) ? f.filter((k) => k !== c.key) : [...f, c.key]); }}
@@ -2967,7 +3032,8 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
                         {!c.available && <span className="text-[9px]">not built</span>}
                       </span>
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               ))}
             </div>
@@ -3025,7 +3091,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
 
       {/* ── app header (full chart page only; visual, reuses marketOpen) ── */}
-      {fill && (
+      {fill && !isMobileView && (
         <div className="relative z-20 flex items-center gap-2 border-b border-border bg-surface px-2 py-1.5">
           <a href="/dashboard" className="text-[11px] font-bold text-muted hover:text-foreground">← Dashboard</a>
           <span className="flex items-center gap-1.5">
@@ -3037,7 +3103,8 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
         </div>
       )}
 
-      {/* ── toolbar ── */}
+      {/* ── toolbar (desktop / non-fill only) ── */}
+      {!isMobileView && (
       <div className="chart-toolbar relative z-20 flex flex-wrap items-center gap-x-0.5 gap-y-0.5 border-b border-border/60 bg-surface px-1.5 py-1">
         <button onClick={() => setSearchOpen("symbol")} className="flex items-center gap-1.5 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-bold hover:bg-surface-hover/60">
           <span className="text-muted">⌕</span>
@@ -3107,6 +3174,41 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
           <span>{status === "ready" ? `${bars.length} bars · ${countdown}` : status === "loading" ? "loading" : "no data"}</span>
         </span>
       </div>
+      )}
+      {isMobileView && (
+        <div className="relative z-30 flex items-center gap-1 border-b border-border bg-surface px-2" style={{ paddingTop: "max(0.375rem, env(safe-area-inset-top))", paddingBottom: "0.375rem", minHeight: "52px" }} role="toolbar" aria-label="Chart header">
+          <a href="/dashboard" aria-label="Back to Dashboard" className="grid h-11 w-10 shrink-0 place-items-center rounded text-[18px] font-bold text-muted hover:text-foreground">←</a>
+          <span aria-hidden="true" className="text-[11px] font-black tracking-wide text-foreground">AXION</span>
+          <button onClick={() => { setTfOpen(false); setSearchOpen("symbol"); }} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1 rounded px-1.5 text-left" aria-label="Search symbol">
+            <span className="text-muted">⌕</span>
+            <span className="truncate text-[13px] font-bold text-foreground">{symbol}</span>
+          </button>
+          <div className="relative shrink-0">
+            <button onClick={() => setTfOpen((v) => !v)} aria-haspopup="menu" aria-expanded={tfOpen} className="flex min-h-[44px] items-center gap-1 rounded border border-border bg-surface-2 px-2.5 text-[12px] font-bold text-foreground" title="Timeframe">
+              {TIMEFRAMES.find((t) => t.key === resolution)?.label ?? resolution}<span className="text-[9px]">▾</span>
+            </button>
+            {tfOpen && (
+              <div className="fixed inset-0 z-[85]" onClick={() => setTfOpen(false)} role="menu" aria-label="Timeframe">
+                <div className="absolute right-2 top-[52px] grid w-[168px] grid-cols-4 gap-1 rounded-lg border border-border bg-surface p-2 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                  {TIMEFRAMES.map((tf) => (
+                    <button key={tf.key} disabled={!tf.enabled} onClick={() => { if (tf.enabled) { setResolution(tf.key as Resolution); } setTfOpen(false); }} className={`min-h-[40px] rounded px-2 text-[12px] font-bold ${resolution === tf.key ? "bg-primary text-white" : "text-muted hover:bg-primary/15"} ${!tf.enabled ? "cursor-not-allowed opacity-30" : ""}`} role="menuitemradio" aria-checked={resolution === tf.key}>{tf.label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          <button onClick={() => setOpenMenu(openMenu === "ind" ? null : "ind")} aria-haspopup="dialog" className="flex min-h-[44px] shrink-0 items-center gap-1 rounded border border-border bg-surface-2 px-2.5 text-[12px] font-bold text-foreground" title="Indicators">
+            <span aria-hidden="true">ƒx</span><span className="hidden min-[360px]:inline">Indicators</span>
+          </button>
+          <button onClick={toggleMobileExpanded} aria-label={mobileExpanded ? "Minimize chart" : "Expand chart"} title={mobileExpanded ? "Minimize" : "Expand"} className="grid h-11 w-11 shrink-0 place-items-center rounded border border-border bg-surface-2 text-foreground">
+            {mobileExpanded ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square"><path d="M3 8h5V3M16 3h5v5M21 16h-5v5M8 21H3v-5"/></svg>
+            )}
+          </button>
+        </div>
+      )}
 
       {layoutMenuOpen && (
         <div className="relative z-30 border-b border-border bg-surface px-2 py-2 text-[11px]">
@@ -3138,7 +3240,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
         title={interact ? undefined : "Click to move / enlarge chart"}
       >
       {/* legend + active indicators */}
-      <div className="pointer-events-none relative z-20 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 px-2 py-1 text-[10px] text-muted">
+      <div className={`pointer-events-none relative z-20 flex-wrap items-center gap-x-2.5 gap-y-0.5 px-2 py-1 text-[10px] text-muted ${isMobileView ? "hidden" : "flex"}`}>
         {shown ? (
           <>
             <span className="font-bold">{symbol}</span>
@@ -3192,6 +3294,86 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
         <span ref={legendRef} />
       </div>
         <div ref={holderRef} className="tv-no-attribution" style={fill ? { flex: "1 1 auto", minHeight: 0, width: "100%", maxWidth: "100%", overflow: "hidden" } : { height: expanded ? "min(620px, 72dvh)" : isMobile ? "min(300px, 44dvh)" : "150px", width: "100%", maxWidth: "100%", overflow: "hidden" }} />
+
+        {/* ── mobile in-canvas overlays (pointer-events none except controls) ── */}
+        {isMobileView && (
+          <>
+            {/* top-left OHLC + indicator chips; tap OHLC for market detail */}
+            <div className="pointer-events-none absolute left-2 top-2 z-20 max-w-[72%] font-mono text-[10px] leading-tight">
+              <button type="button" onClick={() => setMobileInfoOpen((v) => !v)} aria-expanded={mobileInfoOpen} aria-label="Toggle previous close, turnover and volume detail" className="pointer-events-auto rounded bg-surface/70 px-1.5 py-1 text-left backdrop-blur-sm">
+                {shown ? (
+                  <span className="block">
+                    <span className="font-bold text-foreground">{symbol}</span>{" "}
+                    <span>O {shownDisplay.o != null ? r2(shownDisplay.o) : "—"} H {shownDisplay.h != null ? r2(shownDisplay.h) : "—"} L {shownDisplay.l != null ? r2(shownDisplay.l) : "—"} C {shownDisplay.c != null ? r2(shownDisplay.c) : "—"}</span>{" "}
+                    <span className={shownDisplay.c != null && shownDisplay.o != null && shownDisplay.c >= shownDisplay.o ? "text-profit" : "text-loss"}>
+                      {shownDisplay.o ? `${shownDisplay.c >= shownDisplay.o ? "+" : ""}${(((shownDisplay.c - shownDisplay.o) / shownDisplay.o) * 100).toFixed(2)}% candle` : "—"}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="block text-muted">{status === "loading" ? "Loading bars…" : "No bars"}</span>
+                )}
+              </button>
+              {mobileInfoOpen && (
+                <div className="pointer-events-auto mt-1 rounded bg-surface/80 px-1.5 py-1 text-[10px] text-muted backdrop-blur-sm">
+                  <div>Prev close: {overview?.symbolBar?.prevClose != null ? fmtVal(overview.symbolBar.prevClose) : "—"}</div>
+                  <div>Change from prev close: {overview?.symbolBar?.changePct != null ? `${overview.symbolBar.changePct >= 0 ? "+" : ""}${overview.symbolBar.changePct.toFixed(2)}%` : "—"}</div>
+                  <div>Turnover: {overview?.symbolBar?.turnover != null ? fmtVal(overview.symbolBar.turnover) : overview?.totalTurnover != null ? fmtVal(overview.totalTurnover) : "—"}</div>
+                  <div>Volume: {shownVol > 0 ? fmtVal(shownVol) : overview?.symbolBar?.volume != null ? fmtVal(overview.symbolBar.volume) : "—"}</div>
+                </div>
+              )}
+              <div className="mt-1 flex flex-wrap gap-1">
+                {indicators.filter((i) => i.visible).map((ind) => {
+                  const val = indValueText(ind);
+                  return (
+                    <span key={ind.id} className="rounded bg-surface/70 px-1.5 py-0.5 text-[9px] font-bold backdrop-blur-sm" style={{ color: ind.color }}>
+                      {indLabel(ind)}{val ? `: ${val}` : ""}
+                    </span>
+                  );
+                })}
+                {syncInfo && syncInfo.rsi != null && !indicators.some((i) => i.visible && (i.key === "rsi" || i.key === "macd")) && (
+                  <span className="rounded bg-surface/70 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">RSI(14) {syncInfo.rsi}</span>
+                )}
+                {syncInfo && syncInfo.macd != null && !indicators.some((i) => i.visible && i.key === "macd") && (
+                  <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold tabular-nums backdrop-blur-sm ${syncInfo.hist != null && syncInfo.hist >= 0 ? "bg-up-bg/80 text-up" : "bg-down-bg/80 text-down"}`}>
+                    MACD {syncInfo.macd} · Sig {syncInfo.signal ?? "—"} · Hist {syncInfo.hist ?? "—"}
+                  </span>
+                )}
+                {!rsiSyncOk && <span className="rounded bg-loss/90 px-1.5 py-0.5 text-[9px] font-bold text-white">Data Sync Error</span>}
+              </div>
+            </div>
+
+            {/* top-right: Volume + ADJ/UNADJ (below price-axis label area) */}
+            <div className="pointer-events-none absolute right-[72px] top-2 z-20 flex flex-col items-end gap-1">
+              <button type="button" aria-pressed={showVolume} onClick={() => setShowVolume((v) => !v)} className={`pointer-events-auto min-h-[32px] rounded border px-2 text-[10px] font-bold backdrop-blur-sm ${showVolume ? "border-primary bg-primary text-white" : "border-border bg-surface/70 text-muted"}`} title="Show volume bars">
+                Volume {showVolume ? "ON" : "OFF"}
+              </button>
+              <span className="pointer-events-auto inline-flex overflow-hidden rounded border border-border bg-surface/70 backdrop-blur-sm" role="group" aria-label="Price adjustment">
+                <button type="button" aria-pressed={adjustMode === "adj"} onClick={() => setAdjustMode("adj")} className={`min-h-[32px] px-2 text-[10px] font-bold ${adjustMode === "adj" ? "bg-primary text-white" : "text-muted"}`}>ADJ</button>
+                <button type="button" aria-pressed={adjustMode === "unadj"} onClick={() => setAdjustMode("unadj")} className={`min-h-[32px] px-2 text-[10px] font-bold ${adjustMode === "unadj" ? "bg-primary text-white" : "text-muted"}`}>UNADJ</button>
+              </span>
+            </div>
+
+            {/* bottom-left: market status, load time, bar count */}
+            <div className="pointer-events-none absolute bottom-2 left-2 z-20 max-w-[70%] rounded bg-surface/70 px-1.5 py-1 font-mono text-[9px] leading-tight text-muted backdrop-blur-sm" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
+              <span className={marketOpen ? "font-bold text-profit" : "text-warning"}>{marketOpen ? "● Market open" : "● Market closed · last data"}</span>
+              <span> · Loaded {loadedAt ? fmtDT(loadedAt) : "—"} · {status === "ready" ? `${bars.length} bars` : status === "loading" ? "loading" : "no data"}</span>
+            </div>
+
+            {/* draw hint in small mode */}
+            {drawHint && !mobileExpanded && (
+              <div className="pointer-events-none absolute bottom-12 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded bg-primary px-3 py-1.5 text-[11px] font-bold text-white shadow-lg">
+                Expand to draw
+              </div>
+            )}
+
+            {/* expanded mode: top overlay Undo/Redo */}
+            {mobileExpanded && (
+              <div className="absolute right-2 top-2 z-30 flex gap-1" style={{ marginTop: "env(safe-area-inset-top)" }}>
+                <button onClick={undo} aria-label="Undo drawing" className="grid h-11 w-11 place-items-center rounded border border-border bg-surface/90 text-foreground shadow-sm backdrop-blur-sm">↶</button>
+                <button onClick={redo} aria-label="Redo drawing" className="grid h-11 w-11 place-items-center rounded border border-border bg-surface/90 text-foreground shadow-sm backdrop-blur-sm">↷</button>
+              </div>
+            )}          </>
+        )}
 
       {/* chart type menu */}
       {openMenu === "type" && (
@@ -3364,7 +3546,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
           onPointerUp={onOverlayPointerUp}
           onPointerCancel={onOverlayPointerCancel}
           className="absolute inset-0 h-full w-full max-w-full touch-none"
-          style={{ pointerEvents: tool || toolVariant === "eraser" || toolVariant === "arrow" || toolVariant === "dot" || selectedDrawing || visibleDrawings.length > 0 ? "auto" : "none", cursor: tool ? "crosshair" : toolVariant === "eraser" ? "cell" : toolVariant === "dot" ? "cell" : hoverCursor, zIndex: 5 }}
+          style={{ pointerEvents: isMobileView && !mobileExpanded ? "auto" : (tool || toolVariant === "eraser" || toolVariant === "arrow" || toolVariant === "dot" || selectedDrawing || visibleDrawings.length > 0 ? "auto" : "none"), cursor: tool ? "crosshair" : toolVariant === "eraser" ? "cell" : toolVariant === "dot" ? "cell" : hoverCursor, zIndex: 5 }}
         />
         {status !== "ready" && (
           <div className={`absolute inset-0 grid place-items-center ${dark ? "bg-background/85" : "bg-surface/85"} px-6`}>
@@ -3384,6 +3566,25 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
       </div>
 
 
+
+      {/* ── mobile expanded: slim vertical tool toolbar (left, collapsible) ── */}
+      {isMobileView && mobileExpanded && (
+        <div className="absolute left-1 top-14 z-30 flex flex-col items-center gap-1 rounded-md border border-border bg-surface/90 p-1 shadow-lg backdrop-blur-sm" style={{ marginTop: "env(safe-area-inset-top)" }} role="toolbar" aria-label="Chart tools">
+          <button onClick={() => setMobileToolsOpen((v) => !v)} aria-expanded={mobileToolsOpen} aria-label={mobileToolsOpen ? "Collapse tools" : "Expand tools"} className="grid h-11 w-11 place-items-center rounded text-foreground hover:bg-primary/15">{mobileToolsOpen ? "‹" : "›"}</button>
+          {mobileToolsOpen && (
+            <>
+              <button onClick={() => setOpenMenu(openMenu === "draw" ? null : "draw")} aria-pressed={tool !== null} title="Draw" className={`grid h-11 w-11 place-items-center rounded text-[11px] font-bold ${tool !== null ? "bg-primary text-white" : "text-foreground hover:bg-primary/15"}`}>Draw</button>
+              <button onClick={() => setSearchOpen("compare")} title="Compare" className={`grid h-11 w-11 place-items-center rounded text-[10px] font-bold ${compare.length ? "bg-primary text-white" : "text-foreground hover:bg-primary/15"}`}>Cmp</button>
+              <button onClick={() => { setRightPanel((v) => !v); }} aria-pressed={rightPanel} title="Alert" className={`grid h-11 w-11 place-items-center rounded text-[11px] font-bold ${rightPanel ? "bg-primary text-white" : "text-foreground hover:bg-primary/15"}`}>Alert</button>
+              <button onClick={() => { setReplayOn((v) => !v); setReplayIdx(bars.length); }} aria-pressed={replayOn} title="Replay" className={`grid h-11 w-11 place-items-center rounded text-[10px] font-bold ${replayOn ? "bg-primary text-white" : "text-foreground hover:bg-primary/15"}`}>Replay</button>
+              <button onClick={takeScreenshot} title="Screenshot" aria-label="Screenshot" className="grid h-11 w-11 place-items-center rounded text-foreground hover:bg-primary/15">📷</button>
+              <button onClick={() => setLayoutMenuOpen((v) => !v)} aria-pressed={layoutMenuOpen} title="Layout" className={`grid h-11 w-11 place-items-center rounded text-[10px] font-bold ${layoutMenuOpen ? "bg-primary text-white" : "text-foreground hover:bg-primary/15"}`}>Layout</button>
+              <button onClick={() => setBottomOpen((v) => !v)} aria-pressed={bottomOpen} title="Panel" className={`grid h-11 w-11 place-items-center rounded text-[11px] font-bold ${bottomOpen ? "bg-primary text-white" : "text-foreground hover:bg-primary/15"}`}>Panel</button>
+              <button onClick={() => setOpenMenu(openMenu === "settings" ? null : "settings")} title="Settings" aria-label="Settings" className="grid h-11 w-11 place-items-center rounded text-[16px] text-foreground hover:bg-primary/15">⚙</button>
+            </>
+          )}
+        </div>
+      )}
 
       {/* ── left drawing toolbar (desktop; collapses on mobile via hidden md:flex) ── */}
       <div className="absolute left-1 top-[104px] z-20 hidden w-[42px] flex-col items-center gap-1 rounded-md border border-[#E9EDF2] bg-white/85 py-1 backdrop-blur-sm md:flex" onClick={(e) => e.stopPropagation()}>
@@ -3672,7 +3873,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
         </div>
       )}
       {/* market overview + data status (real stored values only) */}
-      {overview && (
+      {!isMobileView && overview && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-border px-2 py-1 text-[10px] text-muted">
           <span className="font-bold text-foreground">Market</span>
           <span>NEPSE {overview.index?.close != null ? fmtVal(overview.index.close) : "-"}{overview.index?.changePct != null ? ` (${overview.index.changePct >= 0 ? "+" : ""}${overview.index.changePct.toFixed(2)}%)` : ""} · prev {overview.index?.prevClose != null ? fmtVal(overview.index.prevClose) : "-"}</span>
@@ -3682,7 +3883,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
         </div>
       )}
       {/* footer note + volume + ADJ/UNADJ toggle (volume on and ADJ default on every open) */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle px-2 py-1 text-[9px] text-muted">
+      <div className={`flex-wrap items-center gap-2 border-t border-border-subtle px-2 py-1 text-[9px] text-muted ${isMobileView ? "hidden" : "flex"}`}>
         <button type="button" aria-pressed={showVolume} onClick={() => setShowVolume((v) => !v)} className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-bold ${showVolume ? "bg-primary text-text-inverse border-primary" : "bg-surface text-muted border-border hover:text-foreground"}`} title="Show volume bars at the bottom of the chart">Volume {showVolume ? "ON" : "OFF"}</button>
         <span className="inline-flex overflow-hidden rounded border border-border" role="group" aria-label="Price adjustment">
           <button type="button" aria-pressed={adjustMode === "adj"} onClick={() => setAdjustMode("adj")} className={`px-2 py-0.5 text-[10px] font-bold ${adjustMode === "adj" ? "bg-primary text-text-inverse" : "bg-surface text-muted hover:text-foreground"}`} title="Adjusted prices (bonus/dividend adjusted). Default.">ADJ</button>
@@ -3764,6 +3965,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
           </div>
         </div>
       )}
+    </div>
     </section>
   );
 }
