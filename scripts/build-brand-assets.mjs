@@ -4,7 +4,7 @@ import sharp from "sharp";
 import fs from "node:fs";
 import path from "node:path";
 
-const SRC = path.resolve("../.cloud-attachments/34f239f8605534a01dc7e0501a3d58cbb5bef2462a1cc194fb976e1663b8aa3b.webp");
+const SRC = path.resolve("../.cloud-attachments/a15581107f714cbf1c767ecfa46bfa96c9b540c204322d117a57448cba81380d.webp");
 const OUT = path.resolve("public");
 if (!fs.existsSync(SRC)) { console.error("missing source", SRC); process.exit(1); }
 
@@ -27,7 +27,7 @@ await sharp(SRC)
 const trimmed = await sharp(SRC).trim({ threshold: 12 }).png().toBuffer();
 const tm0 = await sharp(trimmed).metadata();
 const half = await sharp(trimmed)
-  .extract({ left: 0, top: 0, width: Math.round(tm0.width * 0.285), height: tm0.height })
+  .extract({ left: 0, top: 0, width: Math.round(tm0.width * 0.35), height: tm0.height })
   .trim({ threshold: 12 })
   .png()
   .toBuffer();
