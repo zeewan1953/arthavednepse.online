@@ -99,6 +99,24 @@ export async function touchUserVerified(userId: string) {
   await db.execute({ sql: "UPDATE users SET verified = 1 WHERE id = ?", args: [userId] });
 }
 
+export async function updateUserPassword(userId: string, password: string) {
+  await db.execute({
+    sql: "UPDATE users SET passwordHash = ? WHERE id = ?",
+    args: [hashPassword(password), userId],
+  });
+}
+
+/** A password change signs out every old device. */
+export async function deleteUserSessions(userId: string) {
+  await db.execute({ sql: "DELETE FROM sessions WHERE userId = ?", args: [userId] });
+}
+
+/** True when an account with this email exists (used before sending a code). */
+export async function emailExists(email: string): Promise<boolean> {
+  const r = await db.execute({ sql: "SELECT id FROM users WHERE email = ? LIMIT 1", args: [email.trim().toLowerCase()] });
+  return r.rows.length > 0;
+}
+
 /* ───────────────────────── Sessions ───────────────────────── */
 
 export async function startSession(user: DbUser): Promise<string> {
@@ -166,6 +184,9 @@ export function publicUser(user: DbUser) {
 
 /** Purpose tag for the sign-in / signup code. */
 export const AUTH_OTP_PURPOSE = "login";
+
+/** Purpose tag for the password reset code. */
+export const RESET_OTP_PURPOSE = "reset";
 
 /** 98XXXXXXXX -> 98******01 */
 export function maskedMobile(mobile: string): string {
@@ -275,6 +296,46 @@ export async function sendOtpSms(mobile: string, code: string): Promise<{ delive
     delivered: false,
     devCode: code,
     note: "SMS provider is not configured, so the code is shown here.",
+  };
+}
+
+/**
+ * Sends the reset code by email. Uses Resend when RESEND_API_KEY is set
+ * (free tier). With no key the code goes to the server log and back to the
+ * caller as devCode, so the flow can be tested without paying.
+ */
+export async function sendOtpEmail(email: string, code: string): Promise<{ delivered: boolean; devCode?: string; note?: string }> {
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.EMAIL_FROM ?? "Arthaved Nepse <onboarding@resend.dev>";
+  const subject = "Your Arthaved Nepse password reset code";
+  const text = `${code} is your Arthaved Nepse password reset code. It expires in 5 minutes.`;
+
+  if (key) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          from,
+          to: [email],
+          subject,
+          text,
+          html: `<p>${text}</p>`,
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (res.ok) return { delivered: true };
+      console.error("email provider error", res.status, await res.text().catch(() => ""));
+    } catch (e) {
+      console.error("email provider failed", (e as Error).message);
+    }
+  }
+
+  console.log(`[reset-otp] ${email} -> ${code}`);
+  return {
+    delivered: false,
+    devCode: code,
+    note: "Email sender is not configured, so the code is shown here.",
   };
 }
 

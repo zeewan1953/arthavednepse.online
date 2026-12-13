@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { useAuth } from "@/lib/useAuth";
-import { GOOGLE_CLIENT_ID, googleRedirectUri, hasGoogleClientId } from "@/lib/google-auth";
+import { GOOGLE_CLIENT_ID, hasGoogleClientId } from "@/lib/google-auth";
 
-type Mode = "login" | "signup";
+type Mode = "login" | "signup" | "reset";
 type Step = "form" | "otp";
+type ResetStep = "email" | "code" | "done";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -37,6 +38,14 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
   const [showPassword, setShowPassword] = useState(false);
 
   // OTP step
+  // Password reset (email code)
+  const [resetStep, setResetStep] = useState<ResetStep>("email");
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetCode, setResetCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [maskedEmail, setMaskedEmail] = useState("");
+  const [resetDevCode, setResetDevCode] = useState<string | null>(null);
+
   const [maskedMobile, setMaskedMobile] = useState("");
   const [otp, setOtp] = useState("");
   const [devCode, setDevCode] = useState<string | null>(null);
@@ -53,12 +62,16 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
   function switchMode(next: Mode) {
     setMode(next);
     setStep("form");
+    setResetStep("email");
+    setResetCode("");
+    setNewPassword("");
+    setResetDevCode(null);
     resetMessages();
     setOtp("");
     setDevCode(null);
     setMaskedMobile("");
     if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", next === "login" ? "/login" : "/signup");
+      window.history.replaceState(null, "", next === "signup" ? "/signup" : "/login");
     }
   }
 
@@ -77,7 +90,6 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
       if (!w.google?.accounts?.id) return;
       w.google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
-        login_uri: googleRedirectUri(),
         callback: handleGoogleCredential,
         auto_select: false,
       });
@@ -229,6 +241,63 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     }
   }
 
+  /* ── Password reset ── */
+  async function requestResetCode(e: React.FormEvent) {
+    e.preventDefault();
+    resetMessages();
+    const clean = resetEmail.trim().toLowerCase();
+    if (!EMAIL_RE.test(clean)) return setError("Enter a valid email address.");
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/password/forgot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: clean }),
+      });
+      const json = await res.json();
+      if (!json.ok) return setError(json.error ?? "Could not send the code.");
+      setMaskedEmail(json.maskedEmail ?? clean);
+      setResetDevCode(json.devCode ?? null);
+      setResetCode("");
+      setResetStep("code");
+      setNotice(json.delivered ? `Code sent to ${json.maskedEmail}.` : "Email sender is not set up yet, so the code is shown below.");
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitNewPassword(e: React.FormEvent) {
+    e.preventDefault();
+    resetMessages();
+    if (resetCode.length !== 6) return setError("Enter the 6 digit code from the email.");
+    if (newPassword.length < 8) return setError("Password must be at least 8 characters.");
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/password/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: resetEmail.trim().toLowerCase(), code: resetCode, password: newPassword }),
+      });
+      const json = await res.json();
+      if (!json.ok) return setError(json.error ?? "Could not change the password.");
+      setEmail(resetEmail.trim().toLowerCase());
+      setPassword("");
+      setNewPassword("");
+      setResetCode("");
+      setResetStep("done");
+      setError(null);
+      setNotice(null);
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const inputBase =
     "w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/20";
   const primaryBtn =
@@ -274,7 +343,140 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
             <Logo size={34} />
           </div>
 
-          {step === "form" ? (
+          {mode === "reset" ? (
+            <>
+              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Reset your password</h1>
+              <p className="mt-1 text-sm text-muted">
+                {resetStep === "email"
+                  ? "Enter your account email. We send a one time code to it."
+                  : resetStep === "code"
+                    ? "Enter the code from your email, then choose a new password."
+                    : "Your new password is saved. Old devices are signed out."}
+              </p>
+
+              {error && (
+                <div role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-down/30 bg-down-bg px-3 py-2.5 text-sm text-down">
+                  <span className="mt-0.5 text-xs">⚠</span>
+                  <span>{error}</span>
+                </div>
+              )}
+              {notice && !error && (
+                <div className="mt-4 rounded-xl border border-up/30 bg-up-bg px-3 py-2.5 text-sm text-up">{notice}</div>
+              )}
+
+              {resetStep === "email" ? (
+                <form onSubmit={requestResetCode} className="mt-5 space-y-4">
+                  <Field label="Email address">
+                    <input
+                      className={inputBase}
+                      type="email"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      autoComplete="email"
+                      required
+                    />
+                  </Field>
+                  <button type="submit" disabled={loading} className={primaryBtn}>
+                    {loading && (
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-text-inverse/40 border-t-text-inverse" />
+                    )}
+                    {loading ? "Sending..." : "Send reset code"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode("login")}
+                    className="w-full text-center text-xs font-semibold text-muted hover:text-foreground"
+                  >
+                    ← Back to sign in
+                  </button>
+                </form>
+              ) : resetStep === "code" ? (
+                <form onSubmit={submitNewPassword} className="mt-5 space-y-4">
+                  <p className="text-sm text-muted">
+                    Code sent to <span className="font-semibold text-foreground">{maskedEmail}</span>.
+                  </p>
+                  <Field label="6 digit code">
+                    <input
+                      className={`${inputBase} text-center text-xl font-bold tracking-[0.5em]`}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      value={resetCode}
+                      onChange={(e) => setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      placeholder="000000"
+                      maxLength={6}
+                      required
+                    />
+                  </Field>
+                  {resetDevCode && (
+                    <p className="rounded-xl border border-dashed border-border px-3 py-2 text-center text-xs text-muted">
+                      Test code: <span className="font-bold text-foreground">{resetDevCode}</span>
+                    </p>
+                  )}
+                  <Field label="New password">
+                    <div className="relative">
+                      <input
+                        className={`${inputBase} pr-16`}
+                        type={showPassword ? "text" : "password"}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="At least 8 characters"
+                        autoComplete="new-password"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-[11px] font-semibold text-muted hover:text-foreground"
+                      >
+                        {showPassword ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                  </Field>
+                  <button type="submit" disabled={loading} className={primaryBtn}>
+                    {loading && (
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-text-inverse/40 border-t-text-inverse" />
+                    )}
+                    {loading ? "Saving..." : "Set new password"}
+                  </button>
+                  <div className="flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetStep("email");
+                        setResetDevCode(null);
+                        resetMessages();
+                      }}
+                      className="font-semibold text-muted hover:text-foreground"
+                    >
+                      ← Change email
+                    </button>
+                    <button type="button" onClick={requestResetCode} disabled={loading} className="font-semibold text-primary hover:underline disabled:text-muted">
+                      Send new code
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="mt-6 space-y-4">
+                  <div className="rounded-xl border border-up/30 bg-up-bg px-4 py-3 text-sm text-up">
+                    Password changed. Sign in with your new password.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail(resetEmail.trim().toLowerCase());
+                      setPassword("");
+                      switchMode("login");
+                    }}
+                    className={primaryBtn}
+                  >
+                    Go to sign in
+                  </button>
+                </div>
+              )}
+            </>
+          ) : step === "form" ? (
             <>
               <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                 {mode === "login" ? "Sign in" : "Create your account"}
@@ -368,6 +570,18 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
                     </button>
                   </div>
                 </Field>
+
+                {mode === "login" && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => switchMode("reset")}
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
 
                 {mode === "signup" && (
                   <p className="text-[11px] leading-relaxed text-muted">
