@@ -130,7 +130,25 @@ function monthKey(isoDate: string): string {
 
 function realDailyRows(rows: BarRow[]): BarRow[] {
 
-  return rows.filter((r) => isNepseTradingDay(r.tradeDate));
+  return rows.filter((r) => isNepseTradingDay(r.tradeDate)).map((r) => {
+
+    // Some old stored rows have impossible ranges (high below open/close,
+
+    // or low above it, or high below low). Repair by clamping high/low to
+
+    // include open and close. Real day kept; no row added or removed.
+
+    const o = Number(r.open), h = Number(r.high), lo = Number(r.low), c = Number(r.close);
+
+    if (![o, h, lo, c].every((n) => Number.isFinite(n) && n > 0)) return r;
+
+    const nh = Math.max(h, o, c), nl = Math.min(lo, o, c);
+
+    if (nh === h && nl === lo) return r;
+
+    return { ...r, high: nh, low: nl };
+
+  });
 
 }
 

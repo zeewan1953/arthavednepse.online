@@ -418,19 +418,11 @@ const TIMEFRAMES: Array<{ key: Resolution; label: string; enabled: boolean }> = 
 
   { key: "1", label: "1m", enabled: true },
 
-  { key: "2", label: "2m", enabled: true },
-
-  { key: "3", label: "3m", enabled: true },
-
   { key: "5", label: "5m", enabled: true },
-
-  { key: "10", label: "10m", enabled: true },
 
   { key: "15", label: "15m", enabled: true },
 
   { key: "30", label: "30m", enabled: true },
-
-  { key: "45", label: "45m", enabled: true },
 
   { key: "60", label: "1h", enabled: true },
 
@@ -468,6 +460,22 @@ const isRealCandleT = (t: number, intraday: boolean) => {
 
 const onlyRealBars = (list: Bar[], intraday: boolean) => list.filter((b) => isRealCandleT(b.t, intraday));
 
+/* Strict OHLC guard for fetched bars: impossible candles (high below
+
+   open/close, low above it, non-positive or non-finite) are dropped
+
+   BEFORE they reach state, so chart, indicators, legend and volume
+
+   never see a bad candle. Nothing is repaired or invented. */
+
+const isValidOhlc = (b: Bar) =>
+
+  [b.o, b.h, b.l, b.c].every((n) => typeof n === "number" && Number.isFinite(n) && n > 0) &&
+
+  b.h >= b.l && b.h >= Math.max(b.o, b.c) && b.l <= Math.min(b.o, b.c);
+
+const onlyValidBars = (list: Bar[]) => list.filter(isValidOhlc);
+
 const CATALOG: Array<{
 
   key: string;
@@ -500,7 +508,7 @@ const CATALOG: Array<{
 
   { key: "supertrend", name: "Supertrend", category: "Trend", pane: "overlay", length: 10, available: true },
 
-  { key: "smartbuysell", name: "ARTHAVED NEPSE – Smart Reversal BUY/SELL", category: "Trend", pane: "overlay", available: true },
+  { key: "smartbuysell", name: "Smart Signals", category: "Trend", pane: "overlay", available: true },
 
   { key: "ichimoku", name: "Ichimoku Cloud (9,26,52)", category: "Trend", pane: "overlay", available: true },
 
@@ -924,6 +932,116 @@ const PALETTE = ["#38BDF8", "#2563EB", "#06B6D4", "#A78BFA", "#26A69A", "#F59E0B
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
+// UI cleanup: range buttons (visible range only, never reloads data).
+
+type RangeKey = "1M" | "3M" | "6M" | "1Y" | "5Y" | "ALL";
+
+const RANGE_KEYS: RangeKey[] = ["1M", "3M", "6M", "1Y"];
+
+// bars per range button: trading bars only (~21/month). ALL = everything.
+
+const RANGE_BARS: Record<Exclude<RangeKey, "ALL">, number> = { "1M": 21, "3M": 63, "6M": 126, "1Y": 252, "5Y": 1260 };
+
+// Reference viewport: 17px per bar. Desktop: width/122 (0.82% of width
+
+// per bar). Mobile portrait (<768px): ~48 bars at ~825px = width/17.2
+
+// (17px fixed, 2.1% of width per bar). Right space: 10 desktop, 8 mobile.
+
+const targetSpacingForWidth = (w: number) => (w > 0 ? Math.max(6, w * 0.0082) : 17);
+
+const isPortraitPhoneWidth = (w: number) => w > 0 && w < 768;
+
+const barsForTargetSpacing = (w: number, total: number) => {
+
+  if (!w) return Math.min(total, 120);
+
+  if (isPortraitPhoneWidth(w)) return Math.max(1, Math.min(total, Math.round(w / 17.2)));
+
+  return Math.max(1, Math.min(total, Math.round(w / targetSpacingForWidth(w))));
+
+};
+
+const rightSpaceForWidth = (w: number) => (isPortraitPhoneWidth(w) ? 8 : 10);
+
+const RIGHT_SPACE_BARS = 10;
+
+// Default visible bars for a fresh open by timeframe (spec section 1).
+
+const defaultBarsForRes = (res: Resolution, total: number): number => {
+
+  if (isIntradayRes(res)) return Math.min(total, 150);
+
+  if (res === "1D") return Math.min(total, 120);
+
+  if (res === "1W") return Math.min(total, 104);
+
+  return total; // 1M: all bars
+
+};
+
+const defaultRangeKeyForRes = (res: Resolution): RangeKey =>
+
+res === "1D" ? "6M" : res === "1W" ? "1Y" : res === "1M" ? "ALL" : "6M";
+
+// BS (Bikram Sambat) month names for the time-axis labels. Month lengths per
+
+// BS year; anchor: 2081-01-01 BS = 2024-04-13 AD.
+
+const BS_MONTH_NAMES = ["Baishakh", "Jestha", "Ashadh", "Shrawan", "Bhadra", "Ashwin", "Kartik", "Mangshir", "Poush", "Magh", "Falgun", "Chaitra"];
+
+const BS_YEAR_DAYS: Record<number, number[]> = {
+
+  2065: [31,32,31,32,31,30,30,30,29,29,30,31], 2066: [31,31,31,32,31,31,29,30,30,29,29,31],
+
+  2067: [31,31,32,31,31,31,30,29,30,29,30,30], 2068: [31,31,32,32,31,30,30,29,30,29,30,30],
+
+  2069: [31,32,31,32,31,30,30,30,29,29,30,31], 2070: [31,31,31,32,31,31,29,30,30,29,30,30],
+
+  2071: [31,31,32,31,31,31,30,29,30,29,30,30], 2072: [31,32,31,32,31,30,30,29,30,29,30,30],
+
+  2073: [31,32,31,32,31,30,30,30,29,29,30,31], 2074: [31,31,31,32,31,31,30,29,30,29,30,30],
+
+  2075: [31,31,32,31,31,31,30,29,30,29,30,30], 2076: [31,32,31,32,31,30,30,30,29,29,30,30],
+
+  2077: [31,32,31,32,31,30,30,30,29,30,29,31], 2078: [31,31,31,32,31,31,29,30,30,29,30,30],
+
+  2079: [31,31,32,31,31,31,30,29,30,29,30,30], 2080: [31,32,31,32,31,30,30,30,29,29,30,30],
+
+  2081: [31,32,31,32,31,30,30,30,29,30,29,31], 2082: [31,31,32,31,31,31,30,29,30,29,30,30],
+
+  2083: [31,31,32,31,31,31,30,29,30,29,30,30], 2084: [31,31,32,31,31,30,30,30,29,30,30,30],
+
+  2085: [31,32,31,32,30,31,30,30,29,30,30,30], 2086: [30,32,31,32,31,30,30,30,29,30,30,30],
+
+  2087: [31,31,32,31,31,31,30,29,30,30,30,30], 2088: [30,31,32,32,30,31,30,30,29,30,30,30],
+
+  2089: [30,32,31,32,31,30,30,30,29,30,30,30], 2090: [30,32,31,32,31,30,30,30,29,30,30,30],
+
+};
+
+const bsYmOfAd = (adMs: number): { y: number; m: number } => {
+
+  let d = Math.floor((adMs - Date.UTC(2024, 3, 13)) / 86400000);
+
+  let year = 2081;
+
+  const lenOf = (y: number) => (BS_YEAR_DAYS[y] ?? BS_YEAR_DAYS[2081]).reduce((a, b) => a + b, 0);
+
+  while (d < 0) { year--; d += lenOf(year); }
+
+  while (d >= lenOf(year)) { d -= lenOf(year); year++; }
+
+  const arr = BS_YEAR_DAYS[year] ?? BS_YEAR_DAYS[2081];
+
+  let m = 0;
+
+  while (m < 11 && d >= arr[m]) { d -= arr[m]; m++; }
+
+  return { y: year, m };
+
+};
+
 /* Exact chart colour theme:
 
    Bullish candles and up volume: bright green (#22C55E).
@@ -934,19 +1052,19 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
    Current price line: green dashed line (#22C55E). See applyOptions below. */
 
-const CANDLE_UP = "#22C55E";
+const CANDLE_UP = "#00cc44";
 
-const CANDLE_DOWN = "#EF4444";
+const CANDLE_DOWN = "#e60000";
 
-const VOL_UP = "#22C55E";
+const VOL_UP = "#00cc44";
 
-const VOL_DOWN = "#EF4444";
+const VOL_DOWN = "#e60000";
 
 /* Price line colour. lightweight-charts draws the line in the candle colour
 
    by default, so we set an explicit green dashed line here. */
 
-const PRICE_LINE_COLOR = "#22C55E";
+const PRICE_LINE_COLOR = "#00cc44";
 
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -965,6 +1083,18 @@ const safeLine = <T extends { value?: unknown }>(pts: T[]) =>
    positive, high >= max(open,close), low <= min(open,close), high >= low.
 
    Bad rows are dropped, never repaired — the shown candle is the stored one. */
+
+/* Round to 2 decimals, then clamp high/low back around open/close so
+
+   rounding can never invert the range (high < open after rounding). */
+
+const r2C = (o: number, h: number, l: number, c: number) => {
+
+  const ro = r2(o), rc = r2(c);
+
+  return { open: ro, close: rc, high: Math.max(r2(h), ro, rc), low: Math.min(r2(l), ro, rc) };
+
+};
 
 const safeCandle = <T extends { o: number; h: number; l: number; c: number }>(pts: T[]) =>
 
@@ -1020,7 +1150,7 @@ const defaultCleanIndicators = (): IndicatorInstance[] => [
 
     key: "smartbuysell",
 
-    name: "ARTHAVED NEPSE – Smart Reversal BUY/SELL",
+    name: "Smart Signals",
 
     pane: "overlay",
 
@@ -1120,8 +1250,20 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const [mobileToolsOpen, setMobileToolsOpen] = useState(true);
 
+  /* Mobile left tool panels: drag handle (⤢) moves them. Null = default
+
+     spot (left edge). Web/desktop panels stay fixed. */
+
+  const [toolsPos, setToolsPos] = useState<{ x: number; y: number } | null>(null);
+
+  const [mobileBarPos, setMobileBarPos] = useState<{ x: number; y: number } | null>(null);
+
+  const [rightPanelPos, setRightPanelPos] = useState<{ x: number; y: number } | null>(null);
+
   /* Desktop left drawing panel: visible by default like desktop TradingView;
+
      the small arrow hides it fully, and tapping the arrow brings it back. */
+
   const [leftToolsOpen, setLeftToolsOpen] = useState(true);
 
   const [drawHint, setDrawHint] = useState(false);
@@ -1139,6 +1281,20 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   const [indQuery, setIndQuery] = useState("");
 
   const [hover, setHover] = useState<Bar | null>(null);
+
+  // Visible-range buttons + Smart Signals eye + touch crosshair (UI only).
+
+  const [rangeKey, setRangeKey] = useState<RangeKey>("6M");
+
+  const [signalsVisible, setSignalsVisible] = useState(true);
+
+  const rangeKeyRef = useRef<RangeKey>("6M");
+
+  rangeKeyRef.current = rangeKey;
+
+  const crossTouchRef = useRef<{ timer: number; active: boolean }>({ timer: 0, active: false });
+
+  const hoverBarRef = useRef<Bar | null>(null);
 
   const [tool, setTool] = useState<string | null>(null);
 
@@ -1451,8 +1607,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
       if (!urlSymbol) setSymbol("NEPSE INDEX");
 
       /* Daily-first: a saved intraday resolution (e.g. 15m with only a
+
          few minutes of today) must not reopen an almost-empty chart.
+
          Only a saved daily resolution is honoured. */
+
       if (s.resolution && !isIntradayRes(s.resolution)) setResolution(s.resolution);
 
       if (s.chartType) setChartType(s.chartType);
@@ -1507,23 +1666,46 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   }, []);
 
-  /* Refresh re-centers like a fresh open: mobile shows the last ~150
-     bars, desktop fits all content. Runs on refreshNonce bumps only. */
+  /* Refresh re-centers like a fresh open (default range per timeframe).
+
+      Runs on refreshNonce bumps only. */
+
   useEffect(() => {
+
     if (!refreshNonce) return;
+
     const ch = chartRef.current;
+
     const list = barsRef.current;
+
     if (!ch || !list.length) return;
+
     try {
-      const mobileNow = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
-      if (mobileNow && list.length > 160 && !isIntradayRes(resolutionRef.current)) {
-        const from = list.length - 150;
-        try { ch.timeScale().setVisibleLogicalRange({ from: from as never, to: (list.length - 1) as never }); }
-        catch { ch.timeScale().fitContent(); }
-      } else {
+
+const res = resolutionRef.current;
+
+      const key = defaultRangeKeyForRes(res);
+
+      if (key === "ALL") {
+
         ch.timeScale().fitContent();
+
+      } else {
+
+        const want = isIntradayRes(res) ? defaultBarsForRes(res, list.length) : key === "6M" && res === "1D" ? barsForTargetSpacing(holderRef.current?.clientWidth || 0, list.length) : Math.min(list.length, RANGE_BARS[key]);
+
+        const n = Math.max(1, Math.min(list.length, want));
+
+const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth || 0);
+
+        try { ch.timeScale().setVisibleLogicalRange({ from: (to - n) as never, to: to as never }); }
+
+        catch { ch.timeScale().fitContent(); }
+
       }
+
     } catch { /* optional */ }
+
   }, [refreshNonce]);
 
   const saveTimerRef = useRef<number>(0);
@@ -1711,10 +1893,15 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
     let dead = false;
 
     const onRefresh = () => {
+
       // Instant: re-center on the latest bars exactly like a fresh open.
+
       lastTailSigRef.current = "";
+
       lastFitKey.current = "";
+
       setRefreshNonce((n) => n + 1);
+
     };
 
     window.addEventListener("axion-chart-refresh", onRefresh);
@@ -1791,44 +1978,55 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
             if (isIntradayRes(resolution)) {
 
-              // Small timeframe: show the last ~150 bars by ordinal position
+// Small timeframe: the last trading day, or ~150 bars if fewer
 
               // (the axis is the continuous bar number, not real time).
 
-              const vis = Math.min(list.length, 150);
+              const lastT = list[list.length - 1]?.t ?? 0;
 
-              const from = ordinalTime(list.length - vis);
+              const nptDay = new Date((lastT + 20700) * 1000).toISOString().slice(0, 10);
 
-              const to = ordinalTime(list.length - 1);
+              const dayBars = list.filter((b) => new Date((b.t + 20700) * 1000).toISOString().slice(0, 10) === nptDay).length;
 
-              try { ch.timeScale().setVisibleRange({ from, to }); }
+              const vis = Math.min(list.length, Math.max(1, Math.min(150, dayBars || 150)));
+
+const toL = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth || 0);
+
+              try { ch.timeScale().setVisibleLogicalRange({ from: (toL - vis) as never, to: toL as never }); }
 
               catch { ch.timeScale().fitContent(); }
 
             } else {
 
-              /* Daily on mobile: fitContent() would squash ~4000 bars into
-                 a few pixels and the candles disappear. Open on the last
-                 ~150 bars so candles are clearly visible; the full history
-                 stays one pan/zoom away. Desktop keeps fitContent().
-                 Use the logical range: ordinal times are synthetic dates,
-                 and setVisibleRange can snap back to the full content. */
-              /* Read the width live: this effect's closure captured
-                 isMobileView=false on first mount, before the matchMedia
-                 effect flipped it, so the mobile branch never ran. */
-              const mobileNow = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+/* Spec section 1: never fit-all on load. Show only the most recent
 
-              if (mobileNow && list.length > 160) {
+                  bars (1D ~120, 1W ~104, 1M all) with ~8 bars of space on
 
-                const from = list.length - 150;
+the right. History is reached by drag/scroll only. */
 
-                try { ch.timeScale().setVisibleLogicalRange({ from: from as never, to: (list.length - 1) as never }); }
+              {
 
-                catch { ch.timeScale().fitContent(); }
+                const key = defaultRangeKeyForRes(resolution);
 
-              } else {
+                setRangeKey(key);
 
-                ch.timeScale().fitContent();
+                if (key === "ALL") {
+
+                  ch.timeScale().fitContent();
+
+                } else {
+
+                  const want = isIntradayRes(resolution) ? defaultBarsForRes(resolution, list.length) : resolution === "1W" ? Math.min(list.length, 104) : barsForTargetSpacing(holderRef.current?.clientWidth || 0, list.length);
+
+                  const n = Math.max(1, Math.min(list.length, want));
+
+const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth || 0);
+
+                  try { ch.timeScale().setVisibleLogicalRange({ from: (to - n) as never, to: to as never }); }
+
+                  catch { ch.timeScale().fitContent(); }
+
+                }
 
               }
 
@@ -1880,15 +2078,13 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   }, [symbol, resolution, adjustMode]);
 
-  /* Live refresh: while the market is open, refetch the tail every 30
+  /* Live refresh: while the market is open, refetch the tail every 5
 
      seconds on EVERY timeframe (daily and intraday) so today's candle and
 
-     atr intraday bars keep moving. Closed days: the server returns no new
+     intraday bars keep moving fast. Outside a real session there is no
 
-     minutes, so nothing is ever drawn for them. View, drawings and
-
-     selection stay untouched. */
+     poll at all. View, drawings and selection stay untouched. */
 
   useEffect(() => {
 
@@ -1897,6 +2093,8 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
     let dead = false;
 
     const id = window.setInterval(async () => {
+
+      if (!marketOpen) return;
 
       try {
 
@@ -1918,11 +2116,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
           const head = last ? list.find((b) => b.t === last.t) : undefined;
 
-          if (!tail.length && (!head || head.c === last.c)) return prev;
+          if (!tail.length && (!head || (head.o === last.o && head.h === last.h && head.l === last.l && head.c === last.c && (head.v ?? 0) === (last.v ?? 0)))) return prev;
 
           const merged = head ? [...prev.slice(0, -1), head, ...tail] : [...prev, ...tail];
 
-          const clean = onlyRealBars(merged, isIntradayRes(resolution)).slice(-5000);
+          const clean = onlyValidBars(onlyRealBars(merged, isIntradayRes(resolution))).slice(-5000);
 
           saveCachedBars(`${symbol}|${resolution}|${adjustMode}`, clean);
 
@@ -1932,11 +2130,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       } catch { /* next tick retries */ }
 
-    }, 30000);
+    }, 5000);
 
     return () => { dead = true; window.clearInterval(id); };
 
-  }, [symbol, resolution, status]);
+  }, [symbol, resolution, status, marketOpen]);
 
   /* ── compare series data ── */
 
@@ -2009,10 +2207,15 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
       }
 
       /* The holder grows after mount (page layout settles: 150px -> full
+
          height), but the library's own ResizeObserver does not always
+
          notice it, so the drawing buffer stays 300x150 while the holder
+
          is far taller. Resize when the buffer is clearly smaller than
+
          the holder, regardless of the dataset cache. */
+
       const pane = el.querySelector("canvas") as HTMLCanvasElement | null;
 
       if (pane && h >= 300 && Math.abs(pane.height - h) > 4) {
@@ -2046,7 +2249,9 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
     const dark = theme === "dark";
 
     /* Seed the buffer from the holder box so the first frame is already
+
        the right size (autoSize read 150px while the layout settled). */
+
     const seedW = holderRef.current.clientWidth || 1;
 
     const seedH = holderRef.current.clientHeight || 150;
@@ -2073,19 +2278,27 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         fontSize: 11,
 
-        fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+        fontFamily: "'Space Grotesk', 'Inter', system-ui, sans-serif",
 
       },
 
       grid: {
 
-        vertLines: { color: dark ? "#26364A" : "#E5E7EB" },
+        vertLines: { color: dark ? "rgba(148,163,184,0.08)" : "rgba(148,163,184,0.16)" },
 
-        horzLines: { color: dark ? "#26364A" : "#E5E7EB" },
+        horzLines: { color: dark ? "rgba(148,163,184,0.08)" : "rgba(148,163,184,0.16)" },
 
       },
 
-      crosshair: { mode: CrosshairMode.Normal },
+      crosshair: {
+
+        mode: CrosshairMode.Normal,
+
+        vertLine: { color: "rgba(212,175,55,0.55)", width: 1, style: LineStyle.Dashed, labelBackgroundColor: "#d4af37" },
+
+        horzLine: { color: "rgba(212,175,55,0.55)", width: 1, style: LineStyle.Dashed, labelBackgroundColor: "#d4af37" },
+
+      },
 
       handleScroll: { pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false,
 
@@ -2095,9 +2308,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         mouseWheel: true, pinch: true },
 
-      kineticScroll: { mouse: false, touch: false },
+      kineticScroll: { mouse: true, touch: true },
 
-      rightPriceScale: { borderColor: dark ? "#26364A" : "#E5EAF0", scaleMargins: { top: 0.2, bottom: 0.08 } },
+      // Price axis auto-fits to visible bars (library normal mode); margins ~8%.
+
+rightPriceScale: { borderColor: dark ? "#26364A" : "#E5EAF0", scaleMargins: { top: 0.06, bottom: 0.08 } },
 
       timeScale: {
 
@@ -2113,15 +2328,15 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         secondsVisible: false,
 
-        rightOffset: 8,
+rightOffset: 2,
 
-        minBarSpacing: 0.5,
+        minBarSpacing: 1,
 
-        maxBarSpacing: 28,
+        maxBarSpacing: 60,
 
-        barSpacing: 8,
+        barSpacing: Math.max(6, ((typeof window !== "undefined" ? holderRef.current?.clientWidth || 0 : 0) || 2080) * 0.0082),
 
-                tickMarkFormatter: (t: any) => {
+tickMarkFormatter: (t: any, tickType: any) => {
 
           // Axis labels come from the real bar at this ordinal position.
 
@@ -2157,7 +2372,19 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
           const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][npt.getUTCMonth()];
 
-          return `${dd} ${mon}`;
+          // One BS month label per month at normal zoom (tick types 0/1 =
+
+          // year/month boundaries). Far zoomed in, day labels return.
+
+          let spacingNow = 0;
+
+          try { const rNow = chartRef.current?.timeScale().getVisibleLogicalRange(); const wNow = holderRef.current?.clientWidth || 0; if (rNow && wNow) spacingNow = wNow / Math.max(1, (rNow.to - rNow.from)); } catch { /* not ready */ }
+
+          if (spacingNow >= 50) return `${dd} ${mon}`;
+
+          if (tickType === 0 || tickType === 1) { const bs = bsYmOfAd(bar.t * 1000); return tickType === 0 ? String(bs.y) : BS_MONTH_NAMES[bs.m]; }
+
+          return "";
 
         },
 
@@ -2210,7 +2437,9 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
     chartRef.current = chart;
 
     /* One defensive resize in case the holder changed size between
+
        creation and first paint (layout settling, panel changes). */
+
     requestAnimationFrame(() => {
 
       const el = holderRef.current;
@@ -2231,7 +2460,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     priceLines.current = [];
 
-    chart.panes()[0].setStretchFactor(4);
+chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(holderRef.current.clientWidth) ? 87 : 17);
 
     /* Built-in flat candles only. No custom renderer, no effects. */
 
@@ -2267,7 +2496,35 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       };
 
-      if (!p.time) { setHover(null); drawOverlay(); return; }
+      if (!p.time) {
+
+        // Keep the nearest bar when the cursor is in the volume pane too:
+
+        // fall back to the logical index under the cursor.
+
+        try {
+
+          const lg = p.logical;
+
+          if (lg != null && Number.isFinite(lg)) {
+
+            const idx = Math.round(lg as number);
+
+            const arr = barsRef.current;
+
+            if (idx >= 0 && idx < arr.length) { setHover(arr[idx]); drawOverlay(); return; }
+
+          }
+
+        } catch { /* ignore */ }
+
+        setHover(null);
+
+        drawOverlay();
+
+        return;
+
+      }
 
       let handled = false;
 
@@ -2307,7 +2564,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
           } else {
 
-            setHover(null);
+            const idx2 = ordinalIndex(p.time);
+
+            const arr2 = barsRef.current;
+
+            setHover(idx2 >= 0 && idx2 < arr2.length ? arr2[idx2] : null);
 
           }
 
@@ -2413,9 +2674,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
             if (idx != null) {
 
+              if (!isValidOhlc(lastB)) throw new Error("bad tail bar");
+
               seriesRef.current.candles.update({ time: ordinalTime(idx), open: r2(lastB.o), high: r2(lastB.h), low: r2(lastB.l), close: r2(lastB.c) } as never);
 
-              seriesRef.current.volume.update({ time: ordinalTime(idx), value: lastB.v, color: lastB.c >= lastB.o ? VOL_UP : VOL_DOWN } as never);
+            seriesRef.current.volume.update({ time: ordinalTime(idx), value: lastB.v, color: lastB.c >= lastB.o ? VOL_UP : VOL_DOWN } as never);
 
             }
 
@@ -2497,11 +2760,21 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     void intraday;
 
-    const toBar = (b: { o: number; h: number; l: number; c: number; t: number }, i: number) => ({ time: timeOf(b.t, i), open: r2(b.o), high: r2(b.h), low: r2(b.l), close: r2(b.c) });
+    const toBar = (b: { o: number; h: number; l: number; c: number; t: number }, i: number) => ({ time: timeOf(b.t, i), ...r2C(b.o, b.h, b.l, b.c) });
 
-    const cleanBars = safeCandle(srcBars);
+    /* One filtered source for candles AND volume so both series share
 
-    void cleanBars;
+       the exact same ordinal times. Flat (O=H=L=C) rows with zero
+
+       volume are fake (suspended/holiday fills): dropping them from
+
+       BOTH series also removes the dot candles seen in old index data.
+
+       Flat rows WITH real volume are real trades and stay. */
+
+    const drawBars = srcBars.filter((b) => isValidOhlc(b) && !(b.o === b.h && b.h === b.l && b.l === b.c && !(b.v > 0)));
+
+    void intraday;
 
     if (chartType === "bars") {
 
@@ -2517,19 +2790,19 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       }
 
-      seriesRef.current.bars.setData(safeCandle(srcBars).map(toBar));
+      seriesRef.current.bars.setData(drawBars.map(toBar));
 
     } else if (chartType === "candles" || chartType === "hollow" || chartType === "heikin") {
 
       const hollow = chartType === "hollow";
 
-      const flatData = safeCandle(candleLike).map((b, i) => ({
+      const flatData = (chartType === "heikin" ? heikinAshi(drawBars) : drawBars).map((b, i) => { const v = r2C(b.o, b.h, b.l, b.c); return {
 
         time: timeOf(b.t, i) as never,
 
-        open: r2(b.o), high: r2(b.h), low: r2(b.l), close: r2(b.c),
+        open: v.open, high: v.high, low: v.low, close: v.close,
 
-      }));
+      }; });
 
       if (hollow) {
 
@@ -2591,16 +2864,23 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     }
 
-    if (showVolume && srcBars.some((b) => b.v > 0)) {
+    if (showVolume && drawBars.some((b) => b.v > 0)) {
 
       // Volume gets its OWN pane (index 1) so it zooms/hides independently
+
       // of the candle pane: drag the volume axis or the splitter between
+
       // the two panes to resize it.
+
       //
+
       // The series is created ONCE (like candles) and only re-fed data
+
       // after that. Removing/re-adding it every rebuild made the strip
+
       // flash out during pan/zoom.
-      const volData = safeLine(srcBars.map((b, i) => ({ time: timeOf(b.t, i), value: b.v, color: b.c >= b.o ? VOL_UP : VOL_DOWN })));
+
+      const volData = drawBars.filter((b) => finite(b.v) && b.v >= 0).map((b, i) => ({ time: timeOf(b.t, i), value: b.v, color: b.c >= b.o ? VOL_UP : VOL_DOWN }));
 
       if ((seriesRef.current.volume as never) == null) {
 
@@ -2608,11 +2888,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         try {
 
-          if (chart.panes().length < 2) { const np = chart.addPane(); np.setStretchFactor(1); }
+if (chart.panes().length < 2) { const np = chart.addPane(); np.setStretchFactor(3); }
 
-          chart.panes()[0].setStretchFactor(4);
+chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(holderRef.current.clientWidth) ? 87 : 17);
 
-          chart.panes()[1].setStretchFactor(1);
+chart.panes()[1].setStretchFactor(holderRef.current && isPortraitPhoneWidth(holderRef.current.clientWidth) ? 13 : 3);
 
           volPane = 1;
 
@@ -2633,7 +2913,9 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
     } else if (seriesRef.current.volume) {
 
       // No volume bars in this view (e.g. pre-2016 index years): keep the
+
       // pane but clear the data so the empty strip never flashes stale bars.
+
       try { seriesRef.current.volume.setData([]); } catch { /* optional */ }
 
     }
@@ -2749,8 +3031,10 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
       const wantPane = indicators.some((i) => i.visible && i.pane === "pane");
 
       // Pane 1 belongs to the main volume series; indicator panes live at
+
       // index 2+. Never remove pane 1 here or the volume strip vanishes.
-      if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setStretchFactor(2); }
+
+if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setStretchFactor(1.5); }
 
       if (!wantPane && chart.panes().length > 2) chart.removePane(chart.panes().length - 1);
 
@@ -2926,6 +3210,18 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         case "smartbuysell": {
 
+          if (!signalsVisible) {
+
+            try { markersRef.current?.detach(); } catch { /* old series gone */ }
+
+            markersRef.current = null;
+
+            reversalLinesRef.current = { support: null, resistance: null };
+
+            break;
+
+          }
+
           // ARTHAVED NEPSE – Smart Reversal BUY/SELL (same engine, renamed).
 
           // Visible output ONLY: BUY/SELL markers + support/resistance lines.
@@ -2942,7 +3238,43 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
             const sigs = earlyBuySellSignals(renderBars);
 
-            const mk = sigs.filter((s) => ordinalByTimeRef.current?.has(s.time)).map((s) => ({
+// Declutter (UI only, same signals): text only when zoomed in
+
+            // (bar spacing >= ~8px); nearby signals collapse to the latest.
+
+            const ordered = sigs.filter((s) => ordinalByTimeRef.current?.has(s.time));
+
+            const tsNow = chartRef.current?.timeScale();
+
+            const visNow = tsNow?.getVisibleLogicalRange();
+
+            const holderWNow = holderRef.current?.clientWidth || 0;
+
+            const spacingNow = visNow && holderWNow ? holderWNow / Math.max(1, (visNow.to - visNow.from)) : 8;
+
+            const zoomedIn = spacingNow >= 8;
+
+            const kept: typeof ordered = [];
+
+            for (const s of ordered) {
+
+              const ord = ordinalByTimeRef.current!.get(s.time)!;
+
+              const prev = kept[kept.length - 1];
+
+              const prevOrd = prev ? ordinalByTimeRef.current!.get(prev.time)! : -999;
+
+              // When labels would collide (bars closer than ~5px apart),
+
+              // keep only the most recent (strongest = latest-ish rule).
+
+              if (zoomedIn && prev && ord - prevOrd < 5) { kept[kept.length - 1] = s; continue; }
+
+              kept.push(s);
+
+            }
+
+            const mk = kept.map((s) => ({
 
               time: ordinalTime(ordinalByTimeRef.current!.get(s.time)!),
 
@@ -2950,9 +3282,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
               shape: s.side === "BUY" ? ("arrowUp" as const) : ("arrowDown" as const),
 
-              color: s.side === "BUY" ? "#16A34A" : "#DC2626",
+              color: s.side === "BUY" ? "#00cc44" : "#e60000",
 
-              text: s.side,
+              text: zoomedIn ? s.side : "",
+
+              size: zoomedIn ? 1 : 0.8,
 
             }));
 
@@ -3605,13 +3939,18 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
     }
 
     // Pane 1 is the main volume pane (added in renderBarSeries). Only
+
     // indicator panes at index 2+ may be removed here; removing pane 1
+
     // would delete the volume strip on every indicator rebuild.
+
     try {
+
       for (let pi = chart.panes().length - 1; pi >= 2; pi--) chart.removePane(pi);
+
     } catch { /* optional */ }
 
-  }, [displayBars, displayBarsForReplay, indicators, theme]);
+  }, [displayBars, displayBarsForReplay, indicators, theme, signalsVisible]);
 
   useEffect(() => { renderBarSeries(); }, [renderBarSeries]);
 
@@ -3683,11 +4022,21 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       let span = to - from;
 
-      const maxSpan = Math.max(8, count + pad * 2);
+      const maxSpan = Math.max(30, count + pad * 2);
 
       if (span > maxSpan) { const mid = (from + to) / 2; from = mid - maxSpan / 2; to = mid + maxSpan / 2; span = maxSpan; }
 
-      if (span < 5) { const mid = (from + to) / 2; from = mid - 2.5; to = mid + 2.5; span = 5; }
+      // Full zoom-in open: allow down to 5 visible bars (library
+
+      // minBarSpacing: 1, maxBarSpacing: 60). No minimum-span block here.
+
+      {
+
+        const minSpan = 5;
+
+        if (span < minSpan) { const mid = (from + to) / 2; from = mid - minSpan / 2; to = mid + minSpan / 2; span = minSpan; }
+
+      }
 
       if (from < minFrom) { to += minFrom - from; from = minFrom; }
 
@@ -3722,6 +4071,84 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
     return () => chart.timeScale().unsubscribeVisibleLogicalRangeChange(h);
 
   }, [clampView]);
+
+  /* Range buttons highlight + BUY/SELL declutter follow the visible span.
+
+     Debounced so panning/zooming stays smooth (no jank). */
+
+  useEffect(() => {
+
+    const chart = chartRef.current;
+
+    if (!chart) return;
+
+    let raf = 0;
+
+    let lastTextMode = "";
+
+    const h = () => {
+
+      cancelAnimationFrame(raf);
+
+      raf = requestAnimationFrame(() => {
+
+        try {
+
+          const ts = chart.timeScale();
+
+          const r = ts.getVisibleLogicalRange();
+
+          if (!r) return;
+
+          const total = barsRef.current.length;
+
+          const span = r.to - r.from;
+
+          const w = holderRef.current?.clientWidth || 0;
+
+          const spacing = w ? w / Math.max(1, span) : 8;
+
+          const textMode = spacing >= 8 ? "text" : "arrow";
+
+          if (textMode !== lastTextMode) {
+
+            lastTextMode = textMode;
+
+            renderIndicators();
+
+          }
+
+          if (!total) return;
+
+          const nearEnd = Math.abs(r.to - (total - 1 + rightSpaceForWidth(holderRef.current?.clientWidth || 0))) < 2;
+
+          let next: RangeKey | null = null;
+
+          if (span >= total - 2) next = "ALL";
+
+          else if (nearEnd) {
+
+            for (const k of ["1M", "3M", "6M", "1Y", "5Y"] as const) {
+
+              if (Math.abs(span - RANGE_BARS[k]) <= 3) { next = k; break; }
+
+            }
+
+          }
+
+          if (next && next !== rangeKeyRef.current) setRangeKey(next);
+
+        } catch { /* view not ready */ }
+
+      });
+
+    };
+
+    chart.timeScale().subscribeVisibleLogicalRangeChange(h);
+
+    return () => { cancelAnimationFrame(raf); chart.timeScale().unsubscribeVisibleLogicalRangeChange(h); };
+
+  }, [renderIndicators]);
 
   /* Scrolling to the far left loads older bars (if the server has them)
 
@@ -4826,16 +5253,28 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
       toolsBlocked();
 
       // Tap/click anywhere (candle pane or volume pane) pins that bar:
+
       // the legend and overlay then show its Date, OHLC and Volume.
+
       const pt = xyToPoint(e.clientX, e.clientY);
 
-      if (pt) {
+if (pt) {
 
         const arr = barsRef.current;
 
         const bar = arr[pt.time];
 
         if (bar) setHover(bar);
+
+      }
+
+      // Touch long-press shows the crosshair + legend; release hides it.
+
+      if (e.pointerType !== "mouse") {
+
+        window.clearTimeout(crossTouchRef.current.timer);
+
+        crossTouchRef.current.timer = window.setTimeout(() => { crossTouchRef.current.active = true; }, 220);
 
       }
 
@@ -5033,6 +5472,18 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const onOverlayPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
 
+    // Release ends the touch crosshair (legend returns to latest bar).
+
+    window.clearTimeout(crossTouchRef.current.timer);
+
+    if (crossTouchRef.current.active) {
+
+      crossTouchRef.current.active = false;
+
+      if (e.pointerType !== "mouse") setHover(null);
+
+    }
+
     pointersRef.current.delete(e.pointerId);
 
     if (pointersRef.current.size < 2) pinchRef.current = null;
@@ -5091,11 +5542,89 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   };
 
+  /* Show the last `count` bars with ~8 bars of space right of the last
+
+candle. Pure view change: never reloads data. */
+
+  /* Range counts scaled so 6M on 1D gives ~17px/bar at any width. */
+
+  const countForRangeKey = useCallback((key: RangeKey) => {
+
+    const total = barsRef.current.length;
+
+    const base = barsForTargetSpacing(holderRef.current?.clientWidth || 0, Math.max(total, 120));
+
+    if (key === "6M") return base;
+
+    return Math.round(RANGE_BARS[key as Exclude<RangeKey, "ALL">] * (base / 120));
+
+  }, []);
+
+  const setVisibleBars = useCallback((count: number) => {
+
+    const chart = chartRef.current;
+
+    const list = barsRef.current;
+
+    if (!chart || !list.length) return;
+
+    const n = Math.max(1, Math.min(list.length, Math.round(count)));
+
+const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth || 0);
+
+    const from = to - n;
+
+    try { chart.timeScale().setVisibleLogicalRange({ from: from as never, to: to as never }); } catch { /* optional */ }
+
+  }, []);
+
   const fitAll = () => {
 
-    chartRef.current?.timeScale().fitContent();
+    const chart = chartRef.current;
+
+    if (!chart) return;
+
+    try { chart.timeScale().fitContent(); } catch { /* optional */ }
 
   };
+
+  /* Reset view = default range for the current timeframe (spec section 1). */
+
+  const resetToDefaultView = useCallback(() => {
+
+    const res = resolutionRef.current;
+
+    const key = defaultRangeKeyForRes(res);
+
+    setRangeKey(key);
+
+    const total = barsRef.current.length;
+
+    if (!total) return;
+
+    if (key === "ALL") fitAll();
+
+    else if (isIntradayRes(res)) setVisibleBars(defaultBarsForRes(res, total));
+
+    else setVisibleBars(key === "6M" && res === "1D" ? countForRangeKey(key) : Math.min(total, RANGE_BARS[key]));
+
+  }, [setVisibleBars, countForRangeKey]);
+
+  /* Range buttons 1M..ALL: set the visible range only. */
+
+  const applyRange = useCallback((key: RangeKey) => {
+
+    setRangeKey(key);
+
+    const total = barsRef.current.length;
+
+    if (!total) return;
+
+    if (key === "ALL") fitAll();
+
+    else setVisibleBars(key === "6M" ? countForRangeKey(key) : Math.min(total, RANGE_BARS[key]));
+
+  }, [setVisibleBars, countForRangeKey]);
 
   const updateDrawing = (id: string, patch: Partial<Drawing>) => {
 
@@ -5289,7 +5818,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const indLabel = (ind: IndicatorInstance) => {
 
-    if (ind.key === "smartbuysell") return "ARTHAVED NEPSE – Smart Reversal BUY/SELL";
+    if (ind.key === "smartbuysell") return "Smart Signals";
 
     return /\(\d+\)$/.test(ind.name) ? ind.name.replace(/\(\d+\)$/, `(${ind.length})`) : ind.name;
 
@@ -5471,7 +6000,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const last = bars[bars.length - 1] ?? null;
 
-  const shown = interact ? (hover ?? last) : last;
+  // Crosshair is always live: hover (or touch pin) wins, else latest bar.
+
+  const shown = hover ?? last;
+
+  hoverBarRef.current = shown;
 
   const dark = theme === "dark";
 
@@ -5964,7 +6497,9 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   const activateTool = (key: string) => {
 
     // Small mobile: a drawing tool tap expands the chart first, then
+
     // the tool works (same expanded toolsAllowed path as desktop).
+
     if (isMobileView && !mobileExpanded && key !== "cross") { void toggleMobileExpanded(); }
 
     if (key === "cross") { setTool(null); setToolVariant(null); setFlyout(null); return; }
@@ -5974,6 +6509,102 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
     pendingRef.current = null; drawPreviewRef.current = null; setTool(key); setToolVariant(null); setPendingPoint(null); setFlyout(null);
 
   };
+
+  /* Drag a mobile tool panel by its ⤢ handle. Pointer capture, touch-none
+
+     so the finger drag moves the panel instead of scrolling the page. */
+
+  const dragPanelTo = (e: React.PointerEvent, setPos: (p: { x: number; y: number } | null) => void) => {
+
+    const el = e.currentTarget as HTMLElement;
+
+    const panel = el.closest("[data-toolpanel]") as HTMLElement | null;
+
+    const wrap = wrapRef.current;
+
+    if (!panel || !wrap) return;
+
+    const startX = e.clientX, startY = e.clientY;
+
+    const r0 = panel.getBoundingClientRect(), w0 = wrap.getBoundingClientRect();
+
+    const ox = r0.left - w0.left, oy = r0.top - w0.top;
+
+    try { el.setPointerCapture(e.pointerId); } catch { /* noop */ }
+
+    const pid = e.pointerId;
+
+    const move = (ev: PointerEvent) => {
+
+      try {
+
+        const live = panel.querySelector<HTMLElement>('[aria-label="Move tools panel"]');
+
+        if (live && !(live as any).__dragCap) { try { live.setPointerCapture(pid); } catch { /* noop */ } (live as any).__dragCap = true; }
+
+      } catch { /* noop */ }
+
+      const w = wrap.getBoundingClientRect();
+
+      const wMax = Math.max(0, w.width - panel.offsetWidth);
+
+      const hMax = Math.max(0, w.height - panel.offsetHeight);
+
+      const x = Math.min(wMax, Math.max(0, ox + (ev.clientX - startX)));
+
+      const y = Math.min(hMax, Math.max(0, oy + (ev.clientY - startY)));
+
+      setPos({ x, y });
+
+    };
+
+    const up = () => {
+
+      window.removeEventListener("pointermove", move);
+
+      window.removeEventListener("pointerup", up);
+
+      window.removeEventListener("pointercancel", up);
+
+      document.removeEventListener("pointermove", move);
+
+      document.removeEventListener("pointerup", up);
+
+      document.removeEventListener("pointercancel", up);
+
+      el.removeEventListener("pointermove", move);
+
+      el.removeEventListener("pointerup", up);
+
+      el.removeEventListener("pointercancel", up);
+
+    };
+
+    window.addEventListener("pointermove", move);
+
+    window.addEventListener("pointerup", up);
+
+    window.addEventListener("pointercancel", up);
+
+    document.addEventListener("pointermove", move);
+
+    document.addEventListener("pointerup", up);
+
+    document.addEventListener("pointercancel", up);
+
+    el.addEventListener("pointermove", move);
+
+    el.addEventListener("pointerup", up);
+
+    el.addEventListener("pointercancel", up);
+
+  };
+
+  const panelHandle = (setPos: (p: { x: number; y: number } | null) => void) => (
+
+    <button type="button" aria-label="Move tools panel" title="Drag to move" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); dragPanelTo(e, setPos); }} onClick={(e) => e.stopPropagation()} className="grid h-8 w-11 touch-none place-items-center rounded text-foreground/70 hover:bg-primary/15" style={{ cursor: "grab" }}>⤢</button>
+
+  );
 
   const btn = (active = false) =>
 
@@ -6303,6 +6934,18 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         <span className="mx-1 hidden h-4 w-px bg-border sm:block" />
 
+        <span className="mx-0.5 hidden items-center gap-0.5 md:flex" role="group" aria-label="Visible range">
+
+          {RANGE_KEYS.map((k) => (
+
+            <button key={k} onClick={() => applyRange(k)} aria-pressed={rangeKey === k} className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] ${rangeKey === k ? "bg-[#d4af37] font-bold text-black" : "text-muted hover:bg-surface-hover hover:text-foreground"}`}>{k}</button>
+
+          ))}
+
+        </span>
+
+        <span className="mx-1 hidden h-4 w-px bg-border sm:block" />
+
         <button onClick={() => setOpenMenu(openMenu === "type" ? null : "type")} className={btn()} title={chartTypeName(chartType)} aria-label={`Chart type: ${chartTypeName(chartType)}`}>
 
           <ChartTypeIcon t={chartType} active={false} /><span className="text-[8px]">▾</span>
@@ -6405,6 +7048,16 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
           </div>
 
+          <span className="hidden shrink-0 items-center gap-0.5 min-[420px]:flex" role="group" aria-label="Visible range">
+
+            {RANGE_KEYS.map((k) => (
+
+              <button key={k} onClick={() => applyRange(k)} aria-pressed={rangeKey === k} className={`min-h-[36px] rounded px-1.5 text-[11px] font-bold ${rangeKey === k ? "bg-[#d4af37] text-black" : "text-muted"}`}>{k}</button>
+
+            ))}
+
+          </span>
+
           <button onClick={() => setOpenMenu(openMenu === "ind" ? null : "ind")} aria-haspopup="dialog" className="flex min-h-[44px] shrink-0 items-center gap-1 rounded border border-border bg-surface-2 px-2.5 text-[12px] font-bold text-foreground" title="Indicators">
 
             <span aria-hidden="true">ƒx</span><span className="hidden min-[360px]:inline">Indicators</span>
@@ -6440,8 +7093,6 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
             <button className="rounded bg-primary px-2 py-1 font-bold text-text-inverse"
 
               onClick={() => { const name = layoutName.trim(); if (!name) return; const cur: SavedState = { symbol, resolution, chartType, theme, indicators, drawings, compare, compareScale, scaleMode, inverted: scaleInverted, tfFavorites, favIndicators, savedLayouts, adjustMode }; setSavedLayouts((list) => [...list.filter((l) => l.name !== name), { name, state: cur }]); setLayoutName(""); }}>Save layout</button>
-
-            <button className="rounded border border-border px-2 py-1" onClick={() => { try { chartRef.current?.timeScale().fitContent(); } catch { /* no chart yet */ } }}>Reset view</button>
 
             <button className="rounded border border-border px-2 py-1" onClick={() => setLayoutMenuOpen(false)}>Close</button>
 
@@ -6479,7 +7130,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         onContextMenu={(e) => { e.preventDefault(); const pt = xyToPoint(e.clientX, e.clientY); const wrapRect = wrapRef.current?.getBoundingClientRect(); const hit = hitDrawing(e.clientX, e.clientY); if (hit) setSelectedDrawing(hit.d.id); setCtxMenu({ x: wrapRect ? e.clientX - wrapRect.left : 0, y: wrapRect ? e.clientY - wrapRect.top : 0, price: pt ? pt.price : null, time: pt ? pt.time : null, drawingId: hit ? hit.d.id : null }); }}
 
-        onDoubleClick={(e) => { const r = holderRef.current?.getBoundingClientRect(); if (!r) return; const x = e.clientX - r.left; const priceW = 70; if (x >= r.width - priceW) { chartRef.current?.timeScale().fitContent(); return; } chartRef.current?.timeScale().fitContent(); clampView(); }}
+        onDoubleClick={(e) => { const r = holderRef.current?.getBoundingClientRect(); if (!r) return; const x = e.clientX - r.left; const priceW = 70; if (x >= r.width - priceW) { resetToDefaultView(); return; } resetToDefaultView(); clampView(); }}
 
         title={interact ? undefined : "Click to move / enlarge chart"}
 
@@ -6487,7 +7138,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       {/* legend + active indicators */}
 
-      <div className={`pointer-events-none relative z-20 flex-wrap items-center gap-x-2.5 gap-y-0.5 px-2 py-1 text-[10px] text-muted ${isMobileView ? "hidden" : "flex"}`}>
+      <div className={`pointer-events-none absolute left-0 top-0 z-30 max-w-[72%] flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-br bg-surface/70 px-2 py-1 font-mono text-[11px] backdrop-blur-sm ${isMobileView ? "hidden" : "flex"}`}>
 
         {shown ? (
 
@@ -6495,13 +7146,13 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
             <span className="font-bold">{symbol}</span>
 
-            <span>O {r2(shownDisplay.o)} H {r2(shownDisplay.h)} L {r2(shownDisplay.l)} C {r2(shownDisplay.c)}</span>
+            <span className="font-mono">O {shownDisplay.o != null ? r2(shownDisplay.o) : "—"} H {shownDisplay.h != null ? r2(shownDisplay.h) : "—"} L {shownDisplay.l != null ? r2(shownDisplay.l) : "—"} C {shownDisplay.c != null ? r2(shownDisplay.c) : "—"}</span>
 
-            {shownVol > 0 && <span>Vol {fmtVal(shownVol)}</span>}
+            <span className="font-mono">Vol {shownVol > 0 ? fmtVal(shownVol) : "—"}</span>
 
-            <span className={shown.c >= shown.o ? "text-profit" : "text-loss"}>
+            <span className={`font-mono ${shown.c != null && shown.o != null && shown.c >= shown.o ? "text-profit" : "text-loss"}`}>
 
-              {shown.o ? `${(((shown.c - shown.o) / shown.o) * 100).toFixed(2)}%` : ""}
+              {shown.o ? `${(((shown.c - shown.o) / shown.o) * 100).toFixed(2)}%` : "—"}
 
             </span>
 
@@ -6521,7 +7172,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         )}
 
-        {indicators.map((ind) => {
+{indicators.filter((ind) => ind.key !== "smartbuysell").map((ind) => {
 
           const val = ind.visible ? indValueText(ind) : "";
 
@@ -6549,6 +7200,18 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         })}
 
+        {indicators.some((i) => i.key === "smartbuysell") && (
+
+          <span className="pointer-events-auto inline-flex items-center gap-1 rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-bold text-foreground">
+
+            Smart Signals
+
+            <button onClick={() => setSignalsVisible((v) => !v)} aria-label={signalsVisible ? "Hide signals" : "Show signals"} aria-pressed={signalsVisible} title={signalsVisible ? "Hide signals" : "Show signals"} className="text-[11px] leading-none">{signalsVisible ? "👁" : "🚫"}</button>
+
+          </span>
+
+        )}
+
         {compare.map((c) => (
 
           <span key={c} className="pointer-events-auto inline-flex items-center gap-1 text-warning">{c} {compareScale === "pct" ? "%" : ""}<button title="Remove compare" onClick={() => setCompare((list) => list.filter((x) => x !== c))} className="text-muted hover:text-loss">✕</button></span>
@@ -6567,25 +7230,13 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         )}
 
-        {syncInfo && (syncInfo.rsi != null || syncInfo.macd != null) && (
+{/* Internal values stay hidden by default (only a user-added RSI/MACD
 
-          <span className="pointer-events-none inline-flex flex-wrap items-center gap-1">
+            shows its own legend values). Sync check itself is unchanged. */}
 
-            {syncInfo.rsi != null && <span className="rounded px-1.5 py-0.5 text-[9px] font-bold bg-surface-2 text-foreground">RSI(14) {syncInfo.rsi}</span>}
+        {!rsiSyncOk && indicators.some((i) => i.visible && i.key === "rsi") && (
 
-            {syncInfo.macd != null && (
-
-              <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold tabular-nums ${syncInfo.hist != null && syncInfo.hist >= 0 ? "bg-up-bg text-up" : "bg-down-bg text-down"}`}>
-
-                MACD {syncInfo.macd} · Sig {syncInfo.signal} · Hist {syncInfo.hist}
-
-              </span>
-
-            )}
-
-            {!rsiSyncOk && <span className="rounded px-1.5 py-0.5 text-[9px] font-bold bg-loss text-white">Data Sync Error</span>}
-
-          </span>
+          <span className="pointer-events-none rounded px-1.5 py-0.5 text-[9px] font-bold bg-loss text-white">Data Sync Error</span>
 
         )}
 
@@ -6593,7 +7244,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       </div>
 
-        <div ref={holderRef} className="tv-no-attribution" style={fill ? { flex: "1 1 auto", minHeight: 0, width: "100%", maxWidth: "100%", overflow: "hidden" } : { height: expanded ? "min(620px, 72dvh)" : isMobile ? "min(300px, 44dvh)" : "150px", width: "100%", maxWidth: "100%", overflow: "hidden" }} />
+        <div ref={holderRef} className="tv-no-attribution touch-none" style={fill ? { flex: "1 1 auto", minHeight: 0, width: "100%", maxWidth: "100%", overflow: "hidden", touchAction: "none" } : { height: expanded ? "min(620px, 72dvh)" : isMobile ? "min(300px, 44dvh)" : "150px", width: "100%", maxWidth: "100%", overflow: "hidden", touchAction: "none" }} />
 
         {/* ── mobile in-canvas overlays (pointer-events none except controls) ── */}
 
@@ -6623,7 +7274,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
                     {" "}
 
-                    <span className="text-muted">{resolution === "1D" ? isoDay(shown.t) : isIntradayRes(resolution) ? fmtCandle(shown.t) : isoDay(shown.t)}{shownVol > 0 ? ` · Vol ${fmtVal(shownVol)}` : ""}</span>
+                    <span className="text-muted">{resolution === "1D" ? isoDay(shown.t) : isIntradayRes(resolution) ? fmtCandle(shown.t) : isoDay(shown.t)} · Vol {shownVol > 0 ? fmtVal(shownVol) : "—"}</span>
 
                   </span>
 
@@ -6653,7 +7304,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
               <div className="mt-1 flex flex-wrap gap-1">
 
-                {indicators.filter((i) => i.visible).map((ind) => {
+                {indicators.filter((i) => i.visible && i.key !== "smartbuysell").map((ind) => {
 
                   const val = indValueText(ind);
 
@@ -6668,6 +7319,18 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
                   );
 
                 })}
+
+                {indicators.some((i) => i.key === "smartbuysell") && (
+
+                  <span className="inline-flex items-center gap-1 rounded bg-surface/70 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">
+
+                    Smart Signals
+
+                    <button type="button" onClick={() => setSignalsVisible((v) => !v)} aria-label={signalsVisible ? "Hide signals" : "Show signals"} aria-pressed={signalsVisible} className="pointer-events-auto text-[11px] leading-none">{signalsVisible ? "👁" : "🚫"}</button>
+
+                  </span>
+
+                )}
 
                 {!rsiSyncOk && <span className="rounded bg-loss/90 px-1.5 py-0.5 text-[9px] font-bold text-white">Data Sync Error</span>}
 
@@ -7125,7 +7788,9 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       {isMobileView && mobileExpanded && (
 
-        <div className="absolute left-1 top-14 z-30 flex flex-col items-center gap-1 rounded-md border border-border bg-surface/90 p-1 shadow-lg backdrop-blur-sm" style={{ marginTop: "env(safe-area-inset-top)" }} role="toolbar" aria-label="Chart tools">
+        <div data-toolpanel="mobilebar" className="absolute z-30 flex flex-col items-center gap-1 rounded-md border border-border bg-surface/90 p-1 shadow-lg backdrop-blur-sm touch-none" style={mobileBarPos ? { left: mobileBarPos.x, top: mobileBarPos.y } : { left: 4, top: 56, marginTop: "env(safe-area-inset-top)" }} role="toolbar" aria-label="Chart tools">
+
+          {panelHandle(setMobileBarPos)}
 
           <button onClick={() => setMobileToolsOpen((v) => !v)} aria-expanded={mobileToolsOpen} aria-label={mobileToolsOpen ? "Collapse tools" : "Expand tools"} className="grid h-11 w-11 place-items-center rounded text-foreground hover:bg-primary/15">{mobileToolsOpen ? "‹" : "›"}</button>
 
@@ -7160,7 +7825,10 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
       {/* ── left drawing toolbar (desktop; collapses on mobile via hidden md:flex) ── */}
 
       {leftToolsOpen && (
-      <div className={`absolute left-1 ${isMobileView ? "top-14" : "top-[104px]"} z-30 flex w-[42px] flex-col items-center gap-1 rounded-md border border-[#E9EDF2] bg-white/85 py-1 shadow-sm backdrop-blur-sm`} style={isMobileView ? { marginTop: "env(safe-area-inset-top)" } : undefined} onClick={(e) => e.stopPropagation()}>
+
+      <div data-toolpanel={isMobileView ? "drawtools" : undefined} className={`absolute ${isMobileView && toolsPos ? "touch-none" : "left-1"} ${isMobileView && toolsPos ? "" : isMobileView ? "top-14" : "top-[104px]"} z-30 flex w-[42px] flex-col items-center gap-1 rounded-md border border-[#E9EDF2] bg-white/85 py-1 shadow-sm backdrop-blur-sm`} style={isMobileView ? (toolsPos ? { left: toolsPos.x, top: toolsPos.y } : { marginTop: "env(safe-area-inset-top)" }) : undefined} onClick={(e) => e.stopPropagation()}>
+
+        {isMobileView && panelHandle(setToolsPos)}
 
         {Object.entries(FLYOUTS).map(([g, items]) => (
 
@@ -7192,8 +7860,6 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         <button onClick={() => zoomBy(-1)} className={btn()} title="Zoom out">−</button>
 
-        <button onClick={fitAll} className={btn()} title="Fit all bars">⤢</button>
-
         <button onClick={() => setMagnet((v) => !v)} className={btn(magnet)} title="Magnet mode (snap to OHLC)">🧲</button>
 
         <button onClick={() => setStayMode((v) => !v)} className={btn(stayMode)} title="Stay in drawing mode">📌</button>
@@ -7209,6 +7875,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
         <button onClick={() => setLeftToolsOpen(false)} className={btn()} aria-label="Hide drawing tools panel" title="Hide tools panel">‹</button>
 
       </div>
+
       )}
 
             {!leftToolsOpen && !isMobileView && (
@@ -7219,13 +7886,16 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       {!leftToolsOpen && isMobileView && (
 
-        <button type="button" onClick={() => setLeftToolsOpen(true)} aria-label="Show drawing tools panel" title="Show tools panel" className="absolute left-1 top-14 z-30 grid h-11 w-8 place-items-center rounded-r-md border border-border border-l-0 bg-surface/90 text-[14px] font-bold text-foreground shadow-sm backdrop-blur-sm" style={{ marginTop: "env(safe-area-inset-top)" }}>›</button>
+        <button type="button" onClick={() => setLeftToolsOpen(true)} aria-label="Show drawing tools panel" title="Show tools panel" className="absolute z-30 grid h-11 w-8 place-items-center rounded-r-md border border-border border-l-0 bg-surface/90 text-[14px] font-bold text-foreground shadow-sm backdrop-blur-sm touch-none" style={toolsPos ? { left: toolsPos.x, top: toolsPos.y } : { left: 4, top: 56, marginTop: "env(safe-area-inset-top)" }}>›</button>
 
       )}
 
       {/* ── mobile small-mode: right panel button (number panel) ── */}
+
       {isMobileView && !mobileExpanded && !rightPanel && (
-        <button type="button" onClick={() => setRightPanel(true)} aria-label="Open data panel" title="Data panel" className="absolute right-1 top-14 z-30 grid h-11 w-8 place-items-center rounded-md border border-border bg-surface/90 text-[11px] font-bold text-foreground shadow-sm backdrop-blur-sm" style={{ marginTop: "env(safe-area-inset-top)" }}>☰</button>
+
+        <button type="button" onClick={() => setRightPanel(true)} aria-label="Open data panel" title="Data panel" className="absolute z-30 grid h-11 w-8 place-items-center rounded-md border border-border bg-surface/90 text-[11px] font-bold text-foreground shadow-sm backdrop-blur-sm touch-none" style={rightPanelPos ? { left: rightPanelPos.x, top: rightPanelPos.y } : { right: 4, top: 56, marginTop: "env(safe-area-inset-top)" }}>☰</button>
+
       )}
 
       {/* ── right-click context menu ── */}
@@ -7426,13 +8096,21 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       {/* ── right panel ── */}
 
+      {rightPanel && isMobileView && (
+
+        <div className="absolute inset-0 z-[29] bg-background/40" onClick={() => setRightPanel(false)} aria-hidden="true" />
+
+      )}
+
       {rightPanel && (
 
-        <div className="absolute inset-y-0 right-0 z-30 flex w-[360px] max-w-[85vw] flex-col border-l border-border bg-surface/97 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div data-toolpanel={isMobileView ? "rightpanel" : undefined} className={`absolute z-30 flex w-[360px] max-w-[85vw] flex-col border border-border bg-surface/97 shadow-xl ${isMobileView ? "" : "inset-y-0 right-0 border-y-0 border-r-0"} ${isMobileView && rightPanelPos ? "touch-none" : ""}`} style={isMobileView ? (rightPanelPos ? { left: rightPanelPos.x, top: rightPanelPos.y, height: "min(85dvh, 720px)" , maxHeight: "calc(100dvh - 16px)"} : { right: 0, top: 0, bottom: 0 }) : undefined} onClick={(e) => e.stopPropagation()}>
 
-          <div className="flex items-center justify-between border-b border-border px-2 py-1.5">
+          <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
 
-            <span className="text-[11px] font-bold">Panel</span>
+            {isMobileView && panelHandle(setRightPanelPos)}
+
+            <span className="flex-1 text-[11px] font-bold">Panel</span>
 
             <button onClick={() => setRightPanel(false)} className="text-[11px]">✕</button>
 
@@ -7556,11 +8234,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
                         <div>ADX: {trendInfo.adx != null ? trendInfo.adx.toFixed(1) : "—"} · EMA21 {trendInfo.ema21 != null ? r2(trendInfo.ema21) : "—"} · EMA50 {trendInfo.ema50 != null ? r2(trendInfo.ema50) : "—"} · EMA200 {trendInfo.ema200 != null ? r2(trendInfo.ema200) : "—"}</div>
 
-                        <div>Signals on chart: <span className="font-bold">{trendInfo.sigCount}</span> (ARTHAVED NEPSE – Smart Reversal BUY/SELL)</div>
+                        <div>Signals on chart: <span className="font-bold">{trendInfo.sigCount}</span> (Smart Signals)</div>
 
                         {trendInfo.lastSig ? <div>Last: <span className={trendInfo.lastSig.side === "BUY" ? "font-bold text-profit" : "font-bold text-loss"}>{trendInfo.lastSig.side}</span> · {isoDay(trendInfo.lastSig.time)}</div> : <div>No confirmed signal yet.</div>}
 
-                        <div className="text-muted">Trend is checked first. A low RSI touch alone never makes a BUY.</div>
+                        <div className="text-muted">Trend is checked first.</div>
 
                         <div className="mt-2 font-bold">Recent signals</div>
 

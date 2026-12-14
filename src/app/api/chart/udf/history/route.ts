@@ -1,52 +1,93 @@
 import { clientKey, rateLimit } from "@/lib/charting/rate-limit";
+
 import { buildHistory, cachedJson, normalizeResolution } from "@/lib/charting/udf";
+
 import { getDataVersion } from "@/lib/charting/store";
 
 export const runtime = "nodejs";
+
 export const dynamic = "force-dynamic";
 
 /**
+
  * GET /api/chart/udf/history?symbol=NABIL&resolution=1D&from=&to=&countback=
+
  *
+
  * Returns real daily bars from the chart database. Weekly and monthly bars are
+
  * built from the same daily rows. When the requested window has no bars the
+
  * answer is `no_data`, never an empty fabricated candle.
+
  */
+
 export async function GET(req: Request) {
+
   const limited = rateLimit("udf-history", clientKey(req), 6000, 60_000);
+
   if (!limited.ok) {
+
     return Response.json(
+
       { s: "error", errmsg: "Too many requests" },
+
       { status: 429, headers: { "retry-after": String(limited.retryAfter) } },
+
     );
+
   }
 
   const url = new URL(req.url);
+
   const symbol = (url.searchParams.get("symbol") ?? "").trim();
+
   const resolutionRaw = url.searchParams.get("resolution") ?? "1D";
+
   const from = parseInt(url.searchParams.get("from") ?? "0", 10) || 0;
+
   const to = parseInt(url.searchParams.get("to") ?? "0", 10) || Math.floor(Date.now() / 1000) + 86400;
+
   const countback = parseInt(url.searchParams.get("countback") ?? "0", 10) || undefined;
+
   const adjustRaw = (url.searchParams.get("adjust") ?? "adj").toLowerCase();
+
   const adjust: "adj" | "unadj" = adjustRaw === "unadj" ? "unadj" : "adj";
 
   if (!symbol) {
+
     return Response.json({ s: "error", errmsg: "symbol is required" }, { status: 400 });
+
   }
+
   if (!normalizeResolution(resolutionRaw)) {
+
     return Response.json(
+
       { s: "error", errmsg: "Resolution must be 1, 2, 3, 5, 10, 15, 30, 45, 60, 1D, 1W or 1M" },
+
       { status: 400 },
+
     );
+
   }
 
   try {
+
     const version = await getDataVersion();
+
     const key = `hist:${symbol.toUpperCase()}:${resolutionRaw}:${from}:${to}:${countback ?? 0}:${adjust}:${version}`;
-    const payload = await cachedJson(key, 30_000, () => buildHistory(symbol, resolutionRaw, from, to, countback, adjust));
+
+    const payload = await cachedJson(key, 5_000, () => buildHistory(symbol, resolutionRaw, from, to, countback, adjust));
+
     const status = payload.s === "error" ? 400 : 200;
+
     return Response.json(payload, { status });
+
   } catch (e) {
+
     return Response.json({ s: "error", errmsg: (e as Error).message }, { status: 500 });
+
   }
+
 }
