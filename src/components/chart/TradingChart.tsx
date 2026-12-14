@@ -1220,6 +1220,12 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const [replayOn, setReplayOn] = useState(false);
 
+  const replayOnRef = useRef(false);
+
+
+
+  const lastTailSigRef = useRef<string>("");
+
   const [replayIdx, setReplayIdx] = useState(-1);
 
   const [countdown, setCountdown] = useState<string>("—");
@@ -1459,7 +1465,9 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
          chart never opens with indicators missing by accident. */
 
       /* Clean default on every open: candles + volume + Smart BUY/SELL
+
          only. Old saved indicator sets are NOT restored. */
+
       setIndicators(defaultCleanIndicators());
 
       if (Array.isArray(s.drawings)) setDrawings(s.drawings);
@@ -1676,6 +1684,12 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     let dead = false;
 
+    const onRefresh = () => { lastTailSigRef.current = ""; lastFitKey.current = ""; setBars((prev) => [...prev]); };
+
+    window.addEventListener("axion-chart-refresh", onRefresh);
+
+    const cleanupRefresh = () => window.removeEventListener("axion-chart-refresh", onRefresh);
+
     const cacheKey = `${symbol}|${resolution}|${adjustMode}`;
 
     const cached = readCachedBars(cacheKey);
@@ -1808,7 +1822,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     })();
 
-    return () => { dead = true; };
+    return () => { dead = true; cleanupRefresh(); };
 
   }, [symbol, resolution, adjustMode]);
 
@@ -2266,7 +2280,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     return src.slice(0, end);
 
-  }, [replayOn, replayIdx, bars]);
+  }, [replayOn, replayIdx]);
 
   /* ── price series + volume ── */
 
@@ -2275,6 +2289,56 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
     const chart = chartRef.current;
 
     if (!chart) return;
+
+    /* Fast path: only the tail changed (same symbol/resolution/chartType,
+
+       same bar count, first bar unchanged). Patch the last candle +
+
+       volume with update() instead of rebuilding every series. View,
+
+       drawings and indicators stay untouched. */
+
+    if (!replayOnRef.current && chartType === "candles" && !compare.length && showVolume) {
+
+      const src = liveBarsRef.current.length ? liveBarsRef.current : barsRef.current;
+
+      if (src.length && seriesRef.current.candles && seriesRef.current.volume) {
+
+        const first = src[0];
+
+        const lastB = src[src.length - 1];
+
+        const sig = `${symbol}|${resolution}|${src.length}|${first?.t ?? 0}|${lastB?.t ?? 0}|${lastB?.c ?? 0}|${lastB?.v ?? 0}`;
+
+        const prevSig = lastTailSigRef.current;
+
+        if (prevSig && prevSig.split("|").slice(0, 4).join("|") === sig.split("|").slice(0, 4).join("|")) {
+
+          try {
+
+            const idx = ordinalByTimeRef.current?.get(lastB.t);
+
+            if (idx != null) {
+
+              seriesRef.current.candles.update({ time: ordinalTime(idx), open: r2(lastB.o), high: r2(lastB.h), low: r2(lastB.l), close: r2(lastB.c) } as never);
+
+              seriesRef.current.volume.update({ time: ordinalTime(idx), value: lastB.v, color: lastB.c >= lastB.o ? VOL_UP : VOL_DOWN } as never);
+
+            }
+
+            lastTailSigRef.current = sig;
+
+            drawOverlay();
+
+            return;
+
+          } catch { /* fall through to full rebuild */ }
+
+        }
+
+      }
+
+    }
 
     const intraday = isIntradayRes(resolution);
 
@@ -2481,6 +2545,16 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
       seriesRef.current[`cmp-${sym}`] = ls;
 
     });
+
+    try {
+
+      const tail = displayBarsForReplay[displayBarsForReplay.length - 1];
+
+      const head = displayBarsForReplay[0];
+
+      lastTailSigRef.current = `${symbol}|${resolution}|${displayBarsForReplay.length}|${head?.t ?? 0}|${tail?.t ?? 0}|${tail?.c ?? 0}|${tail?.v ?? 0}`;
+
+    } catch { /* signature optional */ }
 
     drawOverlay();
 
@@ -5268,6 +5342,10 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   barsRef.current = bars;
 
+  replayOnRef.current = replayOn;
+
+
+
   /* Indicator values per bar, shown in the legend bar above the chart.
 
      Memoised by bars+indicators so hovering only does a time lookup. */
@@ -6602,7 +6680,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
           <button
 
-            onClick={() => { localStorage.removeItem(STORAGE_KEY); setIndicators(defaultCleanIndicators()); setShowVolume(true); setChartType("candles"); setDrawings([]); setCompare([]); setSymbol("NEPSE INDEX"); setSymbolName("NEPSE Index"); setKind("index"); setResolution("1D"); setOpenMenu(null); }}
+            onClick={() => { localStorage.removeItem(STORAGE_KEY); setIndicators([]); setShowVolume(true); setChartType("candles"); setDrawings([]); setCompare([]); setSymbol("NEPSE INDEX"); setSymbolName("NEPSE Index"); setKind("index"); setResolution("1D"); lastTailSigRef.current = ""; lastFitKey.current = ""; setOpenMenu(null); }}
 
             className="block w-full rounded px-2 py-1 text-left text-[11px] text-loss hover:bg-loss/15"
 
@@ -6625,6 +6703,26 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
         </div>
 
       )}
+
+      {/* chart refresh: small button at the candle/volume boundary */}
+
+      <button
+
+        type="button"
+
+        aria-label="Refresh chart data"
+
+        title="Refresh chart data"
+
+        onClick={() => { lastTailSigRef.current = ""; lastFitKey.current = ""; setBars((prev) => [...prev]); window.dispatchEvent(new CustomEvent("axion-chart-refresh")); }}
+
+        className="absolute bottom-[19%] left-1/2 z-20 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-card/90 text-foreground shadow-sm backdrop-blur hover:bg-primary/15"
+
+      >
+
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
+
+      </button>
 
       {/* draw menu */}
 
@@ -7687,4 +7785,3 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   );
 
 }
-
