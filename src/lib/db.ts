@@ -935,12 +935,13 @@ export type IndexDailyRow = {
   close: number;
   change: number;
   perChange: number;
+  volume: number | null;
 };
 
 // Saved index history, oldest first.
 export async function getIndexDaily(indexName = "NEPSE Index", limit = 240): Promise<IndexDailyRow[]> {
   const r = await db.execute({
-    sql: "SELECT tradeDate, open, high, low, close, change, perChange FROM index_daily WHERE indexName = ? ORDER BY tradeDate DESC LIMIT ?",
+    sql: "SELECT tradeDate, open, high, low, close, change, perChange, volume FROM index_daily WHERE indexName = ? ORDER BY tradeDate DESC LIMIT ?",
     args: [indexName, limit],
   });
   return r.rows
@@ -952,6 +953,7 @@ export async function getIndexDaily(indexName = "NEPSE Index", limit = 240): Pro
       close: Number(row.close),
       change: Number(row.change),
       perChange: Number(row.perChange),
+      volume: row.volume == null ? null : Number(row.volume),
     }))
     .reverse();
 }

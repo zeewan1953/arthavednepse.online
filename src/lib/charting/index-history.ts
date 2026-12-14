@@ -87,7 +87,6 @@ export async function getIndexIntradayPoints(symbol: string): Promise<Array<[num
   return pts.sort((a, b) => a[0] - b[0]);
 }
 
-
 /** Today's real per-minute ticks for one stock from the NEPSE security graph.
  *  Rows are { contractRate, time } epoch-second ticks of the current session. */
 export async function getSecurityIntradayPoints(symbol: string): Promise<Array<[number, number]>> {
@@ -118,7 +117,7 @@ export async function getArchivedIndexDays(indexName: string, limit = 2000): Pro
         h: num(r.high) ?? num(r.close) ?? 0,
         l: num(r.low) ?? num(r.close) ?? 0,
         c: num(r.close) ?? 0,
-        v: null as number | null,
+        v: r.volume,
       }))
       .filter((b) => b.c > 0 && isNepseTradingDay(b.date))
       .sort((a, b) => a.date.localeCompare(b.date));

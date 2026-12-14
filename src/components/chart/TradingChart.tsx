@@ -1120,6 +1120,10 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const [mobileToolsOpen, setMobileToolsOpen] = useState(true);
 
+  /* Desktop left drawing panel: visible by default like desktop TradingView;
+     the small arrow hides it fully, and tapping the arrow brings it back. */
+  const [leftToolsOpen, setLeftToolsOpen] = useState(true);
+
   const [drawHint, setDrawHint] = useState(false);
 
   const [tfOpen, setTfOpen] = useState(false);
@@ -2061,7 +2065,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         mouseWheel: true },
 
-      handleScale: { axisPressedMouseMove: false, axisDoubleClickReset: true,
+      handleScale: { axisPressedMouseMove: true, axisDoubleClickReset: true,
 
         mouseWheel: true, pinch: true },
 
@@ -5261,6 +5265,8 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       setMobileToolsOpen(true);
 
+      setLeftToolsOpen(true);
+
       setDrawHint(false);
 
     } else {
@@ -6335,7 +6341,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
           </button>
 
-          <button onClick={toggleMobileExpanded} aria-label={mobileExpanded ? "Minimize chart" : "Expand chart"} title={mobileExpanded ? "Minimize" : "Expand"} className="grid h-11 w-11 shrink-0 place-items-center rounded border border-border bg-surface-2 text-foreground">
+          <button onClick={() => { if (mobileExpanded && !leftToolsOpen) { setLeftToolsOpen(true); } else { void toggleMobileExpanded(); } }} aria-label={mobileExpanded ? "Minimize chart" : "Expand chart"} title={mobileExpanded ? "Minimize" : "Expand"} className="grid h-11 w-11 shrink-0 place-items-center rounded border border-border bg-surface-2 text-foreground">
 
             {mobileExpanded ? (
 
@@ -6588,10 +6594,6 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
                   );
 
                 })}
-
-                
-
-                
 
                 {!rsiSyncOk && <span className="rounded bg-loss/90 px-1.5 py-0.5 text-[9px] font-bold text-white">Data Sync Error</span>}
 
@@ -7083,6 +7085,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       {/* ── left drawing toolbar (desktop; collapses on mobile via hidden md:flex) ── */}
 
+      {leftToolsOpen && (
       <div className="absolute left-1 top-[104px] z-20 hidden w-[42px] flex-col items-center gap-1 rounded-md border border-[#E9EDF2] bg-white/85 py-1 backdrop-blur-sm md:flex" onClick={(e) => e.stopPropagation()}>
 
         {Object.entries(FLYOUTS).map(([g, items]) => (
@@ -7127,7 +7130,24 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         <button onClick={() => { commitDrawings(drawings.filter((d) => d.symbol && d.symbol !== symbol)); }} className={btn()} title="Remove all drawings for this symbol">🗑</button>
 
+        <div className="my-0.5 h-px bg-border" />
+
+        <button onClick={() => setLeftToolsOpen(false)} className={btn()} aria-label="Hide drawing tools panel" title="Hide tools panel">‹</button>
+
       </div>
+      )}
+
+            {!leftToolsOpen && !isMobileView && (
+
+        <button type="button" onClick={() => setLeftToolsOpen(true)} aria-label="Show drawing tools panel" title="Show tools panel" className="absolute left-1 top-[104px] z-20 hidden h-9 w-6 place-items-center rounded-r-md border border-[#E9EDF2] border-l-0 bg-white/90 text-[12px] font-bold text-muted shadow-sm backdrop-blur-sm hover:text-foreground md:grid">›</button>
+
+      )}
+
+      {!leftToolsOpen && isMobileView && mobileExpanded && (
+
+        <button type="button" onClick={() => setLeftToolsOpen(true)} aria-label="Show drawing tools panel" title="Show tools panel" className="absolute left-1 top-14 z-30 grid h-11 w-8 place-items-center rounded-r-md border border-border border-l-0 bg-surface/90 text-[14px] font-bold text-foreground shadow-sm backdrop-blur-sm" style={{ marginTop: "env(safe-area-inset-top)" }}>›</button>
+
+      )}
 
       {/* ── right-click context menu ── */}
 
