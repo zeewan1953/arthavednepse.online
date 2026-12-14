@@ -362,7 +362,7 @@ type SavedState = {
 
 const STORAGE_KEY = "axion-chart-layout-v3";
 
-const BARS_CACHE_KEY = "axion-chart-bars-v3";
+const BARS_CACHE_KEY = "axion-chart-bars-v4";
 
 // Candle `t` values are UTC seconds; the market day is Asia/Kathmandu
 
