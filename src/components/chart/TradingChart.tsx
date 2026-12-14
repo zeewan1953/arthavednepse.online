@@ -4821,7 +4821,25 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     const smallMobile = isMobileView && !mobileExpanded;
 
-    if (smallMobile) toolsBlocked();
+    if (smallMobile) {
+
+      toolsBlocked();
+
+      // Tap/click anywhere (candle pane or volume pane) pins that bar:
+      // the legend and overlay then show its Date, OHLC and Volume.
+      const pt = xyToPoint(e.clientX, e.clientY);
+
+      if (pt) {
+
+        const arr = barsRef.current;
+
+        const bar = arr[pt.time];
+
+        if (bar) setHover(bar);
+
+      }
+
+    }
 
     if (e.pointerType === "mouse" && e.button !== 0) return; // right-drag stays free for the context menu
 
@@ -5945,6 +5963,10 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const activateTool = (key: string) => {
 
+    // Small mobile: a drawing tool tap expands the chart first, then
+    // the tool works (same expanded toolsAllowed path as desktop).
+    if (isMobileView && !mobileExpanded && key !== "cross") { void toggleMobileExpanded(); }
+
     if (key === "cross") { setTool(null); setToolVariant(null); setFlyout(null); return; }
 
     if (key === "dot" || key === "arrow" || key === "eraser") { setTool(null); setToolVariant(key); setPendingPoint(null); setFlyout(null); return; }
@@ -6599,6 +6621,10 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
                     </span>
 
+                    {" "}
+
+                    <span className="text-muted">{resolution === "1D" ? isoDay(shown.t) : isIntradayRes(resolution) ? fmtCandle(shown.t) : isoDay(shown.t)}{shownVol > 0 ? ` · Vol ${fmtVal(shownVol)}` : ""}</span>
+
                   </span>
 
                 ) : (
@@ -7134,7 +7160,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
       {/* ── left drawing toolbar (desktop; collapses on mobile via hidden md:flex) ── */}
 
       {leftToolsOpen && (
-      <div className="absolute left-1 top-[104px] z-20 hidden w-[42px] flex-col items-center gap-1 rounded-md border border-[#E9EDF2] bg-white/85 py-1 backdrop-blur-sm md:flex" onClick={(e) => e.stopPropagation()}>
+      <div className={`absolute left-1 ${isMobileView ? "top-14" : "top-[104px]"} z-30 flex w-[42px] flex-col items-center gap-1 rounded-md border border-[#E9EDF2] bg-white/85 py-1 shadow-sm backdrop-blur-sm`} style={isMobileView ? { marginTop: "env(safe-area-inset-top)" } : undefined} onClick={(e) => e.stopPropagation()}>
 
         {Object.entries(FLYOUTS).map(([g, items]) => (
 
@@ -7191,10 +7217,15 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       )}
 
-      {!leftToolsOpen && isMobileView && mobileExpanded && (
+      {!leftToolsOpen && isMobileView && (
 
         <button type="button" onClick={() => setLeftToolsOpen(true)} aria-label="Show drawing tools panel" title="Show tools panel" className="absolute left-1 top-14 z-30 grid h-11 w-8 place-items-center rounded-r-md border border-border border-l-0 bg-surface/90 text-[14px] font-bold text-foreground shadow-sm backdrop-blur-sm" style={{ marginTop: "env(safe-area-inset-top)" }}>›</button>
 
+      )}
+
+      {/* ── mobile small-mode: right panel button (number panel) ── */}
+      {isMobileView && !mobileExpanded && !rightPanel && (
+        <button type="button" onClick={() => setRightPanel(true)} aria-label="Open data panel" title="Data panel" className="absolute right-1 top-14 z-30 grid h-11 w-8 place-items-center rounded-md border border-border bg-surface/90 text-[11px] font-bold text-foreground shadow-sm backdrop-blur-sm" style={{ marginTop: "env(safe-area-inset-top)" }}>☰</button>
       )}
 
       {/* ── right-click context menu ── */}
