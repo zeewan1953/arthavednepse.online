@@ -1222,8 +1222,6 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const replayOnRef = useRef(false);
 
-
-
   const lastTailSigRef = useRef<string>("");
 
   const [replayIdx, setReplayIdx] = useState(-1);
@@ -1446,7 +1444,10 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       if (!urlSymbol) setSymbol("NEPSE INDEX");
 
-      if (s.resolution) setResolution(s.resolution);
+      /* Daily-first: a saved intraday resolution (e.g. 15m with only a
+         few minutes of today) must not reopen an almost-empty chart.
+         Only a saved daily resolution is honoured. */
+      if (s.resolution && !isIntradayRes(s.resolution)) setResolution(s.resolution);
 
       if (s.chartType) setChartType(s.chartType);
 
@@ -1776,7 +1777,30 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
             } else {
 
-              ch.timeScale().fitContent();
+              /* Daily on mobile: fitContent() would squash ~4000 bars into
+                 a few pixels and the candles disappear. Open on the last
+                 ~150 bars so candles are clearly visible; the full history
+                 stays one pan/zoom away. Desktop keeps fitContent().
+                 Use the logical range: ordinal times are synthetic dates,
+                 and setVisibleRange can snap back to the full content. */
+              /* Read the width live: this effect's closure captured
+                 isMobileView=false on first mount, before the matchMedia
+                 effect flipped it, so the mobile branch never ran. */
+              const mobileNow = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+
+              if (mobileNow && list.length > 160) {
+
+                const from = list.length - 150;
+
+                try { ch.timeScale().setVisibleLogicalRange({ from: from as never, to: (list.length - 1) as never }); }
+
+                catch { ch.timeScale().fitContent(); }
+
+              } else {
+
+                ch.timeScale().fitContent();
+
+              }
 
             }
 
@@ -1954,17 +1978,32 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       }
 
+      /* The holder grows after mount (page layout settles: 150px -> full
+         height), but the library's own ResizeObserver does not always
+         notice it, so the drawing buffer stays 300x150 while the holder
+         is far taller. Resize when the buffer is clearly smaller than
+         the holder, regardless of the dataset cache. */
+      const pane = el.querySelector("canvas") as HTMLCanvasElement | null;
+
+      if (pane && h >= 300 && Math.abs(pane.height - h) > 4) {
+
+        try { chart.resize(w, h); } catch { /* chart gone */ }
+
+      }
+
     };
 
     fit();
 
     const id = window.setTimeout(fit, 60);
 
+    const id2 = window.setTimeout(fit, 400);
+
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
 
     ro?.observe(el);
 
-    return () => { window.clearTimeout(id); ro?.disconnect(); };
+    return () => { window.clearTimeout(id); window.clearTimeout(id2); ro?.disconnect(); };
 
   }, [expanded, holderHeight, theme]);
 
@@ -1976,9 +2015,19 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     const dark = theme === "dark";
 
+    /* Seed the buffer from the holder box so the first frame is already
+       the right size (autoSize read 150px while the layout settled). */
+    const seedW = holderRef.current.clientWidth || 1;
+
+    const seedH = holderRef.current.clientHeight || 150;
+
     const chart = createChart(holderRef.current, {
 
-      autoSize: true,
+      width: seedW,
+
+      height: seedH,
+
+      autoSize: false,
 
       /* Hide the TradingView attribution logo: the attribution link text
 
@@ -2130,6 +2179,20 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     chartRef.current = chart;
 
+    /* One defensive resize in case the holder changed size between
+       creation and first paint (layout settling, panel changes). */
+    requestAnimationFrame(() => {
+
+      const el = holderRef.current;
+
+      if (!el) return;
+
+      const w = el.clientWidth, h = el.clientHeight;
+
+      if (w > 0 && h > 0) { try { chart.resize(w, h); } catch { /* gone */ } }
+
+    });
+
     /* a theme change rebuilds the chart, so old series handles are stale */
 
     seriesRef.current = {};
@@ -2280,7 +2343,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     return src.slice(0, end);
 
-  }, [replayOn, replayIdx]);
+  }, [bars, replayOn, replayIdx]);
 
   /* ── price series + volume ── */
 
@@ -5344,8 +5407,6 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   replayOnRef.current = replayOn;
 
-
-
   /* Indicator values per bar, shown in the legend bar above the chart.
 
      Memoised by bars+indicators so hovering only does a time lookup. */
@@ -6232,8 +6293,6 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
           <a href="/dashboard" aria-label="Back to Dashboard" className="grid h-11 w-10 shrink-0 place-items-center rounded text-[18px] font-bold text-muted hover:text-foreground">←</a>
 
-          <span aria-hidden="true" className="text-[11px] font-black tracking-wide text-foreground">AXION</span>
-
           <button onClick={() => { setTfOpen(false); setSearchOpen("symbol"); }} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1 rounded px-1.5 text-left" aria-label="Search symbol">
 
             <span className="text-muted">⌕</span>
@@ -6530,21 +6589,9 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
                 })}
 
-                {syncInfo && syncInfo.rsi != null && !indicators.some((i) => i.visible && (i.key === "rsi" || i.key === "macd")) && (
+                
 
-                  <span className="rounded bg-surface/70 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">RSI(14) {syncInfo.rsi}</span>
-
-                )}
-
-                {syncInfo && syncInfo.macd != null && !indicators.some((i) => i.visible && i.key === "macd") && (
-
-                  <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold tabular-nums backdrop-blur-sm ${syncInfo.hist != null && syncInfo.hist >= 0 ? "bg-up-bg/80 text-up" : "bg-down-bg/80 text-down"}`}>
-
-                    MACD {syncInfo.macd} · Sig {syncInfo.signal ?? "—"} · Hist {syncInfo.hist ?? "—"}
-
-                  </span>
-
-                )}
+                
 
                 {!rsiSyncOk && <span className="rounded bg-loss/90 px-1.5 py-0.5 text-[9px] font-bold text-white">Data Sync Error</span>}
 
@@ -6554,7 +6601,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
             {/* top-right: Volume + ADJ/UNADJ (below price-axis label area) */}
 
-            <div className="pointer-events-none absolute right-[72px] top-2 z-20 flex flex-col items-end gap-1">
+            <div className="pointer-events-none absolute right-[72px] top-2 z-20 hidden flex-col items-end gap-1" aria-hidden="true">
 
               <button type="button" aria-pressed={showVolume} onClick={() => setShowVolume((v) => !v)} className={`pointer-events-auto min-h-[32px] rounded border px-2 text-[10px] font-bold backdrop-blur-sm ${showVolume ? "border-primary bg-primary text-white" : "border-border bg-surface/70 text-muted"}`} title="Show volume bars">
 
