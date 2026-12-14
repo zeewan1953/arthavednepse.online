@@ -9,6 +9,23 @@ import type { Bar as ChartBar } from "@/lib/charting/indicators";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/**
+ * Make a payload safe for NextResponse.json().
+ * SQLite drivers (libsql/better-sqlite3 in bigint mode) can hand back BigInt or
+ * non-finite numbers, which makes Next's serializer throw
+ * "Value is not JSON serializable".
+ */
+function jsonSafe<T>(value: T): T {
+  return JSON.parse(
+    JSON.stringify(value, (_key, v) => {
+      if (typeof v === "bigint") return Number(v);
+      if (typeof v === "number" && !Number.isFinite(v)) return null;
+      if (v instanceof Date) return v.toISOString();
+      return v;
+    }),
+  ) as T;
+}
+
 type LiveStock = {
   symbol: string;
   percentageChange: number;
@@ -510,7 +527,7 @@ export async function GET() {
       const [stocks, idx] = await Promise.all([fetchLive(), fetchIndex()]);
       return analyze(stocks, idx, history);
     });
-    return NextResponse.json(summary);
+    return NextResponse.json(jsonSafe(summary));
   } catch (err) {
     console.error("NEPSE Summary Error:", err);
     return NextResponse.json({ error: "Analysis failed" }, { status: 500 });

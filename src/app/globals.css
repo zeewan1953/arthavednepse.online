@@ -144,6 +144,7 @@ input, select, textarea { font-size: 16px; }
   --radius-full: 9999px;
 
   --font-sans: var(--font-inter), var(--font-noto-sans-devanagari), var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-noto-sans-devanagari: "Noto Sans Devanagari", "Mangal", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), "Cascadia Code", "Fira Code", monospace;
 
   --shadow-sm: 0 1px 3px rgba(12, 30, 54, 0.06);
