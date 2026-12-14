@@ -2441,7 +2441,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
        only needs setData. Remove every other price series. */
 
-    for (const key of ["bars", "line", "area", "baseline", "volume", "compare", ...Object.keys(seriesRef.current).filter((k) => k.startsWith("cmp-"))]) {
+    for (const key of ["bars", "line", "area", "baseline", "compare", ...Object.keys(seriesRef.current).filter((k) => k.startsWith("cmp-"))]) {
 
       const s = seriesRef.current[key];
 
@@ -2593,27 +2593,48 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     if (showVolume && srcBars.some((b) => b.v > 0)) {
 
-      // Volume shows at the bottom of the candle chart by default.
-
-      // top: 0.78 gives volume its own clear band under the candles.
-
       // Volume gets its OWN pane (index 1) so it zooms/hides independently
       // of the candle pane: drag the volume axis or the splitter between
       // the two panes to resize it.
-      let volPane = 1;
-      try {
-        if (chart.panes().length < 2) { const np = chart.addPane(); np.setStretchFactor(1); }
-        // Re-assert the split on every rebuild: indicator rebuilds can undo it.
-        chart.panes()[0].setStretchFactor(4);
-        chart.panes()[1].setStretchFactor(1);
-        volPane = 1;
-      } catch { volPane = 0; }
+      //
+      // The series is created ONCE (like candles) and only re-fed data
+      // after that. Removing/re-adding it every rebuild made the strip
+      // flash out during pan/zoom.
+      const volData = safeLine(srcBars.map((b, i) => ({ time: timeOf(b.t, i), value: b.v, color: b.c >= b.o ? VOL_UP : VOL_DOWN })));
 
-      const vol = chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: true, priceFormat: { type: "volume" } }, volPane);
+      if ((seriesRef.current.volume as never) == null) {
 
-      vol.setData(safeLine(srcBars.map((b, i) => ({ time: timeOf(b.t, i), value: b.v, color: b.c >= b.o ? VOL_UP : VOL_DOWN }))));
+        let volPane = 1;
 
-      seriesRef.current.volume = vol;
+        try {
+
+          if (chart.panes().length < 2) { const np = chart.addPane(); np.setStretchFactor(1); }
+
+          chart.panes()[0].setStretchFactor(4);
+
+          chart.panes()[1].setStretchFactor(1);
+
+          volPane = 1;
+
+        } catch { volPane = 0; }
+
+        const vol = chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: true, priceFormat: { type: "volume" } }, volPane);
+
+        vol.setData(volData);
+
+        seriesRef.current.volume = vol;
+
+      } else {
+
+        seriesRef.current.volume.setData(volData);
+
+      }
+
+    } else if (seriesRef.current.volume) {
+
+      // No volume bars in this view (e.g. pre-2016 index years): keep the
+      // pane but clear the data so the empty strip never flashes stale bars.
+      try { seriesRef.current.volume.setData([]); } catch { /* optional */ }
 
     }
 
@@ -3848,7 +3869,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     for (const key of Object.keys(seriesRef.current)) {
 
-      if (key.startsWith("ind-")) { try { chart.removeSeries(seriesRef.current[key]); } catch { /* stale */ } delete seriesRef.current[key]; }
+      if (key.startsWith("ind-") || key === "volume") { try { chart.removeSeries(seriesRef.current[key]); } catch { /* stale */ } delete seriesRef.current[key]; }
 
     }
 
