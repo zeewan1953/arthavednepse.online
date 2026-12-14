@@ -1172,6 +1172,8 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const [showVolume, setShowVolume] = useState(true);
 
+  const [refreshNonce, setRefreshNonce] = useState(0);
+
   const [toolVariant, setToolVariant] = useState<string | null>(null);
 
   const [magnet, setMagnet] = useState(false);
@@ -1505,6 +1507,25 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   }, []);
 
+  /* Refresh re-centers like a fresh open: mobile shows the last ~150
+     bars, desktop fits all content. Runs on refreshNonce bumps only. */
+  useEffect(() => {
+    if (!refreshNonce) return;
+    const ch = chartRef.current;
+    const list = barsRef.current;
+    if (!ch || !list.length) return;
+    try {
+      const mobileNow = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+      if (mobileNow && list.length > 160 && !isIntradayRes(resolutionRef.current)) {
+        const from = list.length - 150;
+        try { ch.timeScale().setVisibleLogicalRange({ from: from as never, to: (list.length - 1) as never }); }
+        catch { ch.timeScale().fitContent(); }
+      } else {
+        ch.timeScale().fitContent();
+      }
+    } catch { /* optional */ }
+  }, [refreshNonce]);
+
   const saveTimerRef = useRef<number>(0);
 
   useEffect(() => {
@@ -1689,7 +1710,12 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     let dead = false;
 
-    const onRefresh = () => { lastTailSigRef.current = ""; lastFitKey.current = ""; setBars((prev) => [...prev]); };
+    const onRefresh = () => {
+      // Instant: re-center on the latest bars exactly like a fresh open.
+      lastTailSigRef.current = "";
+      lastFitKey.current = "";
+      setRefreshNonce((n) => n + 1);
+    };
 
     window.addEventListener("axion-chart-refresh", onRefresh);
 
@@ -2571,9 +2597,19 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       // top: 0.78 gives volume its own clear band under the candles.
 
-      const vol = chart.addSeries(HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" } });
+      // Volume gets its OWN pane (index 1) so it zooms/hides independently
+      // of the candle pane: drag the volume axis or the splitter between
+      // the two panes to resize it.
+      let volPane = 1;
+      try {
+        if (chart.panes().length < 2) { const np = chart.addPane(); np.setStretchFactor(1); }
+        // Re-assert the split on every rebuild: indicator rebuilds can undo it.
+        chart.panes()[0].setStretchFactor(4);
+        chart.panes()[1].setStretchFactor(1);
+        volPane = 1;
+      } catch { volPane = 0; }
 
-      vol.priceScale().applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
+      const vol = chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: true, priceFormat: { type: "volume" } }, volPane);
 
       vol.setData(safeLine(srcBars.map((b, i) => ({ time: timeOf(b.t, i), value: b.v, color: b.c >= b.o ? VOL_UP : VOL_DOWN }))));
 
@@ -2691,9 +2727,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       const wantPane = indicators.some((i) => i.visible && i.pane === "pane");
 
-      if (wantPane && chart.panes().length < 2) { const np = chart.addPane(); np.setStretchFactor(2); }
+      // Pane 1 belongs to the main volume series; indicator panes live at
+      // index 2+. Never remove pane 1 here or the volume strip vanishes.
+      if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setStretchFactor(2); }
 
-      if (!wantPane && chart.panes().length > 1) chart.removePane(1);
+      if (!wantPane && chart.panes().length > 2) chart.removePane(chart.panes().length - 1);
 
     } catch { /* panes optional */ }
 
@@ -2723,7 +2761,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     };
 
-    let pane = 0;
+    let pane = 2;
 
     const lsOf = (ind: IndicatorInstance): any => ind.lineStyle === "dashed" ? LineStyle.Dashed : ind.lineStyle === "dotted" ? LineStyle.Dotted : LineStyle.Solid;
 
@@ -3545,20 +3583,11 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
     }
 
-    // Hide the second pane when nothing in it got data (e.g. volume-less index
-
-    // or too few bars), so a blank strip never stays on screen.
-
+    // Pane 1 is the main volume pane (added in renderBarSeries). Only
+    // indicator panes at index 2+ may be removed here; removing pane 1
+    // would delete the volume strip on every indicator rebuild.
     try {
-
-      if (chart.panes().length > 1) {
-
-        const anyPane = Object.keys(seriesRef.current).some((k) => k.startsWith("ind-") && indicators.some((i) => i.id && k.startsWith(`ind-${i.id}`) && i.pane === "pane"));
-
-        if (!anyPane) chart.removePane(1);
-
-      }
-
+      for (let pi = chart.panes().length - 1; pi >= 2; pi--) chart.removePane(pi);
     } catch { /* optional */ }
 
   }, [displayBars, displayBarsForReplay, indicators, theme]);
@@ -3814,8 +3843,6 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
       const total = chart.panes().length;
 
       for (let pi = total - 1; pi >= 2; pi--) chart.removePane(pi);
-
-      if (chart.panes().length > 1) chart.removePane(1);
 
     } catch { /* panes optional */ }
 
@@ -6763,7 +6790,7 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
         title="Refresh chart data"
 
-        onClick={() => { lastTailSigRef.current = ""; lastFitKey.current = ""; setBars((prev) => [...prev]); window.dispatchEvent(new CustomEvent("axion-chart-refresh")); }}
+        onClick={() => { lastTailSigRef.current = ""; lastFitKey.current = ""; window.dispatchEvent(new CustomEvent("axion-chart-refresh")); setShowVolume(true); }}
 
         className="absolute bottom-[19%] left-1/2 z-20 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-card/90 text-foreground shadow-sm backdrop-blur hover:bg-primary/15"
 
