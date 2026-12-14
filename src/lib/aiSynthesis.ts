@@ -81,18 +81,36 @@ export async function marketView(): Promise<EvidenceGroup> {
     const s200 = sma(closes, 200);
     const last = closes[closes.length - 1];
     const trend = s50 !== null && s200 !== null && last > s50 && last > s200 ? "bullish" : s200 !== null && last < s200 ? "bearish" : "neutral";
-    // Breadth from today's stored closes vs yesterday's.
-    const symbols = await listStockSymbols().catch(() => []);
+    // Breadth from today's stored closes vs yesterday's. One SQL query for
+    // all symbols (was one getDailyBars call per symbol = ~600 round trips,
+    // which made the whole analysis take 20+ seconds and hang on mobile).
     let adv = 0;
     let dec = 0;
-    for (const s of symbols.slice(0, 800)) {
-      const rows = await getDailyBars(s.symbol, 0, 0, 2).catch(() => []);
-      if (rows.length < 2) continue;
-      const c1 = rows[rows.length - 1].close ?? 0;
-      const c0 = rows[rows.length - 2].close ?? 0;
-      if (c1 > c0) adv++;
-      else if (c1 < c0) dec++;
-    }
+    try {
+      const d = await queryRows(
+        `SELECT symbol, trade_date, close FROM ohlcv_daily
+          WHERE trade_date >= date((SELECT MAX(trade_date) FROM ohlcv_daily), '-7 day')
+          AND close IS NOT NULL AND close > 0`,
+      ).catch(() => [] as Array<Record<string, unknown>>);
+      const latest = new Map<string, { d: string; c: number }>();
+      const prev = new Map<string, { d: string; c: number }>();
+      for (const r of d) {
+        const s = String(r.symbol ?? "");
+        const dt = String(r.trade_date ?? "");
+        const c = Number(r.close);
+        if (!s || !dt || !Number.isFinite(c)) continue;
+        const cur = latest.get(s);
+        if (!cur || dt > cur.d) { if (cur) prev.set(s, cur); latest.set(s, { d: dt, c }); }
+        else { const p = prev.get(s); if (!p || dt > p.d) prev.set(s, { d: dt, c }); }
+      }
+      for (const [s, l] of latest) {
+        const p = prev.get(s);
+        if (!p || p.d === l.d) continue;
+        if (l.c > p.c) adv++;
+        else if (l.c < p.c) dec++;
+      }
+    } catch {}
+    void listStockSymbols;
     const breadthShare = adv + dec > 0 ? adv / (adv + dec) : null;
     const score = clamp((trend === "bullish" ? 2 : trend === "bearish" ? -2 : 0) + (breadthShare === null ? 0 : (breadthShare - 0.5) * 4), -3, 3);
     const verdict = score >= 1 ? "bullish" : score <= -1 ? "bearish" : "neutral";

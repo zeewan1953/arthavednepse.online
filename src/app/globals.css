@@ -15,6 +15,15 @@ html, body {
   overflow-x: hidden;
 }
 
+/* Mobile: stop auto-zoom and sideways page drift. Inputs stay at 16px on
+   phones (below 768px the rule further down already does this; this covers
+   the base case so tap-to-focus never zooms), pinch-zoom is disabled via
+   the viewport meta, and wide content scrolls inside its own box only. */
+input, select, textarea { font-size: 16px; }
+@media (max-width: 768px) {
+  html, body { touch-action: manipulation; }
+}
+
 /* ── OFFICIAL ACTION NEPSE DESIGN TOKENS (Master Prompt) ──
    Deep Navy + Royal Blue foundation, Emerald profit, Red loss,
    controlled Violet for AI. Existing semantic names (--bg, --surface,
@@ -1125,7 +1134,6 @@ button[title="remove" i] {
   .scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
   .scrollbar-hide::-webkit-scrollbar { display: none; }
 }
-
 
 /* Mobile containment: children may shrink, nothing pushes page wide */
 @media (max-width: 768px) {

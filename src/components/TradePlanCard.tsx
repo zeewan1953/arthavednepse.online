@@ -158,19 +158,19 @@ export default function TradePlanCard({ resp, symbol }: { resp: TradePlanRespons
     <div className="space-y-3">
       {/* ── 1–3. Title, verdict, why ── */}
       <div className="space-y-2">
-        <h2 className="text-sm font-extrabold text-foreground">{plan.symbol} — आजको सारांश</h2>
+        <h2 className="text-base font-extrabold text-foreground">{plan.symbol} — आजको सारांश</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`inline-block rounded-md border px-2.5 py-1 text-[11px] font-bold ${v.cls}`}>{v.text}</span>
-          <span className="text-[11px] text-muted">{gradeText} · {confidenceText}</span>
+          <span className={`inline-block rounded-md border px-2.5 py-1 text-xs font-bold ${v.cls}`}>{v.text}</span>
+          <span className="text-xs text-muted">{gradeText} · {confidenceText}</span>
         </div>
         {plan.status === "NO_DATA" ? (
-          <p className="text-[11px] leading-relaxed text-warning">
+          <p className="text-xs leading-relaxed text-warning">
             {plan.symbol} को लागि पर्याप्त वास्तविक तथ्याङ्क छैन (कम्तीमा २० दिनको मूल्य चाहिन्छ)। अनुमान गरेर केही भनिएको छैन।
           </p>
         ) : (
           <>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-muted">किन</div>
-            <ul className="space-y-1 text-[11px] leading-relaxed">
+            <div className="text-xs font-bold uppercase tracking-wider text-muted">किन</div>
+            <ul className="space-y-1.5 text-xs leading-relaxed">
               {whyList.map((b, i) => (
                 <li key={i} className="flex gap-2"><span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted" /><span>{b}</span></li>
               ))}
@@ -181,7 +181,7 @@ export default function TradePlanCard({ resp, symbol }: { resp: TradePlanRespons
 
       {/* ── 4. Valid long plan only ── */}
       {isValidLong && (
-        <div className="rounded-lg border border-border bg-surface-2/40 p-3 space-y-2 text-xs">
+        <div className="rounded-lg border border-border bg-surface-2/40 p-3 space-y-2 text-sm">
           <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
             <span className="text-muted">किन्ने क्षेत्र</span>
             <span className="font-bold tabular-nums">{fmt(plan.entryZone?.[0])} – {fmt(plan.entryZone?.[1])}</span>
@@ -200,18 +200,18 @@ export default function TradePlanCard({ resp, symbol }: { resp: TradePlanRespons
           </div>
           <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2">
             {plan.alertLevels.map((a, i) => (
-              <button key={i} onClick={() => createAlert(a.side, a.price, a.label)} className="rounded-md border border-border bg-surface-2 px-2 py-1 text-[10px] font-bold hover:border-primary/50" title="यो सूचना सेट गर्नुहोस्">
+              <button key={i} onClick={() => createAlert(a.side, a.price, a.label)} className="rounded-md border border-border bg-surface-2 px-2 py-1 text-xs font-bold min-h-[36px] px-2.5 hover:border-primary/50" title="यो सूचना सेट गर्नुहोस्">
                 🔔 {a.label}
               </button>
             ))}
-            {alertMsg && <span className="text-[10px] text-muted">{alertMsg}</span>}
+            {alertMsg && <span className="text-xs text-muted">{alertMsg}</span>}
           </div>
         </div>
       )}
 
       {/* ── 5–6. Watch levels + re-check ── */}
       {plan.status !== "NO_DATA" && (
-        <div className="space-y-1.5 text-[11px] leading-relaxed">
+        <div className="space-y-1.5 text-xs leading-relaxed">
           <div>
             <span className="font-bold">निगरानी तह:</span>{" "}
             माथिल्लो तह <span className="tabular-nums font-bold">{fmt(resistance)}</span> — यो नाघेमा मूल्य माथि जान सक्छ।{" "}
@@ -259,14 +259,14 @@ export default function TradePlanCard({ resp, symbol }: { resp: TradePlanRespons
               ))}
             </div>
           )}
-          {resp.synthesis.orderflow_note_ne && <div className="text-[11px] text-muted">{resp.synthesis.orderflow_note_ne}</div>}
+          {resp.synthesis.orderflow_note_ne && <div className="text-xs text-muted">{resp.synthesis.orderflow_note_ne}</div>}
         </div>
       )}
 
       {/* ── Detail toggle (closed by default) ── */}
       <details className="rounded-lg border border-border bg-surface-2/40 px-3 py-2">
-        <summary className="cursor-pointer text-[11px] font-bold">विस्तृत विवरण</summary>
-        <div className="space-y-3 pt-2 text-[11px] leading-relaxed">
+        <summary className="cursor-pointer text-xs font-bold min-h-[36px] flex items-center">विस्तृत विवरण</summary>
+        <div className="space-y-3 pt-2 text-xs leading-relaxed">
           {resp.explanation?.summary && <p className="text-foreground-secondary">{resp.explanation.summary}</p>}
           {plan.status === "OK" ? (
             <div className="space-y-1">

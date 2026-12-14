@@ -124,7 +124,6 @@ export type HistoryPayload = {
   adjust?: "adj" | "unadj";
 };
 
-
 const NPT_OFFSET_SEC = 5 * 3600 + 45 * 60; // UTC+5:45
 
 /** Last graph signature persisted per symbol, so unchanged graphs are not
@@ -221,7 +220,6 @@ function intradayPayload(bars: AggBar[]): HistoryPayload {
   };
 }
 
-
 /** Daily bars straight from NEPSE, merged over the stored archive for dates
  *  NEPSE no longer serves (its history endpoint keeps roughly the last year).
  *  NEPSE wins on any date both sides have. Nothing else is ever drawn. */
@@ -231,8 +229,14 @@ async function mergedDaily(symbol: string, isIndex: boolean): Promise<BarRow[]> 
     getDailyBars(symbol.toUpperCase(), 0, 0, 8000).catch(() => [] as BarRow[]),
   ]);
   const byDate = new Map<string, BarRow>();
-  for (const r of stored) byDate.set(r.tradeDate, r);
-  for (const r of direct) byDate.set(r.tradeDate, r);
+  const fakeFlat = (r: BarRow) =>
+    r.open != null && r.high != null && r.low != null && r.close != null &&
+    Number(r.open) === Number(r.high) && Number(r.high) === Number(r.low) && Number(r.low) === Number(r.close) &&
+    !(r.volume != null && Number(r.volume) > 0);
+  // Skip flat zero-volume bars (suspended symbols filled with last price).
+  // These are never real trading candles, so they must not be drawn.
+  for (const r of stored) { if (!fakeFlat(r)) byDate.set(r.tradeDate, r); }
+  for (const r of direct) { if (!fakeFlat(r)) byDate.set(r.tradeDate, r); }
   for (const d of [...byDate.keys()]) if (!isNepseTradingDay(d)) byDate.delete(d);
   // Fallback only: a symbol with no stored bars and nothing from NEPSE is
   // given its real recent daily rows from ShareHub (last ~30 trading days).

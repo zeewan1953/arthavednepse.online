@@ -1,0 +1,10 @@
+import { createClient } from "@libsql/client";
+import fs from "fs";
+const env = Object.fromEntries(fs.readFileSync(".env.local","utf8").split(/\r?\n/).map(l=>l.split(/=(.*)/s)).filter(x=>x[0]).map(([k,v])=>[k.trim(),(v||"").trim()]));
+const db = createClient({url: env.CHART_TURSO_DATABASE_URL, authToken: env.CHART_TURSO_AUTH_TOKEN});
+const r = await db.execute(`SELECT symbol, COUNT(*) n, MIN(trade_date) mn, MAX(trade_date) mx FROM ohlcv_daily WHERE symbol IN ('SCB','NICA','UPPER','NIFRA','SHL','SANIMA','NABIL') GROUP BY symbol ORDER BY symbol`);
+for (const x of r.rows) console.log(x.symbol, x.n, x.mn, "..", x.mx);
+const s = await db.execute(`SELECT symbol, COUNT(*) n, MIN(tradeDate) mn, MAX(tradeDate) mx FROM stock_daily_ohlcv WHERE symbol IN ('SCB','NICA') GROUP BY symbol ORDER BY symbol`);
+for (const x of s.rows) console.log("stock:", x.symbol, x.n, x.mn, "..", x.mx);
+const ft = await db.execute(`SELECT symbol, first_trade FROM symbols WHERE symbol IN ('SCB','NICA','SANIMA') ORDER BY symbol`);
+for (const x of ft.rows) console.log("first_trade:", x.symbol, x.first_trade);

@@ -329,9 +329,8 @@ type IndexRow = { index: string; currentValue?: number; close?: number; change?:
 // RIGHT = Accumulation (green): heavy turnover, price up a little.
 // Each row shows WHY it matched: turnover multiple + % change. Thresholds are
 // stated on the panel so the rule is clear. No buy/sell call is made.
-// Fixed symbol for the analysis button (MABEL). The analysis itself runs
-// on /ai-analysis — nothing is computed or shown inline here.
-const DASH_ANALYSIS_SYMBOL = "MABEL";
+// No fixed/default stock anywhere. The AI analysis link opens the
+// analysis page empty; the user searches and picks a symbol there.
 
 // ─── Main Dashboard ──────────────────────────────────────────────────────────
 function DashboardInner() {
@@ -374,7 +373,6 @@ function DashboardInner() {
       .then((j) => { if (j?.counts) setProb(j); })
       .catch(() => {});
   }, []);
-
 
   const s = summary.data ?? savedSummary;
   const tickerStocks = live.data?.data ?? [];
@@ -502,14 +500,14 @@ function DashboardInner() {
           </div>
         </Link>
         <Link
-          href={`/ai-analysis?symbol=${DASH_ANALYSIS_SYMBOL}`}
+          href="/ai-analysis"
           title="AI Stock Analysis"
           aria-label="AI Stock Analysis"
           className="relative flex h-full flex-col overflow-hidden rounded-xl border border-accent/25 bg-surface p-3 shadow-sm transition duration-200 hover:shadow-md"
         >
           <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
           <div className="flex items-start justify-between gap-2">
-            <span className="truncate text-[9px] font-semibold uppercase tracking-wider text-muted">AI विश्लेषण — {DASH_ANALYSIS_SYMBOL}</span>
+            <span className="truncate text-[9px] font-semibold uppercase tracking-wider text-muted">AI Stock Analysis</span>
             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-accent/10 text-[11px] text-accent" aria-hidden="true">🤖</span>
           </div>
           <div className="mt-1.5 flex flex-1 flex-col justify-center">
@@ -531,8 +529,6 @@ function DashboardInner() {
           <MiniCandles symbol={urlSymbol || "NEPSE INDEX"} />
         </Link>
       </section>
-
-
 
       {/* ── Market summary (full chart is on /chart only) ── */}
       <section className="space-y-3">

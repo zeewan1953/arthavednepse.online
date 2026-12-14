@@ -108,6 +108,8 @@ export async function claudeExplanation(plan: TradePlan): Promise<PlanExplanatio
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
+      // Hard timeout: a slow AI call must never hang the analysis page.
+      signal: AbortSignal.timeout(12000),
       headers: {
         "Content-Type": "application/json",
         "x-api-key": key,

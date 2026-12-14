@@ -79,13 +79,21 @@ export async function getStockDailyDirect(symbol: string): Promise<DirectBar[]> 
         const date = String(r.businessDate ?? "").slice(0, 10);
         const close = positive(r.closePrice);
         if (!date || close == null) continue;
+        const open = positive(r.openPrice) ?? close;
+        const high = positive(r.highPrice) ?? close;
+        const low = positive(r.lowPrice) ?? close;
+        const volume = finite(r.totalTradedQuantity);
+        // Suspended / non-trading symbols: NEPSE fills every day with a flat
+        // OHLC == last price and zero volume. That is not a real candle.
+        // Skip it so no fake green candle is drawn on a closed day.
+        if (open === high && high === low && low === close && !(volume && volume > 0)) continue;
         out.push({
           tradeDate: date,
-          open: positive(r.openPrice) ?? close,
-          high: positive(r.highPrice) ?? close,
-          low: positive(r.lowPrice) ?? close,
+          open,
+          high,
+          low,
           close,
-          volume: finite(r.totalTradedQuantity),
+          volume,
         });
       }
       const totalPages = res?.totalPages;

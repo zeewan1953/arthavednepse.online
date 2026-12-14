@@ -197,9 +197,11 @@ function atrSeries(bars: Bar[], period = 14): Array<number | null> {
     const pc = bars[i - 1].close;
     trs.push(Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc)));
   }
+  let atrSum = 0;
   for (let i = 0; i < trs.length; i++) {
-    if (i < period - 1) continue;
-    out[i + 1] = mean(trs.slice(i - period + 1, i + 1));
+    atrSum += trs[i];
+    if (i >= period) atrSum -= trs[i - period];
+    if (i >= period - 1) out[i + 1] = atrSum / period;
   }
   return out;
 }
@@ -215,7 +217,28 @@ export type SeriesBundle = {
   adx: Array<number | null>;
   atr: Array<number | null>;
   obv: number[];
+  high20: Array<number | null>;
+  high10: Array<number | null>;
+  low10: Array<number | null>;
+  prevBreakoutAt: Array<FeatureSet["prevBreakout"]>;
+  gapLimit60: Array<{ gapDays60: number; limitLocks60: number }>;
 };
+
+// Rolling max/min of a bar array's high/low (slide window, O(1) amortised).
+function rollingHigh(bars: Bar[], period: number): Array<number | null> {
+  const out: Array<number | null> = new Array(bars.length).fill(null);
+  for (let i = period - 1; i < bars.length; i++) {
+    out[i] = Math.max(...bars.slice(i - period + 1, i + 1).map((b) => b.high));
+  }
+  return out;
+}
+function rollingLow(bars: Bar[], period: number): Array<number | null> {
+  const out: Array<number | null> = new Array(bars.length).fill(null);
+  for (let i = period - 1; i < bars.length; i++) {
+    out[i] = Math.min(...bars.slice(i - period + 1, i + 1).map((b) => b.low));
+  }
+  return out;
+}
 
 /** Precompute every series once per symbol: O(n) total, reused for all t. */
 export function buildSeries(bars: Bar[]): SeriesBundle {
@@ -236,7 +259,50 @@ export function buildSeries(bars: Bar[]): SeriesBundle {
     adx: adxSeries(bars),
     atr: atrSeries(bars),
     obv,
+    high20: rollingHigh(bars, 20),
+    high10: rollingHigh(bars, 10),
+    low10: rollingLow(bars, 10),
+    prevBreakoutAt: computePrevBreakoutAt(bars),
+    gapLimit60: computeGapLimit60(bars),
   };
+}
+
+function computePrevBreakoutAt(bars: Bar[]): Array<FeatureSet["prevBreakout"]> {
+  const out: Array<FeatureSet["prevBreakout"]> = new Array(bars.length).fill("none");
+  const h20 = rollingHigh(bars, 20);
+  let cur: FeatureSet["prevBreakout"] = "none";
+  for (let t = 0; t < bars.length; t++) {
+    const i = t - 5;
+    if (i >= 21 && i < bars.length) {
+      const ph = h20[i - 1];
+      if (ph !== null && bars[i].close > ph) cur = bars[i + 5] ? (bars[i + 5].close > bars[i].close ? "success" : "failure") : "none";
+    }
+    out[t] = cur;
+  }
+  return out;
+}
+
+function computeGapLimit60(bars: Bar[]): Array<{ gapDays60: number; limitLocks60: number }> {
+  const out: Array<{ gapDays60: number; limitLocks60: number }> = new Array(bars.length);
+  let gap = 0;
+  let lock = 0;
+  for (let t = 0; t < bars.length; t++) {
+    if (t >= 1) {
+      const chg = bars[t].close / bars[t - 1].close - 1;
+      if (Math.abs(chg) * 100 >= 9.5) lock++;
+      const gr = bars[t].open / bars[t - 1].close - 1;
+      if (gr > 0.03 || gr < -0.03) gap++;
+    }
+    if (t - 60 >= 1) {
+      const o = t - 60;
+      const chg = bars[o].close / bars[o - 1].close - 1;
+      if (Math.abs(chg) * 100 >= 9.5) lock--;
+      const gr = bars[o].open / bars[o - 1].close - 1;
+      if (gr > 0.03 || gr < -0.03) gap--;
+    }
+    out[t] = { gapDays60: gap, limitLocks60: lock };
+  }
+  return out;
 }
 
 // ─── Index context (aligned by date; never uses future index bars) ──────────
@@ -307,24 +373,27 @@ export function featuresAt(
   const upDays = last20.filter((x, i, a) => i > 0 && x.close > a[i - 1].close).length;
   const upDayShare20 = last20.length > 1 ? upDays / (last20.length - 1) : null;
 
-  const prior20 = bars.slice(Math.max(0, t - 20), t);
-  const high20 = prior20.length ? Math.max(...prior20.map((x) => x.high)) : null;
+  const high20 = t >= 1 ? (s.high20?.[t - 1] ?? null) : null;
   const distToHigh20Pct = high20 && high20 > 0 ? (close / high20 - 1) * 100 : null;
 
-  const win = (from: number, to: number) => bars.slice(from, to + 1);
   let rangeCompression: number | null = null;
-  if (t >= 20) {
-    const r1 = Math.max(...win(t - 9, t).map((x) => x.high)) - Math.min(...win(t - 9, t).map((x) => x.low));
-    const r0 = Math.max(...win(t - 19, t - 10).map((x) => x.high)) - Math.min(...win(t - 19, t - 10).map((x) => x.low));
-    rangeCompression = r0 > 0 ? r1 / r0 : null;
+  if (t >= 20 && s.high10 && s.low10) {
+    const r1 = (s.high10[t] ?? 0) - (s.low10[t] ?? 0);
+    const r0h = s.high10[t - 10];
+    const r0l = s.low10[t - 10];
+    const r0 = r0h !== null && r0h !== undefined && r0l !== null && r0l !== undefined ? r0h - r0l : null;
+    rangeCompression = r0 !== null && r0 > 0 ? r1 / r0 : null;
   }
 
   // Most recent breakout already resolved by session t (no future data).
-  let prevBreakout: FeatureSet["prevBreakout"] = "none";
-  for (let i = Math.max(21, t - 60); i <= t - 5 && i < bars.length; i++) {
-    const ph = Math.max(...bars.slice(i - 20, i).map((x) => x.high));
-    if (bars[i].close > ph) {
-      prevBreakout = bars[i + 5].close > bars[i].close ? "success" : "failure";
+  // Precomputed once in buildSeries; fallback loop kept for old bundles.
+  let prevBreakout: FeatureSet["prevBreakout"] = s.prevBreakoutAt?.[t] ?? "none";
+  if (!s.prevBreakoutAt) {
+    for (let i = Math.max(21, t - 60); i <= t - 5 && i < bars.length; i++) {
+      const ph = Math.max(...bars.slice(i - 20, i).map((x) => x.high));
+      if (bars[i].close > ph) {
+        prevBreakout = bars[i + 5].close > bars[i].close ? "success" : "failure";
+      }
     }
   }
 
@@ -338,12 +407,17 @@ export function featuresAt(
 
   const regime = opts.index ? regimeAt(opts.index, b.date) : "unknown";
 
-  let gapDays60 = 0;
-  let limitLocks60 = 0;
-  for (let i = Math.max(1, t - 59); i <= t; i++) {
-    const chg = bars[i].close / bars[i - 1].close - 1;
-    if (Math.abs(chg) * 100 >= 9.5) limitLocks60++;
-    if (bars[i].open / bars[i - 1].close - 1 > 0.03 || bars[i].open / bars[i - 1].close - 1 < -0.03) gapDays60++;
+  const gl = s.gapLimit60?.[t];
+  let gapDays60 = gl?.gapDays60 ?? 0;
+  let limitLocks60 = gl?.limitLocks60 ?? 0;
+  if (!s.gapLimit60) {
+    gapDays60 = 0; limitLocks60 = 0;
+    for (let i = Math.max(1, t - 59); i <= t; i++) {
+      const chg = bars[i].close / bars[i - 1].close - 1;
+      if (Math.abs(chg) * 100 >= 9.5) limitLocks60++;
+      const gr = bars[i].open / bars[i - 1].close - 1;
+      if (gr > 0.03 || gr < -0.03) gapDays60++;
+    }
   }
 
   // ── Component scores ──

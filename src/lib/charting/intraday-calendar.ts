@@ -1,9 +1,10 @@
 // Pure NEPSE intraday calendar + bucketing (no server-only deps, testable).
-// Session: Mon-Fri 11:00-15:00 NPT (UTC+5:45). Buckets anchor to the 11:00
-// session open, so 15m/30m/60m start at 11:00, 12:00 ... NPT and never cross
-// a day. Only real session minutes on trading days ever form a candle:
-// minutes list is exactly what exists in the real 1m store; nothing is
-// padded, forward-filled or fabricated when older data is absent.
+// Session: 11:00-15:00 NPT on trading days. Trading week: Sun-Thu before
+// 6 Apr 2026, Mon-Fri from 6 Apr 2026 (see calendar.ts). Buckets anchor to
+// the 11:00 session open, so 15m/30m/60m start at 11:00, 12:00 ... NPT and
+// never cross a day. Only real session minutes on trading days ever form a
+// candle: minutes list is exactly what exists in the real 1m store; nothing
+// is padded, forward-filled or fabricated when older data is absent.
 import { isNepseTradingDay } from "@/lib/charting/calendar";
 
 export const NPT_OFFSET_SEC = 5 * 3600 + 45 * 60; // UTC+5:45
@@ -16,7 +17,8 @@ export function nptDayKey(tsSec: number): string {
 }
 
 /** True only for a real NEPSE session minute on a trading day (11:00-15:00
- *  NPT, Mon-Fri, not a public holiday). */
+ *  NPT on a trading day per the era-aware calendar; Sundays count before
+ *  6 Apr 2026). */
 export function isNepseSessionMinute(tsSec: number): boolean {
   const d = new Date((tsSec + NPT_OFFSET_SEC) * 1000);
   const mins = d.getUTCHours() * 60 + d.getUTCMinutes();
