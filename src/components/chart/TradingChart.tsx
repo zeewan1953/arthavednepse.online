@@ -546,7 +546,7 @@ const CATALOG: Array<{
 
   { key: "vwap", name: "VWAP", category: "Trend", pane: "overlay", available: true },
 
-  { key: "supertrend", name: "Supertrend", category: "Trend", pane: "overlay", length: 10, available: true },
+  { key: "supertrend", name: "Supertrend (10,2)", category: "Trend", pane: "overlay", length: 10, mult: 2, available: true },
 
   { key: "smartbuysell", name: "Smart Signals", category: "Trend", pane: "overlay", available: true },
 
@@ -1176,13 +1176,23 @@ const ordinalIndex = (t: Time): number => {
 
 const tm = (_t: number, _intraday: boolean, ordinal: number | null = null): Time => ordinalTime(ordinal ?? 0);
 
-/* Default clean chart: candles + volume bars only. No indicator is
-   added on first open, on refresh, or after a saved layout restores.
-   Indicators are removed, not hidden: renderIndicators draws nothing
-   for an empty list. The user can still add detectors from the menu,
-   but nothing is active by default. */
+/* Default clean chart: candles + volume bars + Smart Signals only.
+   Smart Signals draws BUY/SELL markers only (DMA/TMA crossover for
+   BUY; Supertrend(10,2)/PSAR exit for SELL). No other indicator line
+   is active by default. Saved layouts do not restore old indicator
+   sets, so nothing else reappears after reload. */
 
-const defaultCleanIndicators = (): IndicatorInstance[] => [];
+const defaultCleanIndicators = (): IndicatorInstance[] => [
+  {
+    id: "smartbuysell-default",
+    key: "smartbuysell",
+    name: "Smart Signals",
+    pane: "overlay",
+    length: 14,
+    color: DEFAULT_INDICATOR_COLORS["smartbuysell"] ?? "#16A34A",
+    visible: true,
+  },
+];
 
 /* ───────────────────────────── component ───────────────────────────── */
 
@@ -1698,9 +1708,8 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       if (s.theme) { /* ignored on purpose */ }
 
-      /* Clean default on every open: candles + volume only. Old saved
-         indicator sets are NOT restored, so no indicator reappears
-         after a reload. */
+      /* Clean default on every open: candles + volume + Smart Signals
+         only. Old saved indicator sets are NOT restored. */
 
       setIndicators(defaultCleanIndicators());
 
@@ -3329,7 +3338,7 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
 
         case "supertrend": {
 
-          const st = supertrend(renderBars, L, ind.mult ?? 3);
+          const st = supertrend(renderBars, L, ind.mult ?? 2);
 
           add(`${ind.id}-up`, ind, CANDLE_UP, st.up, "line", 0);
 
@@ -6283,7 +6292,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
         case "vwap": out[ind.id] = [{ label: "", pts: vwap(displayBars) }]; break;
 
-        case "supertrend": { const st = supertrend(displayBars, L, ind.mult ?? 3); out[ind.id] = [{ label: "ST", pts: [...st.up, ...st.down].sort((a, b) => a.time - b.time) }]; break; }
+        case "supertrend": { const st = supertrend(displayBars, L, ind.mult ?? 2); out[ind.id] = [{ label: "ST", pts: [...st.up, ...st.down].sort((a, b) => a.time - b.time) }]; break; }
 
         case "bb": { const b = bollinger(displayBars, L, ind.mult ?? 2); out[ind.id] = [{ label: "U", pts: b.upper }, { label: "Mid", pts: b.basis }, { label: "L", pts: b.lower }]; break; }
 
