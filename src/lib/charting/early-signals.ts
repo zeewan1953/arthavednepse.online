@@ -1,32 +1,35 @@
 /**
- * Early BUY/SELL signals built on the existing chart indicator maths.
+ * Smart Signals BUY/SELL (v2) - EMA1/EMA50 crossover strategy.
  *
- * Reuses: rsi, stochRsi, tma, sma (DMA = SMA displaced by 5), supertrend,
- * adx, atr, obv from ./indicators and ./indicators-extra2. No new engine,
- * no new data source. Every rule uses only bars up to index i, so a closed
- * bar never changes later (no look-ahead, no repaint). The last bar is
- * marked provisional by the caller only.
+ * This is an upgrade of the existing deployed Smart Signals indicator.
+ * Same file, same entry point (earlyBuySellSignals), same output shape,
+ * same chart integration. Only the trading logic changes. No new
+ * indicator and no duplicate are created.
  *
- * Score (per side): a point for each of
- *   1. RSI turning up (buy) / down (sell) from low/high ground
- *   2. Stochastic RSI bullish / bearish crossover
- *   3. Price rejection at a recent swing low / high
- *   4. Short momentum positive (close vs close 3 back) and rising
- *   5. TMA_FAST (20) slope turning up / down
- *   6. Volume supporting (OBV rising / falling over 5 bars)
- *   7. Price-action reversal before Supertrend flips
- * Early signal needs score >= 4 plus at least one core vote.
- * Confirmed signal needs the same plus a trend vote: TMA/DMA position,
- * Supertrend direction, or a Supertrend flip on this bar.
- * Noise gates (both tiers): ADX < 12 blocks sideways chop unless a
- * Supertrend flip or TMA/DMA cross confirms; a huge rejection wick that
- * closes back inside the range also blocks. Signals alternate sides —
- * after a BUY the next signal must be a SELL and vice versa, and at
- * least 3 bars must pass between any two markers.
+ * Entry rules (closed bars only, no look-ahead):
+ *   - EMA(1) crosses above EMA(50) = BUY candidate.
+ *     EMA(1) crosses below EMA(50) = SELL candidate.
+ *   - ADX(14) must be above 25.
+ *   - RSI(14) must confirm: BUY needs RSI at or above 50 and rising;
+ *     SELL needs RSI at or below 50 and falling.
+ *   - Higher-timeframe trend must agree. The same bars are resampled
+ *     to the next higher timeframe (1m->5m, 3m->15m, 5m->15m, 15m->1h,
+ *     30m->1h, 1h->1D, 1D->1W, 1W->1M). Only closed higher-timeframe
+ *     bars are used. BUY needs higher-timeframe EMA(1) above EMA(50);
+ *     SELL needs it below.
+ *
+ * Exit rules (first hit wins; an exit in a long shows as SELL, an exit
+ * in a short shows as BUY, so sides always alternate):
+ *   - Opposite EMA(1)/EMA(50) cross.
+ *   - Parabolic SAR flip.
+ *   - Close crosses the ATR Chandelier trailing stop (22, x3).
+ *
+ * Nothing is plotted except BUY/SELL markers. EMA, RSI, ADX, SAR, ATR
+ * and Chandelier values stay internal and are never drawn.
  */
 
-import { adx, atr, bollinger, ema, obv, rsi, stochRsi, supertrend, type Bar } from "./indicators";
-import { tma } from "./indicators-extra2";
+import { adx, atr, ema, psar, rsi, type Bar } from "./indicators";
+import { chandelierExit } from "./indicators-extra";
 
 export type EarlySignalSide = "BUY" | "SELL";
 export type EarlySignal = {
@@ -37,21 +40,17 @@ export type EarlySignal = {
   index: number;
 };
 
-const TMA_FAST = 20;
-const DMA_PERIOD = 20;
-const DMA_DISPLACEMENT = 5;
+const EMA_FAST = 1;
+const EMA_SLOW = 50;
 const RSI_PERIOD = 14;
-const STOCH_RSI_FAST = 14;
-const STOCH_RSI_SLOW = 14;
-const STOCH_RSI_SIGNAL = 3;
-const SUPERTREND_PERIOD = 10;
-const SUPERTREND_MULT = 1.5;
 const ADX_PERIOD = 14;
 const ATR_PERIOD = 14;
-const EARLY_MIN_SCORE = 4;
-const CORE_MIN_VOTES = 1;
+const PSAR_STEP = 0.02;
+const PSAR_MAX_AF = 0.2;
+const CHANDELIER_PERIOD = 22;
+const CHANDELIER_MULT = 3;
+const ADX_MIN = 25;
 const MIN_GAP_BARS = 3;
-const SIDEWAYS_ADX = 12;
 
 // ─── Major swing structure (confirmed, non-repainting) ───────────────────
 // A swing candidate at bar i is CONFIRMED only at bar i + RIGHT_BARS, when
@@ -162,23 +161,12 @@ export function classifyTrend(
   const structUp = !!(h1 && h2 && l1 && l2 && h2.price > h1.price && l2.price > l1.price);
   const structDn = !!(h1 && h2 && l1 && l2 && h2.price < h1.price && l2.price < l1.price);
   if ((structUp && ema50 != null && b.c < ema50) || (structDn && ema50 != null && b.c > ema50)) return "potentialReversal";
-  if (adx != null && adx < SIDEWAYS_ADX && Math.abs(net) <= 1) return "sideways";
+  if (adx != null && adx < ADX_MIN && Math.abs(net) <= 1) return "sideways";
   if (net >= 3) return strong ? "strongBullish" : "weakBullish";
   if (net <= -3) return strong ? "strongBearish" : "weakBearish";
   if (net > 0) return "weakBullish";
   if (net < 0) return "weakBearish";
   return "sideways";
-}
-
-function smaValues(values: number[], period: number): Array<number | null> {
-  const out: Array<number | null> = values.map(() => null);
-  let sum = 0;
-  for (let i = 0; i < values.length; i++) {
-    sum += values[i];
-    if (i >= period) sum -= values[i - period];
-    if (i >= period - 1) out[i] = sum / period;
-  }
-  return out;
 }
 
 function byTime(bars: Bar[], pts: Array<{ time: number; value: number }>): Array<number | null> {
@@ -188,268 +176,152 @@ function byTime(bars: Bar[], pts: Array<{ time: number; value: number }>): Array
   return out;
 }
 
-function dmaValues(closes: number[]): Array<number | null> {
-  const smaSer = smaValues(closes, DMA_PERIOD);
-  return smaSer.map((_, i) => {
-    const j = i - DMA_DISPLACEMENT;
-    return j >= 0 ? smaSer[j] : null;
-  });
+/** Resample the same bars to the next higher timeframe. Grouping only;
+ *  each higher bar keeps the time of its last source bar (its close), so
+ *  a higher bar is known only after that source bar closes. */
+function resampleHigher(bars: Bar[]): Bar[] {
+  const n = bars.length;
+  if (n < 2) return bars;
+  const step = bars[1].t - bars[0].t;
+  const out: Bar[] = [];
+  const push = (g: Bar[]) => {
+    if (!g.length) return;
+    const last = g[g.length - 1];
+    out.push({
+      t: last.t,
+      o: g[0].o,
+      h: Math.max(...g.map((x) => x.h)),
+      l: Math.min(...g.map((x) => x.l)),
+      c: last.c,
+      v: g.reduce((acc, x) => acc + (x.v > 0 ? x.v : 0), 0),
+    });
+  };
+  if (step >= 86400) {
+    // Daily -> weekly (5 bars), weekly -> monthly (4 bars).
+    const per = step >= 604800 ? 4 : 5;
+    for (let i = 0; i < n; i += per) push(bars.slice(i, i + per));
+    return out;
+  }
+  if (step >= 3600) {
+    // 1h -> 1D: group by Nepal date.
+    let g: Bar[] = [];
+    let key = "";
+    for (const bbar of bars) {
+      const k = new Date((bbar.t + 20700) * 1000).toISOString().slice(0, 10);
+      if (g.length && k !== key) { push(g); g = []; }
+      key = k;
+      g.push(bbar);
+    }
+    push(g);
+    return out;
+  }
+  // Intraday: next rung on the ladder above the current step.
+  const ladder = [60, 180, 300, 900, 1800, 3600];
+  const bucket = ladder.find((x) => x > step) ?? 3600;
+  let g: Bar[] = [];
+  let bk = -1;
+  for (const bbar of bars) {
+    const k = Math.floor(bbar.t / bucket);
+    if (g.length && k !== bk) { push(g); g = []; }
+    bk = k;
+    g.push(bbar);
+  }
+  push(g);
+  return out;
 }
 
-function swingLow(bars: Bar[], i: number, lookback = 5): boolean {
-  const lo = bars[i].l;
-  for (let j = Math.max(1, i - lookback); j < i; j++) if (bars[j].l < lo) return false;
-  return true;
-}
-function swingHigh(bars: Bar[], i: number, lookback = 5): boolean {
-  const hi = bars[i].h;
-  for (let j = Math.max(1, i - lookback); j < i; j++) if (bars[j].h > hi) return false;
-  return true;
+/** Higher-timeframe EMA(1) vs EMA(50) trend at source bar i.
+ *  Only higher bars closed strictly before bars[i].t are used. */
+function higherTrendAt(bars: Bar[], i: number, ht: Bar[], htFast: Array<number | null>, htSlow: Array<number | null>) {
+  void bars;
+  let j = -1;
+  for (let k = 0; k < ht.length; k++) {
+    if (ht[k].t < (bars[i]?.t ?? Infinity)) j = k;
+    else break;
+  }
+  if (j < 0) return null;
+  const f = htFast[j];
+  const sl = htSlow[j];
+  if (f == null || sl == null) return null;
+  return f > sl ? 1 : f < sl ? -1 : 0;
 }
 
 export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
   const n = bars.length;
   if (n < 60) return [];
-  const closes = bars.map((b) => b.c);
 
+  const emaFast = byTime(bars, ema(bars, EMA_FAST));
+  const emaSlow = byTime(bars, ema(bars, EMA_SLOW));
   const rsiV = byTime(bars, rsi(bars, RSI_PERIOD));
-  const stochV = byTime(bars, stochRsi(bars, STOCH_RSI_FAST, STOCH_RSI_SLOW));
-  // Smooth the stochRSI raw line with a 3-bar SMA for the signal line.
-  const stochSig: Array<number | null> = stochV.map((_, i) => {
-    if (i < STOCH_RSI_SIGNAL - 1) return null;
-    let s = 0;
-    for (let j = i - STOCH_RSI_SIGNAL + 1; j <= i; j++) {
-      const v = stochV[j];
-      if (v == null) return null;
-      s += v;
-    }
-    return s / STOCH_RSI_SIGNAL;
-  });
-  const tmaFast = byTime(bars, tma(bars, TMA_FAST));
-  const tmaSlow = byTime(bars, tma(bars, 50));
-  const dma = dmaValues(closes);
-  const st15 = supertrend(bars, SUPERTREND_PERIOD, SUPERTREND_MULT);
-  const st20 = supertrend(bars, SUPERTREND_PERIOD, 2.0);
-  const stDir15 = byTime(bars, stDirSeries(bars, st15));
-  const stDir20 = byTime(bars, stDirSeries(bars, st20));
   const adxV = byTime(bars, adx(bars, ADX_PERIOD).adx);
-  const atrV = byTime(bars, atr(bars, ATR_PERIOD));
-  const obvV = byTime(bars, obv(bars));
-  const ema9V = byTime(bars, ema(bars, 9));
-  const ema21V = byTime(bars, ema(bars, 21));
-  const ema50V = byTime(bars, ema(bars, 50));
-  const ema200V = byTime(bars, ema(bars, 200));
-  const volAvg = smaValues(bars.map((b) => b.v), 20);
-  // Bollinger (internal evidence only, never drawn by this indicator).
-  const bb = bollinger(bars, 20, 2);
-  const bbUpper = byTime(bars, bb.upper);
-  const bbLower = byTime(bars, bb.lower);
-  const bbBasis = byTime(bars, bb.basis);
-  const hasVol = bars.some((b) => b.v > 0);
-  // Confirmed major swings + active trendlines (prefix-stable: a swing is
-  // known only from its confirmedIndex onward).
-  const swings = majorSwings(bars, atrV);
-  const supLine = activeTrendline(swings.lows, atrV);
-  const resLine = activeTrendline(swings.highs, atrV);
-  const swingLowIdx = new Set(swings.lows.map((s) => s.index));
-  const swingHighIdx = new Set(swings.highs.map((s) => s.index));
-  const swingsKnownAt = (i: number, list: MajorSwing[]) => list.filter((s) => s.confirmedIndex <= i);
+  const sarV = byTime(bars, psar(bars, PSAR_STEP, PSAR_MAX_AF));
+  const chand = chandelierExit(bars, CHANDELIER_PERIOD, CHANDELIER_MULT);
+  const chLong = byTime(bars, chand.long);
+  const chShort = byTime(bars, chand.short);
+
+  const ht = resampleHigher(bars);
+  const htFast = byTime(ht, ema(ht, EMA_FAST));
+  const htSlow = byTime(ht, ema(ht, EMA_SLOW));
 
   const out: EarlySignal[] = [];
-  let lastSide: EarlySignalSide | null = null;
+  let pos = 0; // 1 = in long, -1 = in short, 0 = flat
   let lastIndex = -Infinity;
 
+  const crossUpAt = (i: number) =>
+    emaFast[i] != null && emaFast[i - 1] != null && emaSlow[i] != null && emaSlow[i - 1] != null &&
+    emaFast[i - 1]! <= emaSlow[i - 1]! && emaFast[i]! > emaSlow[i]!;
+  const crossDnAt = (i: number) =>
+    emaFast[i] != null && emaFast[i - 1] != null && emaSlow[i] != null && emaSlow[i - 1] != null &&
+    emaFast[i - 1]! >= emaSlow[i - 1]! && emaFast[i]! < emaSlow[i]!;
+
   for (let i = 1; i < n; i++) {
-    if (i - lastIndex < MIN_GAP_BARS) continue;
     const b = bars[i];
-    const prev = bars[i - 1];
-
-    // ── shared reads (bar i and i-1 only) ──────────────────────────────
-    const rsiNow = rsiV[i], rsiPrev = rsiV[i - 1];
-    const stNow = stochV[i], stPrev = stochV[i - 1];
-    const ssNow = stochSig[i], ssPrev = stochSig[i - 1];
-    const tmaNow = tmaFast[i], tmaPrev = tmaFast[i - 1];
-    const atrNow = atrV[i];
-
-    const stochCrossUp = stNow != null && stPrev != null && ssNow != null && ssPrev != null && stPrev <= ssPrev && stNow > ssNow;
-    const stochCrossDn = stNow != null && stPrev != null && ssNow != null && ssPrev != null && stPrev >= ssPrev && stNow < ssNow;
-
-    const rsiTurnUp = rsiNow != null && rsiPrev != null && rsiNow > rsiPrev && rsiPrev < 45;
-    const rsiTurnDn = rsiNow != null && rsiPrev != null && rsiNow < rsiPrev && rsiPrev > 55;
-
-    const momUp = i >= 3 && b.c > bars[i - 3].c && b.c >= prev.c;
-    const momDn = i >= 3 && b.c < bars[i - 3].c && b.c <= prev.c;
-
-    const tmaSlopeUp = tmaNow != null && tmaPrev != null && tmaNow > tmaPrev;
-    const tmaSlopeDn = tmaNow != null && tmaPrev != null && tmaNow < tmaPrev;
-
-    const obvNow = obvV[i], obv5 = i >= 5 ? obvV[i - 5] : null;
-    const obvUp = obvNow != null && obv5 != null && obvNow > obv5;
-    const obvDn = obvNow != null && obv5 != null && obvNow < obv5;
-    const volMed = i >= 1 && volAvg[i] != null && b.v >= (volAvg[i] ?? 0);
-    const volSell = i >= 1 && volAvg[i] != null && b.v >= (volAvg[i] ?? 0);
-
-    // rejection at swing: long lower wick + close back above the low area
-    const range = b.h - b.l;
-    const lowerWick = range > 0 ? (Math.min(b.o, b.c) - b.l) / range : 0;
-    const upperWick = range > 0 ? (b.h - Math.max(b.o, b.c)) / range : 0;
-    const rejectLow = swingLow(bars, i) && lowerWick >= 0.35 && b.c > b.l + range * 0.5;
-    const rejectHigh = swingHigh(bars, i) && upperWick >= 0.35 && b.c < b.h - range * 0.5;
-
-    // ── Bollinger + trendline evidence (closed-bar reads only) ──────────
-    const bbU = bbUpper[i], bbL = bbLower[i], bbM = bbBasis[i];
-    const bbWidthOk = bbU != null && bbL != null && bbU > bbL;
-    const pctB = bbWidthOk ? (b.c - bbL!) / (bbU! - bbL!) : null;
-    const bbNearLow = pctB != null && pctB <= 0.15;
-    const bbNearHigh = pctB != null && pctB >= 0.85;
-    const bbRecoverBuy = bbNearLow && b.c > prev.c && (lowerWick >= 0.3 || b.c > (bbM ?? Infinity));
-    const bbRejectSell = bbNearHigh && b.c < prev.c && (upperWick >= 0.3 || b.c < (bbM ?? -Infinity));
-    // Trendline proximity/touch at THIS bar, using only swings confirmed by now.
-    const supNow = (() => {
-      const known = swingsKnownAt(i, swings.lows);
-      const line = activeTrendline(known, atrV);
-      if (!line || atrNow == null || !(atrNow > 0)) return false;
-      const lp = trendlinePriceAt(line, i);
-      return Math.abs(b.l - lp) <= 0.35 * atrNow && b.c >= lp;
-    })();
-    const resNow = (() => {
-      const known = swingsKnownAt(i, swings.highs);
-      const line = activeTrendline(known, atrV);
-      if (!line || atrNow == null || !(atrNow > 0)) return false;
-      const lp = trendlinePriceAt(line, i);
-      return Math.abs(b.h - lp) <= 0.35 * atrNow && b.c <= lp;
-    })();
-    const supBroken = (() => {
-      const known = swingsKnownAt(i, swings.lows);
-      const line = activeTrendline(known, atrV);
-      if (!line || atrNow == null || !(atrNow > 0)) return false;
-      return b.c < trendlinePriceAt(line, i) - 0.25 * atrNow;
-    })();
-    const resBroken = (() => {
-      const known = swingsKnownAt(i, swings.highs);
-      const line = activeTrendline(known, atrV);
-      if (!line || atrNow == null || !(atrNow > 0)) return false;
-      return b.c > trendlinePriceAt(line, i) + 0.25 * atrNow;
-    })();
-    void supLine; void resLine;
-
-    // supertrend flip on this bar (1.5 mult; 2.0 must agree or be neutral)
-    const st15Now = stDir15[i], st15Prev = stDir15[i - 1];
-    const st20Now = stDir20[i];
-    const stFlipUp = st15Now === 1 && st15Prev === -1 && (st20Now == null || st20Now >= 0);
-    const stFlipDn = st15Now === -1 && st15Prev === 1 && (st20Now == null || st20Now <= 0);
-    const stUpBefore = st15Prev === 1 || st20Now === 1;
-    const stDnBefore = st15Prev === -1 || st20Now === -1;
-
-    // price action reversal before the supertrend flips
-    const paRevUp = b.c > prev.h && (rsiTurnUp || stochCrossUp);
-    const paRevDn = b.c < prev.l && (rsiTurnDn || stochCrossDn);
-
-    // TMA/DMA position (DMA displaced SMA vs TMA)
-    const dmaNow = dma[i], tmaSlowNow = tmaSlow[i];
-    const dmaAboveTma = dmaNow != null && tmaNow != null && dmaNow > tmaNow;
-    const dmaBelowTma = dmaNow != null && tmaNow != null && dmaNow < tmaNow;
-    void tmaSlowNow;
-    const prevDma = dma[i - 1] ?? null;
-    const dmaCrossUp = dmaNow != null && prevDma != null && tmaNow != null && tmaPrev != null && prevDma <= tmaPrev && dmaNow > tmaNow;
-    const dmaCrossDn = dmaNow != null && prevDma != null && tmaNow != null && tmaPrev != null && prevDma >= tmaPrev && dmaNow < tmaNow;
-
-    // weak candle / abnormal wick gate: a bar whose body is tiny vs ATR and
-    // wick dominates both sides is noise
-    const bodyPct = atrNow != null && atrNow > 0 ? Math.abs(b.c - b.o) / atrNow : 1;
-    const noisyBar = range > 0 && atrNow != null && atrNow > 0 && range > 1.6 * atrNow && bodyPct < 0.12;
-
+    const crossUp = crossUpAt(i);
+    const crossDn = crossDnAt(i);
     const adxNow = adxV[i];
-    const sideways = adxNow != null && adxNow < SIDEWAYS_ADX;
+    const rsiNow = rsiV[i];
+    const rsiPrev = rsiV[i - 1];
+    const sarNow = sarV[i];
+    const sarPrev = sarV[i - 1];
+    const sarFlipDn = sarNow != null && sarPrev != null && sarPrev < bars[i - 1].c && sarNow >= b.c;
+    const sarFlipUp = sarNow != null && sarPrev != null && sarPrev > bars[i - 1].c && sarNow <= b.c;
 
-    // ── STEP 1: TREND FIRST (before any BUY/SELL score is trusted) ─────
-    const trend: TrendClass = classifyTrend(bars, i, {
-      ema9: ema9V[i], ema21: ema21V[i], ema50: ema50V[i], ema200: ema200V[i],
-      adx: adxNow,
-      tmaSlope: tmaNow != null && tmaPrev != null ? Math.sign(tmaNow - tmaPrev) : 0,
-      stDir: st15Now,
-      swings,
-    });
-    const trendBull = trend === "strongBullish" || trend === "weakBullish";
-    const trendBear = trend === "strongBearish" || trend === "weakBearish";
-    const trendSide = trend === "sideways";
-    const trendRev = trend === "potentialReversal";
-    void trendBull;
+    const push = (side: EarlySignalSide, newPos: number) => {
+      if (i - lastIndex < MIN_GAP_BARS) return false;
+      out.push({ time: b.t, side, tier: "confirmed", index: i });
+      lastIndex = i;
+      pos = newPos;
+      return true;
+    };
 
-    // ── BUY score (weighted groups: structure, extremes, price action,
-    //    momentum, participation — correlated reads counted once) ───────
-    let buy = 0;
-    if (rsiTurnUp || stochCrossUp) buy++;                     // momentum group
-    if (rejectLow) buy++;                                     // price action
-    if (momUp) buy++;                                         // momentum confirmed
-    if (tmaSlopeUp) buy++;                                    // context
-    if (hasVol && obvUp && volMed) buy++;                     // participation
-    if (paRevUp && stDnBefore) buy++;                         // reversal before trend flip
-    if (bbRecoverBuy) buy++;                                  // Bollinger extreme + recovery
-    if (supNow) buy++;                                        // support touch/bounce
-    if (swingLowIdx.has(Math.max(0, i - SWING_RIGHT)) && b.c > prev.c) buy++; // confirmed swing low just formed
-    const buyCore = (rsiTurnUp || stochCrossUp || rejectLow || bbRecoverBuy || (swingLowIdx.has(Math.max(0, i - SWING_RIGHT)) && b.c > prev.c));
-    const buyTrend = dmaAboveTma || st15Now === 1 || dmaCrossUp || stFlipUp;
+    if (pos === 1) {
+      const stopHit = chLong[i] != null && b.c < chLong[i]!;
+      if (crossDn || sarFlipDn || stopHit) push("SELL", 0);
+      continue;
+    }
+    if (pos === -1) {
+      const stopHit = chShort[i] != null && b.c > chShort[i]!;
+      if (crossUp || sarFlipUp || stopHit) push("BUY", 0);
+      continue;
+    }
 
-    // ── SELL score ──────────────────────────────────────────────────────
-    let sell = 0;
-    if (rsiTurnDn || stochCrossDn) sell++;
-    if (rejectHigh) sell++;
-    if (momDn) sell++;
-    if (tmaSlopeDn) sell++;
-    if (hasVol && obvDn && volSell) sell++;
-    if (paRevDn && stUpBefore) sell++;
-    if (bbRejectSell) sell++;
-    if (resNow) sell++;
-    if (swingHighIdx.has(Math.max(0, i - SWING_RIGHT)) && b.c < prev.c) sell++;
-    const sellCore = (rsiTurnDn || stochCrossDn || rejectHigh || bbRejectSell || (swingHighIdx.has(Math.max(0, i - SWING_RIGHT)) && b.c < prev.c));
-    const sellTrend = dmaBelowTma || st15Now === -1 || dmaCrossDn || stFlipDn;
-
-    const strongFlip = stFlipUp || stFlipDn || dmaCrossUp || dmaCrossDn;
-
-    // ── STEP 2: TREND-BASED DECISION (trend gates the scores) ──────────
-    // Bearish: ordinary BUY blocked. Only a confirmed bullish reversal
-    // (Supertrend/DMA flip up, or a just-confirmed major swing low with
-    // momentum) may BUY. RSI/Bollinger alone never overrides the trend.
-    // Bullish: ordinary SELL blocked. Only a confirmed bearish reversal
-    // (flip down, or just-confirmed major swing high with weakness) may SELL.
-    // Sideways: mid-range blocked — BUY needs support contact or a swing-
-    // low rejection; SELL needs resistance contact or a swing-high rejection.
-    // Potential reversal: early signals allowed either way (tier stays early).
-    const revUpOk = stFlipUp || dmaCrossUp || (swingLowIdx.has(Math.max(0, i - SWING_RIGHT)) && b.c > prev.c);
-    const revDnOk = stFlipDn || dmaCrossDn || (swingHighIdx.has(Math.max(0, i - SWING_RIGHT)) && b.c < prev.c);
-    const buyBase = buy >= EARLY_MIN_SCORE && buyCore && !noisyBar && !(sideways && !strongFlip && !supNow) && lastSide !== "BUY" && !supBroken;
-    const sellBase = sell >= EARLY_MIN_SCORE && sellCore && !noisyBar && !(sideways && !strongFlip && !resNow) && lastSide !== "SELL" && !resBroken;
-    const buyEdge = buyBase && !(trendBear && !revUpOk) && !(trendSide && !supNow && !rejectLow);
-    const sellEdge = sellBase && !(trendBull && !revDnOk) && !(trendSide && !resNow && !rejectHigh);
-
-    if (buyEdge && (!sellEdge || buy >= sell)) {
-      out.push({ time: b.t, side: "BUY", tier: buyTrend ? "confirmed" : "early", index: i });
-      lastSide = "BUY"; lastIndex = i;
-    } else if (sellEdge) {
-      out.push({ time: b.t, side: "SELL", tier: sellTrend ? "confirmed" : "early", index: i });
-      lastSide = "SELL"; lastIndex = i;
+    // Flat: entry needs cross + ADX>25 + RSI confirm + HTF trend agree.
+    const adxOk = adxNow != null && adxNow > ADX_MIN;
+    if (!adxOk || rsiNow == null || rsiPrev == null) continue;
+    const htTrend = higherTrendAt(bars, i, ht, htFast, htSlow);
+    // HTF EMA(50) needs 50 closed HTF bars. Before that the HTF trend is
+    // neutral (0) and must not block an otherwise valid entry.
+    const htOkUp = htTrend === 1 || htTrend === 0;
+    const htOkDn = htTrend === -1 || htTrend === 0;
+    if (crossUp && rsiNow >= 50 && rsiNow > rsiPrev && htOkUp) {
+      push("BUY", 1);
+    } else if (crossDn && rsiNow <= 50 && rsiNow < rsiPrev && htOkDn) {
+      push("SELL", -1);
     }
   }
   return out;
 }
 
-function stDirSeries(bars: Bar[], st: { up: Array<{ time: number }>; down: Array<{ time: number }> }) {
-  const upSet = new Set(st.up.map((p) => p.time));
-  const dnSet = new Set(st.down.map((p) => p.time));
-  return bars.map((b) => ({
-    time: b.t,
-    value: upSet.has(b.t) ? 1 : dnSet.has(b.t) ? -1 : 0,
-  })).filter((p) => p.value !== 0);
-}
-
-/**
- * Active support/resistance trendlines for the chart, from the two most
- * recent confirmed major swings. Computed from the full series (confirmed
- * swings are prefix-stable, so the anchors for the "now" view match what
- * was known at each bar). Extension runs to the last bar; the chart draws
- * the segment and extends it visually to the right edge.
- */
 export function smartReversalTrendlines(bars: Bar[]): { support: Trendline | null; resistance: Trendline | null } {
   if (bars.length < 60) return { support: null, resistance: null };
   const atrV = byTime(bars, atr(bars, ATR_PERIOD));

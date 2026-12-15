@@ -69,3 +69,6 @@ __pycache__/
 
 # agent runtime files (state, control, heartbeat, notifications)
 /data/agent/
+
+*.db-journal
+*.db

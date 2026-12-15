@@ -497,7 +497,7 @@ export function adx(bars: Bar[], period = 14) {
     const out: number[] = [];
     let s = arr.slice(0, period).reduce((a, v) => a + v, 0);
     out.push(s);
-    for (let i = period; i < arr.length; i++) s = s - s / period + arr[i];
+    for (let i = period; i < arr.length; i++) { s = s - s / period + arr[i]; out.push(s); }
     return out;
   };
   const str = smooth(trs), sp = smooth(pdms), sm = smooth(mdms);

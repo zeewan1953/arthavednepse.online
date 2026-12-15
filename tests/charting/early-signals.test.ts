@@ -39,22 +39,27 @@ describe("earlyBuySellSignals", () => {
     }
   });
 
-  test("early tier fires in oscillating market (both sides)", () => {
-    // Realistic oscillation: alternating up/down legs with volume on moves.
-    // Stochastic RSI crosses and RSI turns both fire here, so both a BUY
-    // and a SELL must appear, and no side may repeat consecutively.
-    const prices: number[] = [];
-    let seed = 7;
+  test("v2: strong trending market fires BUY then SELL (ADX>25 gate)", () => {
+    // Noisy sideways base (200 bars), strong up-leg (180), strong
+    // down-leg (220): crosses happen, ADX>25, RSI confirms; HTF
+    // agreement is required once 50 HTF bars exist.
+    let seed = 42;
     const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-    for (let i = 0; i < 360; i++) {
-      prices.push(Math.max(30, 200 + 70 * Math.sin(i / 11) + (rnd() - 0.5) * 6));
-    }
-    const vols = prices.map((_, i) => 12000 + Math.round(8000 * Math.abs(Math.cos(i / 11))));
-    const sigs = earlyBuySellSignals(series(prices, vols));
-    const buys = sigs.filter((s) => s.side === "BUY");
-    const sells = sigs.filter((s) => s.side === "SELL");
-    expect(buys.length).toBeGreaterThan(0);
-    expect(sells.length).toBeGreaterThan(0);
+    const prices: number[] = [];
+    let p = 200;
+    for (let i = 0; i < 260; i++) { p += (rnd() - 0.5) * 4; prices.push(p); }
+    for (let i = 0; i < 180; i++) { p += 1.8 + (rnd() - 0.5) * 3; prices.push(p); }
+    for (let i = 0; i < 220; i++) { p += -1.8 + (rnd() - 0.5) * 3; prices.push(Math.max(20, p)); }
+    const sigs = earlyBuySellSignals(series(prices));
+    expect(sigs.length).toBeGreaterThan(0);
+    expect(sigs.some((s) => s.side === "BUY")).toBe(true);
+    expect(sigs.some((s) => s.side === "SELL")).toBe(true);
+    for (let i = 1; i < sigs.length; i++) expect(sigs[i].side).not.toBe(sigs[i - 1].side);
+  });
+
+  test("v2: flat sideways market gives no signal (ADX filter blocks)", () => {
+    const prices = Array.from({ length: 300 }, (_, i) => 200 + 3 * Math.sin(i / 7));
+    expect(earlyBuySellSignals(series(prices))).toEqual([]);
   });
 
   test("signal on a bar uses only data up to that bar (prefix stability)", () => {

@@ -486,7 +486,19 @@ const isRealCandleT = (t: number, intraday: boolean) => {
   return mins >= 660 && mins < 900;
 };
 
-const onlyRealBars = (list: Bar[], intraday: boolean) => list.filter((b) => isRealCandleT(b.t, intraday));
+const onlyRealBars = (list: Bar[], intraday: boolean) => {
+  const real = list.filter((b) => isRealCandleT(b.t, intraday));
+  if (intraday) return real;
+  // Daily fake-fill bars (flat, no volume) are dropped from the DRAWN
+  // series, so they must also be dropped here at ingestion. Otherwise
+  // the ordinal map and every view-fit use the longer count while the
+  // candles end earlier — e.g. NEPSE INDEX 1D dropped 2143 of 4000
+  // bars and the last-120 view landed on empty space. Only applied
+  // when the series carries real volume somewhere; a close-only
+  // (no-volume) series keeps its bars untouched.
+  if (!real.some((b) => b.v > 0)) return real;
+  return real.filter((b) => !(b.o === b.h && b.h === b.l && b.l === b.c && !(b.v > 0)));
+};
 
 /* Strict OHLC guard for fetched bars: impossible candles (high below
 
@@ -1482,6 +1494,8 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const resolutionRef = useRef<Resolution>(resolution);
 
+  const symbolRef = useRef<string>(symbol);
+
   const legendRef = useRef<HTMLDivElement>(null);
 
   const paneCounter = useRef(1);
@@ -1493,6 +1507,10 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   const rsiRefLines = useRef<Array<ReturnType<ISeriesApi<any>["createPriceLine"]>>>([]);
 
   const markersRef = useRef<{ detach: () => void } | null>(null);
+  // Server-calculated Smart Signals (backend first). Keyed by
+  // symbol|resolution|bars-length so stale data never draws.
+  const serverSigsRef = useRef<{ key: string; sigs: Array<{ time: number; side: "BUY" | "SELL" }> } | null>(null);
+  const renderIndicatorsRef = useRef<(() => void) | null>(null);
 
   // Symbol|resolution the current candle/volume series were built for.
   // On a switch the old series are removed and rebuilt fresh (the same
@@ -1501,6 +1519,48 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
   const seriesBuiltForRef = useRef("");
 
   const justRebuiltRef = useRef(false);
+
+  /* Fit the visible range to the data just set. Call this right after
+     setData: fitContent sizes both the price axis and the volume pane
+     from the first bars, so the NEPSE index strip and the volume bars
+     line up with the candles from the first frame. Without it the plot
+     kept the previous timeframe's range and the first bars (often the
+     tall volume ones) were scaled out of view. */
+  const fitContentAfterData = useCallback(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        try {
+          const ch = chartRef.current;
+          if (!ch) return;
+          const list = barsRef.current;
+          const ts = ch.timeScale();
+          if (!list.length) { ts.fitContent(); return; }
+          // Same data already fitted by the fetch effect: do not fight it.
+          const fitKey = `${symbolRef.current}|${resolutionRef.current}|${list.length}`;
+          if (lastFitKey.current === fitKey) return;
+          // Zoomed first view: last trading day for intraday, last ~120
+          // bars for daily — candles and volume bars stay large and
+          // readable (fitContent showing every bar made them tiny).
+          const res: string = resolutionRef.current;
+          let n: number;
+          if (isIntradayRes(res as Resolution)) {
+            const lastT = list[list.length - 1]?.t ?? 0;
+            const nptDay = new Date((lastT + 20700) * 1000).toISOString().slice(0, 10);
+            const dayBars = list.filter((b) => new Date((b.t + 20700) * 1000).toISOString().slice(0, 10) === nptDay).length;
+            n = Math.max(1, Math.min(list.length, Math.min(150, dayBars || 150)));
+          } else if (res === "1W") {
+            n = Math.min(list.length, 104);
+          } else if (res === "1M") {
+            ts.fitContent(); return;
+          } else {
+            n = Math.max(1, Math.min(list.length, barsForTargetSpacing(holderRef.current?.clientWidth || 0, list.length)));
+          }
+          const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth || 0);
+          ts.setVisibleLogicalRange({ from: (to - n) as never, to: to as never });
+        } catch { try { chartRef.current?.timeScale().fitContent(); } catch { /* view not ready */ } }
+      });
+    });
+  }, []);
 
   /* ARTHAVED NEPSE – Smart Reversal trendline anchors (confirmed major swings).
 
@@ -1866,27 +1926,67 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
   }, []);
 
-  /* market overview + data status (stored bars only; null stays "-") */
+  /* market overview + data status (stored bars only; null stays "-").
+
+     Bound at script load together with the chart bars: start the request
+
+     on the first render, retry twice on a slow first response, and keep
+
+     the last good values instead of blanking the strip on a refresh.
+
+     The NEPSE index numbers come from the same stored daily bars, so
+
+     they bind on the same tick as the candles, not seconds later. */
 
   useEffect(() => {
 
     let dead = false;
 
-    (async () => {
+    const loadOverview = async () => {
 
-      try {
+      let lastErr: unknown = null;
 
-        const res = await fetch(`/api/chart/market-overview?symbol=${encodeURIComponent(symbol)}`, { cache: "no-store" });
+      for (let attempt = 0; attempt < 3 && !dead; attempt++) {
 
-        const j = await res.json();
+        try {
 
-        if (!dead && j && !j.error) setOverview(j);
+          const ctl = new AbortController();
 
-      } catch { if (!dead) setOverview(null); }
+          const timer = window.setTimeout(() => ctl.abort(), 12000);
 
-    })();
+          try {
 
-    return () => { dead = true; };
+            const res = await fetch(`/api/chart/market-overview?symbol=${encodeURIComponent(symbol)}`, { cache: "no-store", signal: ctl.signal });
+
+            if (!res.ok) throw new Error(`overview ${res.status}`);
+
+            const j = await res.json();
+
+            if (j && !j.error && (j.index || j.symbolBar)) { if (!dead) setOverview(j); return; }
+
+          } finally { window.clearTimeout(timer); }
+
+        } catch (e) { lastErr = e; }
+
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 600 + attempt * 900));
+
+      }
+
+      /* All attempts failed: keep the last good strip (if any) rather
+
+         than blanking to "-"; only the first-ever load stays empty. */
+
+      void lastErr;
+
+    };
+
+    void loadOverview();
+
+    const onRefreshOv = () => { void loadOverview(); };
+
+    window.addEventListener("axion-chart-refresh", onRefreshOv);
+
+    return () => { dead = true; window.removeEventListener("axion-chart-refresh", onRefreshOv); };
 
   }, [symbol]);
 
@@ -2914,18 +3014,11 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
       // next frame so the new bars are actually in view.
       if (justRebuiltRef.current) {
         justRebuiltRef.current = false;
-        const fitChart = chartRef.current;
-        const fitListLen = srcBars.length;
-        requestAnimationFrame(() => {
-          try {
-            const ch2 = chartRef.current;
-            if (!ch2 || !fitListLen) return;
-            const ts2 = ch2.timeScale();
-            const cur = ts2.getVisibleLogicalRange();
-            const needsFit = !cur || (cur.to as number) < fitListLen - 2 || (cur.from as number) > fitListLen;
-            if (needsFit) ts2.fitContent();
-          } catch { /* view not ready */ }
-        });
+        // Fresh series just received their data above: fit the visible
+        // range to it now (price + volume together), instead of keeping
+        // the previous timeframe's range.
+        fitContentAfterData();
+        try { seriesRef.current.volume?.priceScale().applyOptions({ autoScale: true }); } catch { /* optional */ }
       }
 
     } else if (chartType === "baseline") {
@@ -3004,15 +3097,46 @@ chart.panes()[1].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
         } catch { volPane = 0; }
 
-        const vol = chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: true, priceFormat: { type: "volume" } }, volPane);
+        const vol = chart.addSeries(HistogramSeries, {
 
-        if (volData.length) { try { vol.setData(volData); } catch { /* switch in progress */ } }
+          priceLineVisible: false,
+
+          lastValueVisible: true,
+
+          priceFormat: { type: "volume" },
+
+          // Volume gets its own hidden scale ("vol") in the volume pane.
+
+          // Sharing the price scale made the first volume value drag the
+
+          // whole axis; autoscale now fits the visible volume range from
+
+          // the first bar, with 0 pinned at the pane bottom.
+
+          priceScaleId: "vol",
+
+          // Autoscale from the VISIBLE range only, not all history:
+          // max over every bar made the recent volume bars tiny when a
+          // few old/huge bars exist. The library calls this after a
+          // pan/zoom, so it tracks what is on screen.
+          autoscaleInfoProvider: (original?: any) => {
+            const r = (original as any)?.() ?? null;
+            if (!r?.priceRange) return r;
+            const pr = r.priceRange;
+            const visMax = Number(pr.maxValue);
+            if (!Number.isFinite(visMax) || visMax <= 0) return r;
+            return { priceRange: { minValue: 0, maxValue: visMax }, margins: { above: 4, below: 0 } };
+          },
+
+        }, volPane);
+
+        if (volData.length) { try { vol.setData(volData); } catch { /* switch in progress */ } try { vol.priceScale().applyOptions({ autoScale: true }); } catch { /* optional */ } }
 
         seriesRef.current.volume = vol;
 
       } else {
 
-        if (volData.length) { try { seriesRef.current.volume.setData(volData); } catch { /* switch in progress */ } }
+        if (volData.length) { try { seriesRef.current.volume.setData(volData); } catch { /* switch in progress */ } try { seriesRef.current.volume.priceScale().applyOptions({ autoScale: true, scaleMargins: { top: 0.05, bottom: 0 } }); } catch { /* optional */ } }
 
       }
 
@@ -3075,6 +3199,7 @@ chart.panes()[1].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
   /* ── indicator series ── */
 
   const renderIndicators = useCallback(() => {
+    renderIndicatorsRef.current = renderIndicators;
 
     const chart = chartRef.current;
 
@@ -3342,7 +3467,19 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
 
           if (priceSer) {
 
-            const sigs = earlyBuySellSignals(renderBars);
+            // Server calculation first (/api/chart/smart-signals).
+            // Client calculation runs only until the server answer
+            // arrives (state in serverSigsRef), then takes over.
+            let sigs = earlyBuySellSignals(renderBars);
+            const ssKey = `${symbol}|${resolution}|${renderBars.length}`;
+            const cached = serverSigsRef.current;
+            if (cached && cached.key === ssKey && cached.sigs.length) {
+              const idxByTime = new Map(renderBars.map((b, i) => [b.t, i]));
+              const fromServer = cached.sigs
+                .filter((x) => idxByTime.has(x.time))
+                .map((x) => ({ time: x.time, side: x.side, tier: "confirmed" as const, index: idxByTime.get(x.time)! }));
+              if (fromServer.length) sigs = fromServer;
+            }
 
 // Declutter (UI only, same signals): text only when zoomed in
 
@@ -3397,6 +3534,24 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
             }));
 
             if (mk.length) markersRef.current = createSeriesMarkers(priceSer, mk);
+
+            // Fetch the server calculation once per symbol/resolution/
+            // bar-count. On arrival, store it and redraw from server data.
+            if (!cached || cached.key !== ssKey) {
+              void (async () => {
+                try {
+                  const res = await fetch(
+                    `/api/chart/smart-signals?symbol=${encodeURIComponent(symbol)}&resolution=${encodeURIComponent(resolution)}&countback=4000`,
+                    { cache: "no-store" },
+                  );
+                  if (!res.ok) return;
+                  const j = (await res.json()) as { s?: string; signals?: Array<{ time: number; side: "BUY" | "SELL" }> };
+                  if (j.s !== "ok" || !Array.isArray(j.signals)) return;
+                  serverSigsRef.current = { key: ssKey, sigs: j.signals };
+                  renderIndicatorsRef.current?.();
+                } catch { /* client calculation stays */ }
+              })();
+            }
 
             // Trendlines/swings stay INTERNAL (trend evidence only). This
 
@@ -4090,6 +4245,8 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
 
     resolutionRef.current = resolution;
 
+    symbolRef.current = symbol;
+
     setInteract(true);
 
   }, [bars.length, resolution]);
@@ -4098,7 +4255,10 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
 
      never zoom so far that only a sliver stays. Runs after every move. */
 
+  const clampViewSafeRef = useRef<(() => void) | null>(null);
+
   const clampView = useCallback(() => {
+
 
     const chart = chartRef.current;
 
@@ -4113,6 +4273,7 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
       const range = ts.getVisibleLogicalRange();
 
       if (!range) return;
+
 
       const count = barsRef.current.length;
 
@@ -4144,11 +4305,13 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
 
       }
 
+      // Only clamp when the range is truly outside the allowed
+      // bounds. The old else-branch re-anchored every in-bounds range
+      // to (maxTo - span), which for a fresh 120-bar view on 4000 bars
+      // teleported the plot to the pad area (empty candles). Keep a
+      // valid range exactly as set.
       if (from < minFrom) { to += minFrom - from; from = minFrom; }
-
-      if (to > maxTo) { from -= to - maxTo; to = maxTo; }
-
-      if (from < minFrom) from = minFrom; else if (from > maxTo - span) from = maxTo - span;
+      else if (to > maxTo) { from -= to - maxTo; to = maxTo; }
 
       if (Math.abs(from - range.from) > 0.5 || Math.abs(to - range.to) > 0.5) {
 
@@ -4164,13 +4327,15 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
 
   }, []);
 
+  useEffect(() => { clampViewSafeRef.current = clampView; }, [clampView]);
+
   useEffect(() => {
 
     const chart = chartRef.current;
 
     if (!chart) return;
 
-    const h = () => clampView();
+    const h = () => { try { clampViewSafeRef.current?.(); } catch { /* clamp not ready yet */ } };
 
     chart.timeScale().subscribeVisibleLogicalRangeChange(h);
 
