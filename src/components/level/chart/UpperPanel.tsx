@@ -180,7 +180,7 @@ export default function UpperPanel(props: UpperPanelProps) {
 
   return (
     <>
-      <div className={`flex items-center gap-1 border-b px-1.5 py-1.5 sm:px-2 ${shellCls}`}>
+      <div className={`chart-toolbar flex items-center gap-1 border-b px-1.5 py-1.5 sm:px-2 ${shellCls}`}>
         {/* Horizontally scrollable control strip: mobile keeps chart space, desktop wraps */}
         <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto scrollbar-hide lg:flex-wrap lg:overflow-visible">
           {/* 1. Symbol search */}

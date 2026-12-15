@@ -94,7 +94,7 @@ export function Dropdown({
       role={role}
       aria-label={ariaLabel}
       style={{ position: "fixed", top: pos.top, left: pos.left, width: Math.min(width, (typeof window !== "undefined" ? window.innerWidth : width) - 16), maxHeight: pos.maxH, zIndex: 90 }}
-      className={`ax-panel overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface text-foreground shadow-[0_10px_32px_rgba(15,23,42,0.14)] ${closing ? "ax-out" : "ax-in"} ${className}`}
+      className={`ax-panel chart-toolbar overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface text-foreground shadow-[0_10px_32px_rgba(15,23,42,0.14)] ${closing ? "ax-out" : "ax-in"} ${className}`}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {children}
@@ -165,7 +165,7 @@ export function Dialog({
         aria-modal="true"
         aria-label={title}
         style={{ maxWidth: width }}
-        className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-surface text-foreground shadow-2xl outline-none sm:rounded-2xl ${closing ? "ax-dialog-out" : "ax-dialog-in"}`}
+        className={`chart-toolbar flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-surface text-foreground shadow-2xl outline-none sm:rounded-2xl ${closing ? "ax-dialog-out" : "ax-dialog-in"}`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
           <div className="flex min-w-0 items-start gap-2.5">

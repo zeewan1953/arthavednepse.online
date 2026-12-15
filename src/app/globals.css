@@ -1190,3 +1190,10 @@ button[title="remove" i] {
 .ax-dialog-out { animation: axDialogOut 150ms ease-in both; }
 .chart-toolbar-btn { transition-property: color, background-color, border-color, opacity; transition-duration: 120ms; }
 .chart-toolbar-btn:active:not(:disabled) { transform: scale(0.97); }
+
+/* Chart upper panel & dialogs on mobile: compact controls that fit the screen */
+@media (max-width: 768px) {
+  .chart-toolbar button, .chart-toolbar a, .chart-toolbar [role="button"] { min-height: 0; min-width: 0; }
+  .chart-toolbar input, .chart-toolbar select, .chart-toolbar textarea { font-size: 12px; }
+  .chart-toolbar .chart-toolbar-btn { min-width: 30px; }
+}

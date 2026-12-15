@@ -70,6 +70,68 @@ function heikinAshi(list: Bar[]): Bar[] {
   return out;
 }
 
+function LegendContent({
+  symbol, description, resolution, legend, showSymbolInfo, showOHLC, showVolumeValue, showIndicatorLegend,
+  indicators, compareSeries, compareNormalized, change, changePct, up,
+}: {
+  symbol: string;
+  description?: string;
+  resolution: string;
+  legend: (Bar & { prev: number | null }) | null;
+  showSymbolInfo: boolean;
+  showOHLC: boolean;
+  showVolumeValue: boolean;
+  showIndicatorLegend: boolean;
+  indicators: IndicatorConfig[];
+  compareSeries: CompareSeries[];
+  compareNormalized: boolean;
+  change: number | null;
+  changePct: number | null;
+  up: boolean;
+}) {
+  return (
+    <>
+      {showSymbolInfo && (
+        <>
+          <span className="font-black">{ticker(symbol)}</span>
+          {description ? <span className="max-w-[86px] truncate opacity-70 sm:max-w-[220px]">{description}</span> : null}
+          <span className="opacity-60">· {TF_LABEL[resolution] ?? resolution}</span>
+        </>
+      )}
+      {showOHLC && legend && (
+        <>
+          <span className="opacity-70">O <b>{fmt(legend.o)}</b></span>
+          <span className="opacity-70">H <b>{fmt(legend.h)}</b></span>
+          <span className="opacity-70">L <b>{fmt(legend.l)}</b></span>
+          <span className="opacity-70">C <b>{fmt(legend.c)}</b></span>
+          {change != null && changePct != null && (
+            <span className={up ? "font-bold text-[#00b33c]" : "font-bold text-[#e60000]"}>{up ? "+" : ""}{fmt(change)} ({up ? "+" : ""}{fmt(changePct)}%)</span>
+          )}
+          {showVolumeValue && (
+            <span className="opacity-70">Vol <b>{legend.v == null ? "-" : legend.v.toLocaleString("en-IN")}</b></span>
+          )}
+        </>
+      )}
+      {showIndicatorLegend && indicators.some((c) => c.visible && c.pane === "overlay") && (
+        <span className="flex flex-wrap gap-x-2">
+          {indicators.filter((c) => c.visible && c.pane === "overlay").map((c) => (
+            <span key={c.id} style={{ color: c.color }} className="font-bold">
+              {c.label}{Object.keys(c.params).length ? ` ${Object.values(c.params).join(" ")}` : ""}
+            </span>
+          ))}
+        </span>
+      )}
+      {compareSeries.length > 0 && (
+        <span className="flex flex-wrap gap-x-2">
+          {compareSeries.map((cs) => (
+            <span key={cs.symbol} style={{ color: cs.color }} className="font-bold">{cs.symbol}{compareNormalized ? " %" : ""}</span>
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
+
 function IconBtn({ name, title, active, onClick, disabled }: { name: string; title: string; active?: boolean; onClick?: () => void; disabled?: boolean }) {
   return (
     <button type="button" title={title} aria-label={title} disabled={disabled} onClick={onClick} className={`rounded p-2 transition-colors disabled:opacity-35 ${active ? "bg-[#2962ff] text-white" : "text-muted hover:bg-[#eef4ff] hover:text-foreground"}`}>
@@ -722,27 +784,38 @@ export default function TradingChart() {
         onReplaySpeed={(n) => setReplay((r) => ({ ...r, speed: n }))}
       />
 
-      {/* Left drawing toolbar + chart + lower panes */}
-      <div className="flex">
-        <div className={`flex shrink-0 flex-col items-center gap-0.5 border-r px-1 py-2 ${settings.theme === "dark" ? "border-slate-700 bg-[#111827]" : "border-border bg-[#f8f9fb]"}`}>
+      {/* Drawing toolbar + chart + lower panes */}
+      <div className="flex flex-col sm:flex-row">
+        <div className={`chart-toolbar flex shrink-0 flex-row flex-wrap items-center gap-0.5 border-b px-1.5 py-1 sm:flex-col sm:flex-nowrap sm:border-b-0 sm:border-r sm:px-1 sm:py-2 ${settings.theme === "dark" ? "border-slate-700 bg-[#111827]" : "border-border bg-[#f8f9fb]"}`}>
           <IconBtn name="cursor" title="Cursor / Pan" active={tool === "cursor"} onClick={() => { setTool("cursor"); setPending(null); }} />
           <IconBtn name="trendLine" title="Trend line (2 clicks)" active={tool === "trend"} disabled={settings.lockDrawings || !settings.showDrawings} onClick={() => { setTool("trend"); setPending(null); }} />
           <IconBtn name="hline" title="Horizontal line (1 click)" active={tool === "hline"} disabled={settings.lockDrawings || !settings.showDrawings} onClick={() => { setTool("hline"); setPending(null); }} />
           <IconBtn name="rect" title="Rectangle (2 clicks)" active={tool === "rect"} disabled={settings.lockDrawings || !settings.showDrawings} onClick={() => { setTool("rect"); setPending(null); }} />
           <IconBtn name="fib" title="Fib retracement (2 clicks)" active={tool === "fib"} disabled={settings.lockDrawings || !settings.showDrawings} onClick={() => { setTool("fib"); setPending(null); }} />
-          <span className="my-1 h-px w-5 bg-border" />
-          <div className="flex flex-col items-center gap-1">
+          <span className="mx-1 h-5 w-px bg-border sm:mx-0 sm:my-1 sm:h-px sm:w-5" />
+          <div className="flex flex-row items-center gap-1 sm:flex-col">
             {DRAW_COLORS.map((c) => (
               <button key={c} type="button" aria-label={`Drawing color ${c}`} title={`Color ${c}`} onClick={() => setDrawColor(c)} className={`h-3.5 w-3.5 rounded-full ring-offset-1 ${drawColor === c ? "ring-2 ring-foreground" : ""}`} style={{ background: c }} />
             ))}
           </div>
-          <span className="my-1 h-px w-5 bg-border" />
+          <span className="mx-1 h-5 w-px bg-border sm:mx-0 sm:my-1 sm:h-px sm:w-5" />
           <IconBtn name="trash" title="Delete all drawings" onClick={() => { commitDrawings([]); setPending(null); }} />
-          {settings.lockDrawings && <span className="mt-1 text-[8px] font-bold text-muted">LOCK</span>}
+          {settings.lockDrawings && <span className="ml-1 text-[8px] font-bold text-muted sm:ml-0 sm:mt-1">LOCK</span>}
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="relative h-[400px] w-full sm:h-[460px]">
+          {/* Mobile legend sits above the chart so it never covers candles */}
+          {showLegend && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border px-2 py-1 text-[10px] sm:hidden" style={{ color: settings.textColor }}>
+              <LegendContent
+                symbol={symbol} description={meta?.description} resolution={resolution} legend={legend}
+                showSymbolInfo={settings.showSymbolInfo} showOHLC={settings.showOHLC} showVolumeValue={settings.showVolumeValue}
+                showIndicatorLegend={settings.showIndicatorLegend} indicators={indicators} compareSeries={compareSeries} compareNormalized={compareNormalized}
+                change={change} changePct={changePct} up={up}
+              />
+            </div>
+          )}
+          <div className="relative h-[300px] w-full sm:h-[460px]">
             <div ref={wrapRef} className="h-full w-full" />
 
             {settings.watermark && (
@@ -798,46 +871,15 @@ export default function TradingChart() {
               </svg>
             )}
 
-            {/* Legend / status line */}
+            {/* Legend / status line (desktop overlay) */}
             {showLegend && (
-              <div className="pointer-events-none absolute left-2 top-2 z-20 flex max-w-[calc(100%-84px)] flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px]" style={{ color: settings.textColor }}>
-                {settings.showSymbolInfo && (
-                  <>
-                    <span className="font-black">{ticker(symbol)}</span>
-                    {meta?.description ? <span className="truncate opacity-70">{meta.description}</span> : null}
-                    <span className="opacity-60">· {TF_LABEL[resolution] ?? resolution}</span>
-                  </>
-                )}
-                {settings.showOHLC && legend && (
-                  <>
-                    <span className="opacity-70">O <b>{fmt(legend.o)}</b></span>
-                    <span className="opacity-70">H <b>{fmt(legend.h)}</b></span>
-                    <span className="opacity-70">L <b>{fmt(legend.l)}</b></span>
-                    <span className="opacity-70">C <b>{fmt(legend.c)}</b></span>
-                    {change != null && changePct != null && (
-                      <span className={up ? "font-bold text-[#00b33c]" : "font-bold text-[#e60000]"}>{up ? "+" : ""}{fmt(change)} ({up ? "+" : ""}{fmt(changePct)}%)</span>
-                    )}
-                    {settings.showVolumeValue && (
-                      <span className="opacity-70">Vol <b>{legend.v == null ? "-" : legend.v.toLocaleString("en-IN")}</b></span>
-                    )}
-                  </>
-                )}
-                {settings.showIndicatorLegend && indicators.some((c) => c.visible && c.pane === "overlay") && (
-                  <span className="flex flex-wrap gap-x-2">
-                    {indicators.filter((c) => c.visible && c.pane === "overlay").map((c) => (
-                      <span key={c.id} style={{ color: c.color }} className="font-bold">
-                        {c.label}{Object.keys(c.params).length ? ` ${Object.values(c.params).join(" ")}` : ""}
-                      </span>
-                    ))}
-                  </span>
-                )}
-                {compareSeries.length > 0 && (
-                  <span className="flex flex-wrap gap-x-2">
-                    {compareSeries.map((cs) => (
-                      <span key={cs.symbol} style={{ color: cs.color }} className="font-bold">{cs.symbol}{compareNormalized ? " %" : ""}</span>
-                    ))}
-                  </span>
-                )}
+              <div className="pointer-events-none absolute left-2 top-2 z-20 hidden max-w-[calc(100%-84px)] flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:flex" style={{ color: settings.textColor }}>
+                <LegendContent
+                  symbol={symbol} description={meta?.description} resolution={resolution} legend={legend}
+                  showSymbolInfo={settings.showSymbolInfo} showOHLC={settings.showOHLC} showVolumeValue={settings.showVolumeValue}
+                  showIndicatorLegend={settings.showIndicatorLegend} indicators={indicators} compareSeries={compareSeries} compareNormalized={compareNormalized}
+                  change={change} changePct={changePct} up={up}
+                />
               </div>
             )}
 
