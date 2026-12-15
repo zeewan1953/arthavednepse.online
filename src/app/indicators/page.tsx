@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { INDICATOR_META, type IndicatorMeta } from "@/lib/indicators-meta";
+import CandlePatternScreener from "@/components/technical/CandlePatternScreener";
 
 interface IndicatorRow {
   symbol: string;
@@ -60,7 +61,8 @@ export default function IndicatorsPage() {
   return (
     <div className="p-3 text-[#e0e0e0] max-w-2xl mx-auto">
       <div className="mb-3">
-        <h1 className="text-sm font-bold text-text-inverse m-0">Indicator Signals</h1>
+        <h1 className="text-sm font-bold text-text-inverse m-0">Technical Analysis</h1>
+        <p className="text-[10px] text-[#999] mt-0.5">Indicator signals and candlestick patterns from stored daily data.</p>
         <div className="flex flex-wrap items-center gap-2 mt-1">
           <span className="bg-[#1a3a5c] text-[#8ab4f8] text-[10px] px-2 py-0.5 rounded border border-[#2a5a8c]">Daily</span>
           {date && <span className="text-[#999] text-[10px]">{date}</span>}
@@ -136,6 +138,8 @@ export default function IndicatorsPage() {
           )}
         </div>
       )}
+
+      <CandlePatternScreener />
 
       <div className="mt-2 text-[9px] text-[#555] text-center">
         Indicators accumulate data daily. More OHLCV history = more signals
