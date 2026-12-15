@@ -7,6 +7,7 @@ import MobileStockCard from "@/components/mobile/MobileStockCard";
 import { npr, compact } from "@/lib/format";
 import Link from "next/link";
 import FloorsheetLiveToday from "@/components/floorsheet/FloorsheetLiveToday";
+import { BrokerStockDetail } from "../../broker-analysis/BrokerStockDetail";
 
 type BrokerOption = { broker: string; name: string };
 type BrokerWiseResp = {
@@ -182,11 +183,14 @@ export default function MobileBrokerAnalysis() {
                 <span className="text-xs font-bold text-foreground">{data.brokerName}</span>
                 <span className="ml-1 text-[9px] text-muted">#{data.brokerCode} · {data.daysAvailable} दिन</span>
               </div>
-              <div className="grid grid-cols-2 gap-2 mb-2">
+              <div className="grid grid-cols-2 gap-2 mb-2 w-full min-w-0">
                 <MobileStatCard label="खरिद" value={compact(data.totals.buyAmount)} tone="up" />
                 <MobileStatCard label="बिक्री" value={compact(data.totals.sellAmount)} tone="down" />
                 <MobileStatCard label="नेट" value={data.totals.netAmount >= 0 ? `+${compact(data.totals.netAmount)}` : compact(data.totals.netAmount)} tone={data.totals.netAmount >= 0 ? "up" : "down"} />
                 <MobileStatCard label="कुल कारोबार" value={compact(data.totals.turnover)} tone="neutral" />
+              </div>
+              <div className="mb-2">
+                <BrokerStockDetail brokerCode={data.brokerCode} brokerName={data.brokerName} range={range} />
               </div>
               <div className="h-20 overflow-x-auto whitespace-nowrap border-t border-border pt-2">
                 {data.history.map((h, i) => (

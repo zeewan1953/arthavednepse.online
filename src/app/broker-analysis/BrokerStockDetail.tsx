@@ -1,78 +1,125 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  ArcElement,
-  Title,
-  Tooltip,
-  Legend,
-} from "chart.js";
-import { Bar, Pie } from "react-chartjs-2";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Title, Tooltip, Legend);
-
-type BrokerRow = {
-  id: string;
-  buyQty: number;
-  buyAmt: number;
-  sellQty: number;
-  sellAmt: number;
-  netQty: number;
-  netAmt: number;
-};
-type FsStockResp = {
-  date: string;
-  stocks: Array<{ symbol: string }>;
-  stockBrokers: Record<string, BrokerRow[]>;
-};
-
-type StockLine = {
+type StockRow = {
   symbol: string;
   buyQty: number;
-  sellQty: number;
-  netQty: number;
   buyAmt: number;
+  sellQty: number;
   sellAmt: number;
+  netQty: number;
   netAmt: number;
-  move: "BUY" | "SELL" | "HOLD";
 };
 
-const fmt = (n: number) => n.toLocaleString("en-IN");
-const compact = (n: number) => {
+type BrokerResp = {
+  stocks: StockRow[];
+  totals: { buyAmt: number; sellAmt: number; netAmt: number };
+  fromDate?: string;
+  toDate?: string;
+  message?: string;
+};
+
+const fmtInt = (n: number) => Math.round(n).toLocaleString("en-IN");
+const rs = (n: number) => {
   const abs = Math.abs(n);
-  if (abs >= 1e7) return `${(n / 1e7).toFixed(2)} Cr`;
-  if (abs >= 1e5) return `${(n / 1e5).toFixed(2)} L`;
-  return n.toLocaleString("en-IN");
+  if (abs >= 1e7) return `Rs. ${(n / 1e7).toFixed(2)} Cr`;
+  if (abs >= 1e5) return `Rs. ${(n / 1e5).toFixed(2)} L`;
+  return `Rs. ${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 };
+const avgOf = (amt: number, qty: number) =>
+  qty > 0 ? `Rs. ${(amt / qty).toLocaleString("en-IN", { maximumFractionDigits: 2 })}` : "—";
+const pctOf = (part: number, total: number) =>
+  total > 0 ? `${((part / total) * 100).toFixed(1)}% of total` : "—";
 
-function classifyMove(buyQty: number, sellQty: number): "BUY" | "SELL" | "HOLD" {
-  const net = buyQty - sellQty;
-  const gross = buyQty + sellQty;
-  const threshold = Math.max(50, gross * 0.05);
-  if (net > threshold) return "BUY";
-  if (net < -threshold) return "SELL";
-  return "HOLD";
+function StockCard({
+  s,
+  side,
+  totalAmt,
+}: {
+  s: StockRow;
+  side: "buy" | "sell" | "all";
+  totalAmt: number;
+}) {
+  const isBuy = side === "buy";
+  const mainAmt = side === "all" ? s.buyAmt + s.sellAmt : isBuy ? s.buyAmt : s.sellAmt;
+  const mainQty = side === "all" ? s.buyQty + s.sellQty : isBuy ? s.buyQty : s.sellQty;
+  return (
+    <div className="min-w-0 rounded-lg border border-border bg-surface px-2.5 py-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="truncate text-[12px] font-bold text-foreground">{s.symbol}</span>
+        <span className={`shrink-0 text-[12px] font-bold tabular-nums ${isBuy ? "text-up" : side === "sell" ? "text-down" : "text-foreground"}`}>
+          {rs(mainAmt)}
+        </span>
+      </div>
+
+      {side === "all" ? (
+        <>
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] tabular-nums">
+            <span className="text-up">Buy {fmtInt(s.buyQty)} · {rs(s.buyAmt)}</span>
+            <span className="text-down">Sell {fmtInt(s.sellQty)} · {rs(s.sellAmt)}</span>
+          </div>
+          <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-muted tabular-nums">
+            <span>Avg buy {avgOf(s.buyAmt, s.buyQty)}</span>
+            <span>Avg sell {avgOf(s.sellAmt, s.sellQty)}</span>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="mt-0.5 text-[10px] text-muted tabular-nums">
+            {fmtInt(mainQty)} shares · {pctOf(mainAmt, totalAmt)}
+          </div>
+          <div className="mt-0.5 text-[10px] text-muted tabular-nums">
+            Quantity {fmtInt(mainQty)} · Avg Price {isBuy ? avgOf(s.buyAmt, s.buyQty) : avgOf(s.sellAmt, s.sellQty)}
+          </div>
+          <div className={`mt-0.5 text-[10px] tabular-nums ${isBuy ? "text-down" : "text-up"}`}>
+            {isBuy ? `Also Sold ${rs(s.sellAmt)}` : `Also Bought ${rs(s.buyAmt)}`}
+          </div>
+        </>
+      )}
+
+      <div className="mt-1 border-t border-border/60 pt-1 text-[10px] tabular-nums">
+        <span className="text-muted">Net (Buy−Sell) </span>
+        <span className={`font-semibold ${s.netQty > 0 ? "text-up" : s.netQty < 0 ? "text-down" : "text-muted"}`}>
+          {s.netQty > 0 ? "+" : ""}
+          {fmtInt(s.netQty)} kitta
+        </span>
+        <span className={`ml-2 font-semibold ${s.netAmt >= 0 ? "text-up" : "text-down"}`}>
+          {s.netAmt >= 0 ? "+" : ""}
+          {rs(s.netAmt)}
+        </span>
+      </div>
+    </div>
+  );
 }
 
-// Shows the full stock-wise breakdown for ONE broker (kun stock kati kitta uthayo).
-export function BrokerStockDetail({ brokerCode, brokerName, range = "1D" }: { brokerCode: string; brokerName?: string; range?: "1D" | "3D" | "1W" | "1M" | "3M" }) {
-  const [resp, setResp] = useState<FsStockResp | null>(null);
+// Full stock-wise data for ONE broker: top buys, top sells, and every stock
+// it bought or sold in the range (buy qty/amt, sell qty/amt, net holding change).
+// Data comes from /api/broker/[code] (stored broker_daily_agg only).
+export function BrokerStockDetail({
+  brokerCode,
+  brokerName,
+  range = "1D",
+}: {
+  brokerCode: string;
+  brokerName?: string;
+  range?: "1D" | "3D" | "1W" | "1M" | "3M";
+}) {
+  const [resp, setResp] = useState<BrokerResp | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
     setError(null);
-    fetch(`/api/fs-stock?range=${range}`)
+    setShowAll(false);
+    fetch(`/api/broker/${brokerCode}?range=${range}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((d: FsStockResp) => {
+      .then((d: BrokerResp & { error?: string }) => {
         if (!alive) return;
-        if ((d as any).error) throw new Error((d as any).error);
+        if (d.error) throw new Error(d.error);
         setResp(d);
         setLoading(false);
       })
@@ -81,229 +128,110 @@ export function BrokerStockDetail({ brokerCode, brokerName, range = "1D" }: { br
         setError(e.message ?? "Failed to load");
         setLoading(false);
       });
-    return () => { alive = false; };
-  }, [range]);
-
-  // All stocks this broker touched, with buy/sell/net kitta.
-  const lines = useMemo<StockLine[]>(() => {
-    if (!resp) return [];
-    const out: StockLine[] = [];
-    for (const [symbol, brokers] of Object.entries(resp.stockBrokers)) {
-      const b = brokers.find((x) => String(x.id) === String(brokerCode));
-      if (!b) continue;
-      if (b.buyQty === 0 && b.sellQty === 0) continue;
-      out.push({
-        symbol,
-        buyQty: b.buyQty,
-        sellQty: b.sellQty,
-        netQty: b.buyQty - b.sellQty,
-        buyAmt: b.buyAmt,
-        sellAmt: b.sellAmt,
-        netAmt: b.buyAmt - b.sellAmt,
-        move: classifyMove(b.buyQty, b.sellQty),
-      });
-    }
-    return out;
-  }, [resp, brokerCode]);
-
-  const top5Buy = useMemo(
-    () => [...lines].filter((l) => l.buyQty > 0).sort((a, b) => b.buyQty - a.buyQty).slice(0, 5),
-    [lines],
-  );
-  const top5Sell = useMemo(
-    () => [...lines].filter((l) => l.sellQty > 0).sort((a, b) => b.sellQty - a.sellQty).slice(0, 5),
-    [lines],
-  );
-
-  // Chart shows top 5 buy + top 5 sell stocks side by side (buy vs sell kitta).
-  const chartSymbols = useMemo(() => {
-    const set = new Set<string>();
-    top5Buy.forEach((l) => set.add(l.symbol));
-    top5Sell.forEach((l) => set.add(l.symbol));
-    return [...set];
-  }, [top5Buy, top5Sell]);
-
-  const chartData = useMemo(() => {
-    const bySym = new Map(lines.map((l) => [l.symbol, l]));
-    return {
-      labels: chartSymbols,
-      datasets: [
-        { label: "Buy kitta", data: chartSymbols.map((s) => bySym.get(s)?.buyQty ?? 0), backgroundColor: "#22c55e" },
-        { label: "Sell kitta", data: chartSymbols.map((s) => bySym.get(s)?.sellQty ?? 0), backgroundColor: "#ef4444" },
-      ],
+    return () => {
+      alive = false;
     };
-  }, [chartSymbols, lines]);
+  }, [brokerCode, range]);
 
-  const totals = useMemo(() => {
-    return lines.reduce(
-      (a, l) => {
-        a.buyQty += l.buyQty; a.sellQty += l.sellQty;
-        a.buyAmt += l.buyAmt; a.sellAmt += l.sellAmt;
-        if (l.move === "BUY") a.buyStocks++;
-        else if (l.move === "SELL") a.sellStocks++;
-        else a.holdStocks++;
-        return a;
-      },
-      { buyQty: 0, sellQty: 0, buyAmt: 0, sellAmt: 0, buyStocks: 0, sellStocks: 0, holdStocks: 0 },
-    );
-  }, [lines]);
+  const stocks = useMemo(() => resp?.stocks ?? [], [resp]);
+  const totalBuy = resp?.totals.buyAmt ?? stocks.reduce((a, s) => a + s.buyAmt, 0);
+  const totalSell = resp?.totals.sellAmt ?? stocks.reduce((a, s) => a + s.sellAmt, 0);
 
-  // Full table sorted by gross activity
-  const tableRows = useMemo(() => {
-    const sorted = [...lines].sort((a, b) => (b.buyQty + b.sellQty) - (a.buyQty + a.sellQty));
-    const q = query.trim().toLowerCase();
-    return q ? sorted.filter((l) => l.symbol.toLowerCase().includes(q)) : sorted;
-  }, [lines, query]);
-
-  const pieBuyVsSell = useMemo(() => ({
-    labels: ["Buy", "Sell"],
-    datasets: [{ data: [totals.buyQty, totals.sellQty], backgroundColor: ["#22c55e", "#ef4444"], borderWidth: 1 }],
-  }), [totals]);
-
-  const pieTopStocks = useMemo(() => {
-    const top = [...lines].sort((a, b) => (b.buyQty + b.sellQty) - (a.buyQty + a.sellQty)).slice(0, 6);
-    const colors = ["#2563eb", "#22c55e", "#ef4444", "#f59e0b", "#8b5cf6", "#06b6d4"];
-    return {
-      labels: top.map((l) => l.symbol),
-      datasets: [{ data: top.map((l) => l.buyQty + l.sellQty), backgroundColor: top.map((_, i) => colors[i % colors.length]), borderWidth: 1 }],
-    };
-  }, [lines]);
+  const topBuys = useMemo(
+    () => [...stocks].filter((s) => s.buyAmt > 0).sort((a, b) => b.buyAmt - a.buyAmt).slice(0, 5),
+    [stocks],
+  );
+  const topSells = useMemo(
+    () => [...stocks].filter((s) => s.sellAmt > 0).sort((a, b) => b.sellAmt - a.sellAmt).slice(0, 5),
+    [stocks],
+  );
+  const allRows = useMemo(() => {
+    const sorted = [...stocks].sort((a, b) => b.buyAmt + b.sellAmt - (a.buyAmt + a.sellAmt));
+    const q = query.trim().toUpperCase();
+    return q ? sorted.filter((s) => s.symbol.includes(q)) : sorted;
+  }, [stocks, query]);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-10">
+      <div className="flex items-center justify-center py-6">
         <div className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary" />
-        <span className="ml-3 text-xs text-muted">Loading stock detail for broker {brokerCode}...</span>
+        <span className="ml-2 text-xs text-muted">Loading stock data…</span>
       </div>
     );
+  }
+  if (error) return <p className="py-4 text-center text-xs text-down">Stock data failed: {error}</p>;
+  if (!stocks.length) {
+    return <p className="py-4 text-center text-xs text-muted">{resp?.message ?? "No stock data for this broker in this range."}</p>;
   }
 
-  if (error || !resp) {
-    return (
-      <div className="rounded-lg border border-border bg-surface p-4 text-center text-xs text-muted">
-        {error ? `Error: ${error}` : "No floorsheet data."}
-      </div>
-    );
-  }
-
-  if (lines.length === 0) {
-    return (
-      <div className="rounded-lg border border-border bg-surface p-4 text-center text-xs text-muted">
-        Broker {brokerCode} ko floorsheet activity chaina ({resp.date}).
-      </div>
-    );
-  }
+  const gridCls = "grid grid-cols-1 gap-2 min-[560px]:grid-cols-2 xl:grid-cols-3";
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-xs font-bold text-foreground">
-          Broker {brokerCode}{brokerName ? ` · ${brokerName}` : ""} — kun stock kati kitta uthayo
-        </h4>
-        <span className="text-[10px] text-muted">{lines.length} stocks · {resp.date}</span>
+    <div className="w-full min-w-0">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="text-[11px] font-bold text-foreground">
+          {brokerName ? `${brokerName} — Stock Activity` : "Stock Activity"}
+        </span>
+        <span className="text-[10px] text-muted tabular-nums">
+          Broker {brokerCode} · <span className="text-up font-semibold">Total Buy {rs(totalBuy)}</span> ·{" "}
+          <span className="text-down font-semibold">Total Sell {rs(totalSell)}</span>
+          {resp?.fromDate && resp?.toDate ? ` · ${resp.fromDate === resp.toDate ? resp.toDate : `${resp.fromDate} → ${resp.toDate}`}` : ""}
+        </span>
       </div>
 
-      {/* Summary chips */}
-      <div className="grid grid-cols-3 gap-2 text-center sm:grid-cols-6">
-        <div className="rounded-lg border border-border bg-surface p-2">
-          <div className="text-[9px] uppercase tracking-wider text-muted">Buy kitta</div>
-          <div className="text-xs font-bold tabular-nums text-up">{fmt(totals.buyQty)}</div>
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-2">
-          <div className="text-[9px] uppercase tracking-wider text-muted">Sell kitta</div>
-          <div className="text-xs font-bold tabular-nums text-down">{fmt(totals.sellQty)}</div>
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-2">
-          <div className="text-[9px] uppercase tracking-wider text-muted">Net kitta</div>
-          <div className={`text-xs font-bold tabular-nums ${totals.buyQty - totals.sellQty >= 0 ? "text-up" : "text-down"}`}>
-            {totals.buyQty - totals.sellQty >= 0 ? "+" : ""}{fmt(totals.buyQty - totals.sellQty)}
+      {topBuys.length > 0 && (
+        <div className="mb-3">
+          <h4 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-foreground">
+            <span className="inline-block h-2 w-2 rounded-full bg-[#00cc44]" aria-hidden="true" /> Top Buys
+          </h4>
+          <div className={gridCls}>
+            {topBuys.map((s) => (
+              <StockCard key={s.symbol} s={s} side="buy" totalAmt={totalBuy} />
+            ))}
           </div>
         </div>
-        <div className="rounded-lg border border-border bg-surface p-2">
-          <div className="text-[9px] uppercase tracking-wider text-up">Buy stocks</div>
-          <div className="text-xs font-bold tabular-nums text-foreground">{totals.buyStocks}</div>
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-2">
-          <div className="text-[9px] uppercase tracking-wider text-down">Sell stocks</div>
-          <div className="text-xs font-bold tabular-nums text-foreground">{totals.sellStocks}</div>
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-2">
-          <div className="text-[9px] uppercase tracking-wider text-warning">Hold stocks</div>
-          <div className="text-xs font-bold tabular-nums text-foreground">{totals.holdStocks}</div>
-        </div>
-      </div>
+      )}
 
-      {/* Bar chart: top 5 buy + top 5 sell stocks */}
-      <div className="rounded-lg border border-border bg-surface p-3">
-        <div className="mb-2 text-[10px] font-semibold text-muted">Top 5 buy &amp; top 5 sell stocks (kitta)</div>
-        <div className="h-[280px]">
-          <Bar
-            data={chartData}
-            options={{
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: { legend: { labels: { color: "#94a3b8", boxWidth: 12, font: { size: 10 } } } },
-              scales: {
-                x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(148,163,184,0.1)" } },
-                y: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(148,163,184,0.1)" } },
-              },
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Pie charts: buy vs sell share + top stocks share */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-border bg-surface p-3">
-          <div className="mb-2 text-[10px] font-semibold text-muted">Buy vs Sell kitta share</div>
-          <div className="mx-auto h-[220px] max-w-[260px]">
-            <Pie data={pieBuyVsSell} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#94a3b8", boxWidth: 12, font: { size: 10 } } } } }} />
+      {topSells.length > 0 && (
+        <div className="mb-3">
+          <h4 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-foreground">
+            <span className="inline-block h-2 w-2 rounded-full bg-[#e60000]" aria-hidden="true" /> Top Sells
+          </h4>
+          <div className={gridCls}>
+            {topSells.map((s) => (
+              <StockCard key={s.symbol} s={s} side="sell" totalAmt={totalSell} />
+            ))}
           </div>
         </div>
-        <div className="rounded-lg border border-border bg-surface p-3">
-          <div className="mb-2 text-[10px] font-semibold text-muted">Top 6 stocks by total kitta</div>
-          <div className="mx-auto h-[220px] max-w-[260px]">
-            <Pie data={pieTopStocks} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#94a3b8", boxWidth: 12, font: { size: 10 } } } } }} />
-          </div>
-        </div>
-      </div>
+      )}
 
-      {/* Full table: buy / sell / holding per stock */}
-      <div className="rounded-lg border border-border bg-surface p-3">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] font-semibold text-muted">All stocks — Buy / Sell / Hold ({tableRows.length})</span><input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search stock..." className="h-7 w-36 rounded border border-border bg-background px-2 text-[10px] outline-none focus:border-primary" /></div>
-        <div className="max-h-[360px] overflow-y-auto overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse">
-            <thead className="sticky top-0 bg-surface">
-              <tr className="border-b border-border text-[10px] font-semibold uppercase tracking-wider text-muted">
-                <th className="px-2 py-1.5 text-left">Stock</th>
-                <th className="px-2 py-1.5 text-right">Buy Kitta</th>
-                <th className="px-2 py-1.5 text-right">Sell Kitta</th>
-                <th className="px-2 py-1.5 text-right">Net Kitta</th>
-                <th className="px-2 py-1.5 text-right">Net Amount</th>
-                <th className="px-2 py-1.5 text-center">Move</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tableRows.map((l) => {
-                const moveCls = l.move === "BUY" ? "text-up" : l.move === "SELL" ? "text-down" : "text-warning";
-                return (
-                  <tr key={l.symbol} className="border-b border-border/50 text-xs hover:bg-surface-2/50">
-                    <td className="px-2 py-1.5 font-semibold text-foreground">{l.symbol}</td>
-                    <td className="px-2 py-1.5 text-right tabular-nums text-up">{fmt(l.buyQty)}</td>
-                    <td className="px-2 py-1.5 text-right tabular-nums text-down">{fmt(l.sellQty)}</td>
-                    <td className={`px-2 py-1.5 text-right tabular-nums font-semibold ${l.netQty >= 0 ? "text-up" : "text-down"}`}>
-                      {l.netQty >= 0 ? "+" : ""}{fmt(l.netQty)}
-                    </td>
-                    <td className={`px-2 py-1.5 text-right tabular-nums ${l.netAmt >= 0 ? "text-up" : "text-down"}`}>
-                      {l.netAmt >= 0 ? "+" : ""}{compact(l.netAmt)}
-                    </td>
-                    <td className={`px-2 py-1.5 text-center font-bold ${moveCls}`}>{l.move}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      <div>
+        <div className="mb-1.5 flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setShowAll((v) => !v)}
+            aria-expanded={showAll}
+            className="text-[11px] font-bold text-foreground"
+          >
+            📊 All Stocks ({allRows.length}) {showAll ? "▲" : "▼"}
+          </button>
+          {showAll && (
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search stock…"
+              className="h-7 w-full max-w-[160px] rounded border border-border bg-background px-2 text-[10px] outline-none focus:border-primary"
+            />
+          )}
         </div>
+        {showAll && (
+          <div className={`${gridCls} max-h-[520px] overflow-y-auto pr-0.5`}>
+            {allRows.map((s) => (
+              <StockCard key={s.symbol} s={s} side="all" totalAmt={totalBuy + totalSell} />
+            ))}
+            {!allRows.length && <p className="text-xs text-muted">No stock matches “{query}”.</p>}
+          </div>
+        )}
       </div>
     </div>
   );
