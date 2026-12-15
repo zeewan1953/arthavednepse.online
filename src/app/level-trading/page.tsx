@@ -1,6 +1,6 @@
 "use client";
 
-import NepseAlphaEmbed from "@/components/level/NepseAlphaEmbed";
+import ShareHubEmbed from "@/components/level/ShareHubEmbed";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -146,8 +146,8 @@ export default function LevelTradingPage() {
       </div>
 
 
-      {/* nepsealpha chart: their own free embed widget, their data */}
-      <NepseAlphaEmbed />
+      {/* ShareHub technical chart iframe: https://sharehubnepal.com/technical-chart/NEPSE */}
+      <ShareHubEmbed />
 
       {/* Market condition + last updated */}
       <div className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5">

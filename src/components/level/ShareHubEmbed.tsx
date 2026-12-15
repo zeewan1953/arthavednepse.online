@@ -2,27 +2,21 @@
 import { useState } from "react";
 
 /**
- * nepsealpha को आफ्नै chart — उनीहरूले दिएको free embed बाट।
+ * ShareHub technical chart — Level Trading iframe.
  *
- * Source: https://nepsealpha.com/widgets/guide
- * Pattern: <iframe src="https://nepsealpha.com/broker-widget/[widget-name]">
- * Trading Chart widget loads nepsealpha's own TradingView chart with
- * their own data. No our-data, no scraping, no copied files.
+ * Source URL: https://sharehubnepal.com/technical-chart/NEPSE
+ * ShareHub's chart page sends no X-Frame-Options and no frame-ancestors
+ * CSP header, so the browser allows embedding it in an iframe.
+ * We only embed what ShareHub publicly serves: no scraping, no copied
+ * code or data, no re-hosting.
  *
- * Branding policy in this app:
- * - Our own heading, source note and nepsealpha.com link are removed.
- *   The chart stands alone in the app, framed only by the section box.
- * - sandbox blocks top-navigation and popups from the frame, so frame
- *   popups/menus cannot open new windows or leave the app.
- * - Inside the cross-origin frame we cannot hide nepsealpha's own login
- *   bar ("Free Login For Live Chart") or any promo it draws; that needs
- *   their paid/partner terms. Nothing here mislabels their chart as ours.
+ * sandbox blocks frame popups and top-navigation. Our own headings and
+ * external links are not shown; the chart stands alone in the section.
  */
 
-const SRC =
-  "https://nepsealpha.com/broker-widget/trading-chart?symbol=NEPSE&theme=Light";
+const SRC = "https://sharehubnepal.com/technical-chart/NEPSE";
 
-export default function NepseAlphaEmbed() {
+export default function ShareHubEmbed() {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
