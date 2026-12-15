@@ -1175,7 +1175,7 @@ const ordinalIndex = (t: Time): number => {
 const tm = (_t: number, _intraday: boolean, ordinal: number | null = null): Time => ordinalTime(ordinal ?? 0);
 
 /* Default clean chart: candles + volume bars + Smart Signals only.
-   Smart Signals draws BUY/SELL markers only (demand/supply zone touch + EMA(9) turn + volume for
+   Smart Signals draws BUY/SELL markers only (demand/supply zone touch + EMA(20) gate + EMA(9) turn + volume for
    BUY; supply-zone touch + EMA(9) turn down for SELL). No other indicator line
    is active by default. Saved layouts do not restore old indicator
    sets, so nothing else reappears after reload. */

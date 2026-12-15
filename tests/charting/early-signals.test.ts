@@ -30,8 +30,13 @@ function zoneFixture(opts?: {
   const bar = (o: number, h: number, l: number, c: number, v = 10000) => {
     bars.push({ t: 1700000000 + bars.length * 86400, o, h, l, c, v });
   };
-  // 30 flat bars so EMA(20) and the volume average exist.
-  for (let i = 0; i < 30; i++) bar(100, 100.6, 99.4, 100);
+  // 30 rising bars then flat (EMA(20) gate: price above EMA(20) through
+  // the whole touch window). Zone prices below stay near 100.
+  for (let i = 0; i < 30; i++) {
+    const c = 60 + i * 1.4;
+    bar(c - 0.4, c + 0.2, c - 0.6, c);
+  }
+  for (let i = 0; i < 6; i++) bar(100, 100.6, 99.4, 100);
   // Demand zone: small opposite (down) candle at zone price 100.
   bar(100.2, 100.5, 99.5, 99.8);
   // Strong up displacement (body 3.2 > 1.2*ATR): zone becomes known here.
@@ -47,13 +52,22 @@ function zoneFixture(opts?: {
   bar(100.1, 102.2, 100.0, 102.0, sv);
   if (opts?.withSupply) {
     // Supply zone: strong up candle then strong down displacement.
-    bar(102.0, 103.0, 101.8, 102.8, 10000);
-    bar(102.8, 99.6, 99.4, 97.0, 50000); // displacement -> supply zone known
-    bar(97.0, 97.3, 96.8, 97.1, 3000);
-    // Rise back to the supply zone (touch near 102.8 high).
-    bar(97.1, 100.0, 97.0, 99.8, 3000);
-    bar(99.8, 102.9, 99.7, 102.4, 50000); // touch supply zone, high volume
-    bar(102.4, 102.5, 100.2, 100.4, 50000); // EMA(9) turns down, down close
+    // Whole SELL leg drifts down below EMA(20) (~97-99 after the base).
+    bar(101.0, 102.0, 100.8, 101.8, 10000); // small up candle (zone candidate)
+    bar(101.8, 102.1, 98.4, 99.0, 50000); // displacement -> supply zone [100.8, 102]
+    // Long drift down: EMA(9) settles below EMA(20) while every close
+    // stays below EMA(20) (SELL gate). Then a touch bar whose close
+    // upticks EMA(9) (still below EMA(20)), then a down bar: EMA(9)
+    // turns down with the gate open -> SELL.
+    const drift = [98.4, 98.0, 97.6, 97.2, 96.8, 96.4, 96.0, 95.6];
+    let prevClose = 99.0;
+    for (const dc of drift) {
+      bar(prevClose, Math.max(prevClose, dc) + 0.4, Math.min(prevClose, dc) - 0.4, dc, 3000);
+      prevClose = dc;
+    }
+    // Big up-close (still below EMA(20)): EMA(9) ticks up on this bar.
+    bar(prevClose, 101.2, prevClose - 0.3, 99.5, 50000); // touch zone wick, EMA(9) uptick, close < EMA(20)?
+    bar(99.5, 99.6, 95.8, 96.2, 50000); // EMA(9) turns down, down close, close < EMA(20)
   }
   return bars;
 }
@@ -106,6 +120,31 @@ describe("earlyBuySellSignals", () => {
     const sigs = earlyBuySellSignals(zoneFixture({ noVolume: true }));
     expect(sigs.length).toBeGreaterThanOrEqual(1);
     expect(sigs[0].side).toBe("BUY");
+  });
+
+  test("EMA(20) gate: no BUY when price closes below EMA(20) in the window", () => {
+    // Base falls steadily, so EMA(20) stays above price: the same zone
+    // touch + EMA(9) turn-up that fires in the rising-base fixture must
+    // NOT fire here. Wrong-side/false signals are removed by the gate.
+    const bars: Bar[] = zoneFixture();
+    // Rebuild with a falling base: close below EMA(20) throughout.
+    const fall: Bar[] = [];
+    const fb = (o: number, h: number, l: number, c: number, v = 10000) => {
+      fall.push({ t: 1700000000 + fall.length * 86400, o, h, l, c, v });
+    };
+    for (let i = 0; i < 30; i++) {
+      const c = 140 - i * 1.4;
+      fb(c + 0.4, c + 0.6, c - 0.2, c);
+    }
+    for (let i = 0; i < 6; i++) fb(100, 100.6, 99.4, 100);
+    const zoneBars = bars.slice(36); // zone + displacement + touch + turn-up (unchanged fixture)
+    for (const zb of zoneBars) {
+      fall.push({ ...zb, t: 1700000000 + fall.length * 86400 });
+    }
+    // Reuse the above-EMA(20) fixture bars after the falling base;
+    // only the base differs, so any BUY difference is the EMA(20) gate.
+    const sigs = earlyBuySellSignals(fall);
+    expect(sigs.filter((x) => x.side === "BUY").length).toBe(0);
   });
 
   test("signal on a bar uses only data up to that bar (prefix stability)", () => {

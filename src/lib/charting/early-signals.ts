@@ -13,16 +13,22 @@
  *     strong displacement candle) acts as a demand zone (support) or
  *     a supply zone (resistance). A zone is known only from the
  *     displacement bar onward, and dies when price closes through it.
- *   - BUY (flat only): price touches a demand zone in the last
- *     5 bars, the short average EMA(9) turns up on the signal bar,
- *     the bar closes up, and volume confirms when volume is known
+ *   - EMA(20) is a gate, not just a reference: a BUY may fire only
+ *     when price is above EMA(20) and has not closed below it inside
+ *     the touch window (the zone must sit in an EMA(20)-confirmed
+ *     up area); a SELL may fire only when price is below EMA(20)
+ *     and has not closed above it inside the touch window. Zones
+ *     on the wrong side of EMA(20) never produce a signal, which
+ *     removes the middle false signals between the fast turns.
+ *   - BUY (flat only): demand-zone touch in the last 5 bars,
+ *     EMA(20) gate above, EMA(9) turns up on the signal bar, bar
+ *     closes up, and volume confirms when volume is known
  *     (touch or signal bar at least 1.2x the prior 20-bar average).
- *     EMA(20) is the slow reference average; no signal fires before
- *     it exists. Unknown volume (v <= 0, or fewer than 10 known bars
- *     in the last 20) is neutral: it never blocks and is never faked.
- *   - SELL (exit after BUY only): price touches a supply zone in the
- *     last 5 bars, EMA(9) turns down, the bar closes down, and volume
- *     confirms under the same rule. No short entry while flat.
+ *     Unknown volume (v <= 0, or fewer than 10 known bars in the
+ *     last 20) is neutral: it never blocks and is never faked.
+ *   - SELL (exit after BUY only): supply-zone touch in the last
+ *     5 bars, EMA(20) gate below, EMA(9) turns down, bar closes
+ *     down, volume confirms under the same rule. No short entry.
  *   - One signal per zone, sides always alternate (BUY, SELL, BUY),
  *     minimum 3 bars between signals. No repaint: every value on a
  *     signal bar uses only bars up to that bar.
@@ -327,14 +333,35 @@ export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
     const fastTurnUp = f1 <= f0 && f2 > f1;
     const fastTurnDn = f1 >= f0 && f2 < f1;
 
+    // EMA(20) gate (the main level check): BUY needs price above
+    // EMA(20) with no close below it from the touch bar to now;
+    // SELL needs price below EMA(20) with no close above it from
+    // the touch bar to now. A missing EMA(20) value blocks.
+    const sNow = emaSlow[i];
+    const ema20Above = (from: number): boolean => {
+      for (let k = from; k <= i; k++) {
+        const sv = emaSlow[k];
+        if (sv == null || bars[k].c <= sv) return false;
+      }
+      return true;
+    };
+    const ema20Below = (from: number): boolean => {
+      for (let k = from; k <= i; k++) {
+        const sv = emaSlow[k];
+        if (sv == null || bars[k].c >= sv) return false;
+      }
+      return true;
+    };
+
     if (inLong) {
-      // Exit only: supply-zone touch + EMA(9) turn down + down close,
-      // with volume confirmation when volume is known.
+      // Exit only: supply-zone touch + EMA(20) below-gate +
+      // EMA(9) turn down + down close + volume confirmation.
       if (fastTurnDn && b.c <= b.o) {
         for (const z of zones) {
           if (z.kind !== "supply" || z.used || z.invalid || z.knownIndex > i) continue;
           const touch = latestTouch(z, i);
           if (touch < 0) continue;
+          if (sNow == null || !ema20Below(touch)) continue;
           if (!volumeConfirmed(touch, i)) continue;
           if (push("SELL", i)) { z.used = true; inLong = false; }
           break;
@@ -343,13 +370,14 @@ export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
       continue;
     }
 
-    // Flat: only a demand-zone touch + EMA(9) turn up + up close,
-    // with volume confirmation when volume is known, creates BUY.
+    // Flat: only a demand-zone touch + EMA(20) above-gate +
+    // EMA(9) turn up + up close + volume confirmation creates BUY.
     if (fastTurnUp && b.c >= b.o) {
       for (const z of zones) {
         if (z.kind !== "demand" || z.used || z.invalid || z.knownIndex > i) continue;
         const touch = latestTouch(z, i);
         if (touch < 0) continue;
+        if (sNow == null || !ema20Above(touch)) continue;
         if (!volumeConfirmed(touch, i)) continue;
         if (push("BUY", i)) { z.used = true; inLong = true; }
         break;
