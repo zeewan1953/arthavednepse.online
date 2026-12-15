@@ -436,6 +436,10 @@ export type StockAnalysis = {
   confidence: number;
   status: AdStatus;
   qualified: boolean;
+  /** Why this stock is not in the qualified list (empty when qualified).
+   *  Plain labels the panel shows verbatim so an empty window explains
+   *  itself instead of looking broken. */
+  rejectReasons: string[];
   phase: PersistenceInfo;
   phaseInfo: PhaseInfo;
   pv: PriceVolumeConfirm;
@@ -589,6 +593,28 @@ export function scoreStock(input: StockAnalysisInput): StockAnalysis {
     !pers.oneDaySpike &&
     (sign * netQty > 0 || dirBalance >= 10);
 
+  // Named reasons, in the order a reader would ask. This is the user-
+  // visible fix for "nothing shows": the panel can finally say why.
+  const rejectReasons: string[] = [];
+  if (!qualified) {
+    if (sessions.length < 2) rejectReasons.push("Needs 2+ sessions — Today is a single session, so nothing can qualify yet");
+    if (score.total < 55) rejectReasons.push(`Score ${score.total} is below 55`);
+    if (Math.max(pers.streak, replay.confirmations) < 2) rejectReasons.push(`Only ${Math.max(pers.streak, replay.confirmations)} confirmation(s) — needs 2+`);
+    if (pers.oneDaySpike) rejectReasons.push("One-day spike — not sustained");
+    if (!(sign * netQty > 0 || dirBalance >= 10)) {
+      rejectReasons.push(
+        dirBalance >= 0 || dirBalance <= 0
+          ? `Broker balance ${pb.balance ?? "—"}% is not leaning ${direction === "ACCUMULATION" ? "buy-side" : "sell-side"}`
+          : "No directional lean",
+      );
+    }
+    if (status === "INVALIDATED") rejectReasons.push("Invalidated — two opposite sessions in a row");
+    else if (status === "CONFLICTING") rejectReasons.push("Conflicting — price/move disagrees with broker flow");
+    else if (status === "INSUFFICIENT EVIDENCE") rejectReasons.push("Insufficient evidence in this window");
+    else if (status === "PENDING DATA") rejectReasons.push("Pending verified data");
+    else if (status === "WEAKENING") rejectReasons.push("Weakening — last session turned");
+  }
+
   return {
     symbol: input.symbol,
     direction,
@@ -596,6 +622,7 @@ export function scoreStock(input: StockAnalysisInput): StockAnalysis {
     confidence,
     status,
     qualified,
+    rejectReasons,
     phase: pers,
     phaseInfo: {
       direction,
@@ -636,4 +663,40 @@ export function snapshotHash(symbol: string, rows: BrokerRow[]): string {
     mix(Math.round(r.buyAmt)); mix(Math.round(r.sellAmt));
   }
   return `${symbol}:${sorted.length}:${(h >>> 0).toString(16)}`;
+}
+
+
+/** Directional broker-count balance per symbol, for fast pre-ranking.
+ *  Stock netQty is always ~0 (floorsheet identity), so pre-ranking by
+ *  net/gross pushed every candidate to ~0 share and the strongly
+ *  leaning stocks never reached scoring. This ranks by the same
+ *  signed balance the engine scores. */
+export function directionalBalanceBySymbol(
+  rows: BrokerRow[],
+  direction: "ACCUMULATION" | "DISTRIBUTION",
+): Array<{ symbol: string; dirBalance: number; grossQty: number }> {
+  const sign = direction === "ACCUMULATION" ? 1 : -1;
+  const bySym = new Map<string, { buyBrokers: number; sellBrokers: number; grossQty: number }>();
+  const sessionsBySym = new Map<string, SessionFlow[]>();
+  for (const r of rows) {
+    const arr = sessionsBySym.get(r.stockSymbol);
+    if (!arr) sessionsBySym.set(r.stockSymbol, []);
+  }
+  for (const sym of sessionsBySym.keys()) {
+    const sessions = aggregateBySession(rows, sym);
+    const buyBrokers = sessions.reduce((s2, x) => s2 + x.netBuyers, 0);
+    const sellBrokers = sessions.reduce((s2, x) => s2 + x.netSellers, 0);
+    const total = buyBrokers + sellBrokers;
+    const balance = total > 0 ? ((buyBrokers - sellBrokers) / total) * 100 : 0;
+    const grossQty = sessions.reduce((s2, x) => s2 + x.grossBuyQty + x.grossSellQty, 0);
+    bySym.set(sym, { buyBrokers, sellBrokers, grossQty });
+    void bySym;
+  }
+  return [...bySym.entries()]
+    .map(([symbol, v]) => {
+      const total = v.buyBrokers + v.sellBrokers;
+      const balance = total > 0 ? ((v.buyBrokers - v.sellBrokers) / total) * 100 : 0;
+      return { symbol, dirBalance: Math.round(sign * balance * 100) / 100, grossQty: v.grossQty };
+    })
+    .sort((a, b) => b.dirBalance - a.dirBalance || b.grossQty - a.grossQty);
 }

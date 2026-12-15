@@ -28,6 +28,7 @@ import {
   aggregateBySession,
   participationBalance,
   scoreStock,
+  directionalBalanceBySymbol,
   priceVolumeConfirm,
   replayPhase,
   snapshotHash,
@@ -71,6 +72,8 @@ export type TopItem = {
   grossSellQty: number;
   priceChangePct: number | null;
   volumeRatio: number | null;
+  /** Plain why-not-qualified labels (empty when qualified). */
+  rejectReasons: string[];
   spark: Array<{ date: string; close: number | null; netQty: number }>;
 };
 
@@ -79,7 +82,11 @@ export type TopListResult = {
   direction: TopListParams["direction"];
   period: AdPeriodKey;
   items: TopItem[];
-  /** Unqualified candidates, shown only in the watchlist when asked. */
+  /** Best non-qualified candidates by score, with plain reject reasons.
+   *  Shown as "Closest — not qualified yet" so the panel is never blank
+   *  when data exists but no stock passed every gate. */
+  nearMiss: TopItem[];
+  /** Sudden-spike symbols (kept for the watchlist line). */
   watchlist: Array<{ symbol: string; reason: string; score: number; status: string }>;
   latestVerifiedDate: string | null;
   dataTimestamp: number | null;
@@ -211,7 +218,13 @@ export async function analyseStock(
   const scoped = rows.filter((r) => win.has(r.tradeDate));
   const sessions = aggregateBySession(scoped, symbol.toUpperCase());
   const bars = await fetchBars(symbol).catch(() => [] as OhlcBar[]);
-  const direction = sessions.reduce((s, x) => s + x.netQty, 0) < 0 ? "DISTRIBUTION" : "ACCUMULATION";
+  // Stock netQty is ~0 by market construction (floorsheet identity:
+  // every buy has a seller), so its sign is meaningless here. The
+  // detail direction comes from the broker-count balance lean.
+  const pbWhole = participationBalance(sessions);
+  const direction =
+    pbWhole.lean === "sell-lean" ? "DISTRIBUTION" : pbWhole.lean === "buy-lean" ? "ACCUMULATION"
+    : sessions.reduce((s, x) => s + x.netQty, 0) < 0 ? "DISTRIBUTION" : "ACCUMULATION";
   const pv = priceVolumeConfirm(bars, direction === "DISTRIBUTION" ? "DISTRIBUTION" : "ACCUMULATION", windowDates);
   const sectorRow = await getStockSector(symbol).catch(() => null);
   const sector = sectorConfirmFor(sectorRow?.sector ?? null, pv.priceChangePct, null);
@@ -224,7 +237,7 @@ export async function analyseStock(
         direction: direction as "ACCUMULATION" | "DISTRIBUTION",
         pv,
         sector,
-        participation: participationBalance(sessions),
+        participation: pbWhole,
         marketChangePct: await marketChangePct().catch(() => null),
         hasBacktest,
         latestIsStale: isStale,
@@ -283,7 +296,7 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
   if (!windowDates.length) {
     return {
       ok: false, direction: params.direction, period: params.period,
-      items: [], watchlist: [], latestVerifiedDate: latest, dataTimestamp: null,
+      items: [], nearMiss: [], watchlist: [], latestVerifiedDate: latest, dataTimestamp: null,
       freshness: "missing",
       periodNote: `No verified broker sessions in the store yet.`,
       error: "PENDING DATA — no verified per-stock broker rows available.",
@@ -303,7 +316,7 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
   if (!scoped.length) {
     return {
       ok: false, direction: params.direction, period: params.period,
-      items: [], watchlist: [], latestVerifiedDate: latest, dataTimestamp: latest ? Date.parse(`${latest}T00:00:00Z`) : null,
+      items: [], nearMiss: [], watchlist: [], latestVerifiedDate: latest, dataTimestamp: latest ? Date.parse(`${latest}T00:00:00Z`) : null,
       freshness: "missing",
       periodNote: `No verified broker rows for sessions ${windowDates.join(", ")}.`,
       error: "PENDING DATA — verified broker data has not arrived for the selected window.",
@@ -311,22 +324,16 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
   }
 
   const symbols = [...new Set(scoped.map((r) => r.stockSymbol))];
-  // Fast pre-rank by directional net share so the expensive price and
-  // sector scoring only runs for the strongest candidates. The panel
-  // needs at most  qualified names; scanning every symbol with
-  // per-symbol bar fetches timed out on wide windows.
-  const dirSign = params.direction === "DISTRIBUTION" ? -1 : 1;
-  const netBySym = new Map<string, { net: number; gross: number }>();
-  for (const r of scoped) {
-    const cur = netBySym.get(r.stockSymbol) ?? { net: 0, gross: 0 };
-    cur.net += r.buyQty - r.sellQty;
-    cur.gross += r.buyQty + r.sellQty;
-    netBySym.set(r.stockSymbol, cur);
-  }
-  const ranked = [...netBySym.entries()]
-    .map(([sym, v]) => ({ sym, share: v.gross > 0 ? (dirSign * v.net) / v.gross : 0 }))
-    .sort((a, b) => b.share - a.share)
-    .slice(0, Math.max(limit * 6, 24));
+  // Fast pre-rank so the expensive price/sector scoring runs only for
+  // the strongest candidates. IMPORTANT: rank by directional
+  // broker-count balance, NOT by net/gross. Stock netQty is ~0 by
+  // construction (every buy has a seller), so net/gross was ~0 for
+  // every symbol and the slice(0, limit*6) cut was effectively
+  // arbitrary order — strong candidates often never reached scoring,
+  // which is why lists came back short or empty.
+  const ranked = directionalBalanceBySymbol(scoped, params.direction)
+    .slice(0, Math.max(limit * 8, 40))
+    .map((x) => ({ sym: x.symbol }));
   const hasBacktest = await latestBacktestVerdict().then((v) => v?.verdict === "validated").catch(() => false);
   const mkt = await marketChangePct().catch(() => null);
 
@@ -348,16 +355,14 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
     scored.push({ a, spark });
   }
 
-  const qualified = scored
-    .filter((x) => x.a.qualified)
-    .sort((x, y) => y.a.score.total - x.a.score.total)
-    .slice(0, limit);
+  const byScore = (x: { a: StockAnalysis }, y: { a: StockAnalysis }) => y.a.score.total - x.a.score.total;
+  const qualified = scored.filter((x) => x.a.qualified).sort(byScore).slice(0, limit);
+  const nearMissScored = scored.filter((x) => !x.a.qualified).sort(byScore).slice(0, Math.max(limit, 5));
 
-  const items: TopItem[] = [];
-  for (const { a, spark } of qualified) {
+  const toItem = async ({ a, spark }: { a: StockAnalysis; spark: TopItem["spark"] }): Promise<TopItem> => {
     const name = await getStockName(a.symbol).catch(() => null);
     const sectorRow = await getStockSector(a.symbol).catch(() => null);
-    items.push({
+    return {
       symbol: a.symbol,
       companyName: name,
       sector: sectorRow?.sector ?? null,
@@ -377,9 +382,15 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
       grossSellQty: a.grossSellQty,
       priceChangePct: a.pv.priceChangePct,
       volumeRatio: a.pv.volumeRatio,
+      rejectReasons: a.rejectReasons,
       spark,
-    });
-  }
+    };
+  };
+
+  const items: TopItem[] = [];
+  for (const q of qualified) items.push(await toItem(q));
+  const nearMiss: TopItem[] = [];
+  for (const q of nearMissScored) nearMiss.push(await toItem(q));
 
   const watchlist = scored
     .filter((x) => !x.a.qualified && x.a.phase.oneDaySpike)
@@ -403,6 +414,7 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
     direction: params.direction,
     period: params.period,
     items,
+    nearMiss,
     watchlist,
     latestVerifiedDate: latest,
     dataTimestamp: latest ? Date.parse(`${latest}T00:00:00Z`) : null,

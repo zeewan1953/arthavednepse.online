@@ -30,12 +30,14 @@ type Item = {
   grossSellQty: number;
   priceChangePct: number | null;
   volumeRatio: number | null;
+  rejectReasons?: string[];
   spark: Array<{ date: string; close: number | null; netQty: number }>;
 };
 
 type Resp = {
   s: string;
   items: Item[];
+  nearMiss?: Item[];
   watchlist?: Array<{ symbol: string; reason: string; score: number; status: string }>;
   latestVerifiedDate: string | null;
   periodNote: string;
@@ -82,6 +84,8 @@ export default function AccumulationPanel() {
   const up = direction === "ACCUMULATION";
   const color = up ? "#00cc44" : "#e60000";
   const items = data?.items ?? [];
+  const nearMiss = data?.nearMiss ?? [];
+  const showNearMiss = items.length === 0 && nearMiss.length > 0;
 
   return (
     <section className="rounded-xl border border-border bg-surface shadow-sm" aria-label="Accumulation and Distribution">
@@ -158,8 +162,43 @@ export default function AccumulationPanel() {
         </div>
       )}
 
-      {data && data.s === "ok" && items.length === 0 && (
-        <div className="px-4 pb-4 text-[11px] text-muted">No qualified {direction.toLowerCase()} stocks in this window. Unqualified stocks are not shown to fill space.</div>
+      {showNearMiss && (
+        <div className="px-4 pb-1 text-[10px] font-bold uppercase tracking-wide text-muted">
+          Closest — not qualified yet ({period === "today" ? "Today needs 2+ sessions to qualify" : "needs 2+ confirmations, score 55+ and a leaning balance"})
+        </div>
+      )}
+
+      {showNearMiss && (
+        <div className="space-y-1 px-2 pb-2">
+          {nearMiss.map((it, i) => (
+            <div key={it.symbol} className="flex items-center gap-2 rounded-lg px-2 py-1.5 opacity-70 hover:bg-surface-2">
+              <span className="w-4 text-[10px] font-bold text-muted">{i + 1}</span>
+              <Link href={`/accumulation/${encodeURIComponent(it.symbol)}?period=${period}`} className="min-w-0 flex-1">
+                <span className="block truncate text-[11px] font-bold text-foreground">{it.symbol}</span>
+                <span className="block truncate text-[9px] text-muted">
+                  {it.companyName ?? it.sector ?? ""} · Score {it.score} ({it.scoreBand}) · Conf {it.confirmations}×
+                </span>
+                <span className="block truncate text-[9px] text-muted">
+                  {it.rejectReasons && it.rejectReasons.length ? it.rejectReasons.join(" · ") : it.status}
+                </span>
+              </Link>
+              <Link href={`/chart?symbol=${encodeURIComponent(it.symbol)}`} title={`Open ${it.symbol} chart`} aria-label={`Open ${it.symbol} chart`}>
+                <Spark item={it} color={color} />
+              </Link>
+              <span className="w-16 text-right text-[10px] font-bold tabular-nums" style={{ color }}>
+                {it.balance == null ? "—" : `${it.balance}%`}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {data && data.s === "ok" && items.length === 0 && nearMiss.length === 0 && (
+        <div className="px-4 pb-4 text-[11px] text-muted">
+          No {direction.toLowerCase()} stocks could be scored in this window
+          {period === "today" ? " — Today has one session, and qualification needs 2+ sessions" : ""}. Stocks appear here once verified broker rows arrive.
+          {" "}Last verified: {data.latestVerifiedDate ?? "none"}.
+        </div>
       )}
 
       {data?.watchlist && data.watchlist.length > 0 && (
