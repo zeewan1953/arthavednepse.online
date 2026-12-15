@@ -1,44 +1,31 @@
 /**
- * Smart Signals BUY/SELL (v2) - EMA1/EMA50 crossover strategy.
+ * Smart Signals BUY/SELL - DMA/TMA crossover strategy.
  *
- * This is an upgrade of the existing deployed Smart Signals indicator.
  * Same file, same entry point (earlyBuySellSignals), same output shape,
- * same chart integration. Only the trading logic changes. No new
- * indicator and no duplicate are created.
+ * same chart integration. Only the signal logic changes.
  *
- * Entry rules (closed bars only, no look-ahead):
- *   - EMA(1) crosses above EMA(50) = BUY candidate.
- *     EMA(1) crosses below EMA(50) = SELL candidate.
- *   - ADX(14) must be above 25.
- *   - RSI(14) must confirm: BUY needs RSI at or above 50 and rising;
- *     SELL needs RSI at or below 50 and falling.
- *   - Higher-timeframe trend must agree. The same bars are resampled
- *     to the next higher timeframe (1m->5m, 3m->15m, 5m->15m, 15m->1h,
- *     30m->1h, 1h->1D, 1D->1W, 1W->1M). Only closed higher-timeframe
- *     bars are used. BUY needs higher-timeframe EMA(1) above EMA(50);
- *     SELL needs it below.
+ * Rules (closed bars only, no look-ahead):
+ *   - BUY: DMA crosses above TMA(20). DMA is the existing DMA formula:
+ *     SMA(20) displaced by 5 bars. The crossover alone creates BUY.
+ *     No RSI, ADX, volume or higher-timeframe filter is used.
+ *   - Trade tracking / exit: after a BUY, the trade exits with SELL on
+ *     the first of:
+ *       - Supertrend(10, 2) flips bearish, or
+ *       - Parabolic SAR flips bullish to bearish.
+ *     Supertrend and PSAR never create a BUY and never create a SELL
+ *     while flat. SELL is only an exit after a BUY.
+ *   - No short entry. After SELL the system waits for the next DMA
+ *     crossover above TMA on a later bar.
+ *   - Sides always alternate (BUY, SELL, BUY, ...), one signal per bar,
+ *     minimum 3 bars between signals. No repaint: every value uses
+ *     only bars up to the signal bar.
  *
- * Pending entry: a cross may confirm up to 10 bars later. On the exact
- * cross bar ADX is often still below 25, RSI may not have crossed 50
- * yet, and the higher-timeframe bar may not have closed. So a cross
- * opens a pending entry. While pending - and while EMA1 stays on the
- * cross side - entry fires on the first bar where ADX>25, RSI agrees,
- * and the higher-timeframe trend agrees. If EMA1 crosses back, or 10
- * bars pass, the pending entry is dropped. No look-ahead: the signal
- * bar is the confirmation bar itself.
- *
- * Exit rules (first hit wins; an exit in a long shows as SELL, an exit
- * in a short shows as BUY, so sides always alternate):
- *   - Opposite EMA(1)/EMA(50) cross.
- *   - Parabolic SAR flip.
- *   - Close crosses the ATR Chandelier trailing stop (22, x3).
- *
- * Nothing is plotted except BUY/SELL markers. EMA, RSI, ADX, SAR, ATR
- * and Chandelier values stay internal and are never drawn.
+ * Nothing is plotted except BUY/SELL markers. TMA, DMA, Supertrend and
+ * PSAR values stay internal and are never drawn by this indicator.
  */
 
-import { adx, atr, ema, psar, rsi, type Bar } from "./indicators";
-import { chandelierExit } from "./indicators-extra";
+import { atr, psar, supertrend, type Bar } from "./indicators";
+import { tma } from "./indicators-extra2";
 
 export type EarlySignalSide = "BUY" | "SELL";
 export type EarlySignal = {
@@ -49,18 +36,17 @@ export type EarlySignal = {
   index: number;
 };
 
-const EMA_FAST = 1;
-const EMA_SLOW = 50;
-const RSI_PERIOD = 14;
-const ADX_PERIOD = 14;
-const ATR_PERIOD = 14;
+// Existing DMA parameters (unchanged): SMA(20) displaced by 5 bars.
+const DMA_PERIOD = 20;
+const DMA_DISPLACEMENT = 5;
+const TMA_PERIOD = 20;
+const SUPERTREND_PERIOD = 10;
+const SUPERTREND_MULT = 2;
 const PSAR_STEP = 0.02;
 const PSAR_MAX_AF = 0.2;
-const CHANDELIER_PERIOD = 22;
-const CHANDELIER_MULT = 3;
+const ATR_PERIOD = 14;
 const ADX_MIN = 25;
 const MIN_GAP_BARS = 3;
-const PENDING_BARS = 10;
 
 // ─── Major swing structure (confirmed, non-repainting) ───────────────────
 // A swing candidate at bar i is CONFIRMED only at bar i + RIGHT_BARS, when
@@ -132,14 +118,7 @@ export function trendlinePriceAt(line: Trendline, k: number): number {
   return line.a.price + line.slopePerBar * (k - line.a.index);
 }
 
-// ─── Trend-first classification (runs BEFORE any BUY/SELL decision) ─────
-// Evidence: EMA 9/21/50/200 stack + slope, confirmed HH/HL/LH/LL structure,
-// ADX regime, TMA slope, Supertrend direction. No single crossover decides.
-// Output is one of 6 classes; the signal gates below use it directly:
-//   strong/weak bullish  -> BUY on pullback+recovery; SELL only confirmed reversal
-//   strong/weak bearish  -> SELL/EXIT on bounce+rejection; BUY only confirmed reversal
-//   sideways             -> BUY only near support, SELL only near resistance
-//   potential reversal   -> early signals allowed, tier stays "early"
+// ─── Trend-first classification (chart trendlines only; does not gate signals) ─────
 export type TrendClass =
   | "strongBullish" | "weakBullish" | "sideways"
   | "weakBearish" | "strongBearish" | "potentialReversal";
@@ -186,165 +165,87 @@ function byTime(bars: Bar[], pts: Array<{ time: number; value: number }>): Array
   return out;
 }
 
-/** Resample the same bars to the next higher timeframe. Grouping only;
- *  each higher bar keeps the time of its last source bar (its close), so
- *  a higher bar is known only after that source bar closes. */
-function resampleHigher(bars: Bar[]): Bar[] {
-  const n = bars.length;
-  if (n < 2) return bars;
-  const step = bars[1].t - bars[0].t;
-  const out: Bar[] = [];
-  const push = (g: Bar[]) => {
-    if (!g.length) return;
-    const last = g[g.length - 1];
-    out.push({
-      t: last.t,
-      o: g[0].o,
-      h: Math.max(...g.map((x) => x.h)),
-      l: Math.min(...g.map((x) => x.l)),
-      c: last.c,
-      v: g.reduce((acc, x) => acc + (x.v > 0 ? x.v : 0), 0),
-    });
-  };
-  if (step >= 86400) {
-    // Daily -> weekly (5 bars), weekly -> monthly (4 bars).
-    const per = step >= 604800 ? 4 : 5;
-    for (let i = 0; i < n; i += per) push(bars.slice(i, i + per));
-    return out;
+function smaValues(values: number[], period: number): Array<number | null> {
+  const out: Array<number | null> = values.map(() => null);
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    sum += values[i];
+    if (i >= period) sum -= values[i - period];
+    if (i >= period - 1) out[i] = sum / period;
   }
-  if (step >= 3600) {
-    // 1h -> 1D: group by Nepal date.
-    let g: Bar[] = [];
-    let key = "";
-    for (const bbar of bars) {
-      const k = new Date((bbar.t + 20700) * 1000).toISOString().slice(0, 10);
-      if (g.length && k !== key) { push(g); g = []; }
-      key = k;
-      g.push(bbar);
-    }
-    push(g);
-    return out;
-  }
-  // Intraday: next rung on the ladder above the current step.
-  const ladder = [60, 180, 300, 900, 1800, 3600];
-  const bucket = ladder.find((x) => x > step) ?? 3600;
-  let g: Bar[] = [];
-  let bk = -1;
-  for (const bbar of bars) {
-    const k = Math.floor(bbar.t / bucket);
-    if (g.length && k !== bk) { push(g); g = []; }
-    bk = k;
-    g.push(bbar);
-  }
-  push(g);
   return out;
 }
 
-/** Higher-timeframe EMA(1) vs EMA(50) trend at source bar i.
- *  Only higher bars closed strictly before bars[i].t are used. */
-function higherTrendAt(bars: Bar[], i: number, ht: Bar[], htFast: Array<number | null>, htSlow: Array<number | null>) {
-  void bars;
-  let j = -1;
-  for (let k = 0; k < ht.length; k++) {
-    if (ht[k].t < (bars[i]?.t ?? Infinity)) j = k;
-    else break;
-  }
-  if (j < 0) return null;
-  const f = htFast[j];
-  const sl = htSlow[j];
-  if (f == null || sl == null) return null;
-  return f > sl ? 1 : f < sl ? -1 : 0;
+/** Existing DMA: SMA(20) displaced by 5 bars (value at i-5 shown at i). */
+function dmaValues(closes: number[]): Array<number | null> {
+  const smaSer = smaValues(closes, DMA_PERIOD);
+  return smaSer.map((_, i) => {
+    const j = i - DMA_DISPLACEMENT;
+    return j >= 0 ? smaSer[j] : null;
+  });
 }
 
 export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
   const n = bars.length;
   if (n < 60) return [];
 
-  const emaFast = byTime(bars, ema(bars, EMA_FAST));
-  const emaSlow = byTime(bars, ema(bars, EMA_SLOW));
-  const rsiV = byTime(bars, rsi(bars, RSI_PERIOD));
-  const adxV = byTime(bars, adx(bars, ADX_PERIOD).adx);
+  const closes = bars.map((b) => b.c);
+  const dma = dmaValues(closes);
+  const tmaFast = byTime(bars, tma(bars, TMA_PERIOD));
   const sarV = byTime(bars, psar(bars, PSAR_STEP, PSAR_MAX_AF));
-  const chand = chandelierExit(bars, CHANDELIER_PERIOD, CHANDELIER_MULT);
-  const chLong = byTime(bars, chand.long);
-  const chShort = byTime(bars, chand.short);
 
-  const ht = resampleHigher(bars);
-  const htFast = byTime(ht, ema(ht, EMA_FAST));
-  const htSlow = byTime(ht, ema(ht, EMA_SLOW));
+  // Supertrend(10, 2) direction per bar: 1 = bullish (up band), -1 = bearish.
+  const st = supertrend(bars, SUPERTREND_PERIOD, SUPERTREND_MULT);
+  const stUpTimes = new Set(st.up.map((p) => p.time));
+  const stDnTimes = new Set(st.down.map((p) => p.time));
+  const stDir: Array<number | null> = bars.map((b) =>
+    stUpTimes.has(b.t) ? 1 : stDnTimes.has(b.t) ? -1 : null,
+  );
 
   const out: EarlySignal[] = [];
-  let pos = 0; // 1 = in long, -1 = in short, 0 = flat
+  let inLong = false;
   let lastSide: EarlySignalSide | null = null;
-  let pending = 0; // 1 = pending long after a cross-up, -1 = pending short
-  let pendingStart = -Infinity;
   let lastIndex = -Infinity;
 
-  const crossUpAt = (i: number) =>
-    emaFast[i] != null && emaFast[i - 1] != null && emaSlow[i] != null && emaSlow[i - 1] != null &&
-    emaFast[i - 1]! <= emaSlow[i - 1]! && emaFast[i]! > emaSlow[i]!;
-  const crossDnAt = (i: number) =>
-    emaFast[i] != null && emaFast[i - 1] != null && emaSlow[i] != null && emaSlow[i - 1] != null &&
-    emaFast[i - 1]! >= emaSlow[i - 1]! && emaFast[i]! < emaSlow[i]!;
+  const push = (side: EarlySignalSide, i: number) => {
+    if (i - lastIndex < MIN_GAP_BARS) return false;
+    if (out.length && lastSide === side) return false;
+    out.push({ time: bars[i].t, side, tier: "confirmed", index: i });
+    lastIndex = i;
+    lastSide = side;
+    return true;
+  };
 
   for (let i = 1; i < n; i++) {
     const b = bars[i];
-    const crossUp = crossUpAt(i);
-    const crossDn = crossDnAt(i);
-    const adxNow = adxV[i];
-    const rsiNow = rsiV[i];
-    const rsiPrev = rsiV[i - 1];
+    const dmaNow = dma[i];
+    const dmaPrev = dma[i - 1];
+    const tmaNow = tmaFast[i];
+    const tmaPrev = tmaFast[i - 1];
+    const dmaCrossUp =
+      dmaNow != null && dmaPrev != null && tmaNow != null && tmaPrev != null &&
+      dmaPrev <= tmaPrev && dmaNow > tmaNow;
+
     const sarNow = sarV[i];
     const sarPrev = sarV[i - 1];
-    const sarFlipDn = sarNow != null && sarPrev != null && sarPrev < bars[i - 1].c && sarNow >= b.c;
-    const sarFlipUp = sarNow != null && sarPrev != null && sarPrev > bars[i - 1].c && sarNow <= b.c;
+    const sarFlipDn =
+      sarNow != null && sarPrev != null && sarPrev < bars[i - 1].c && sarNow >= b.c;
 
-    const push = (side: EarlySignalSide, newPos: number) => {
-      if (i - lastIndex < MIN_GAP_BARS) return false;
-      // Sides always alternate: after a BUY the next marker must be a
-      // SELL and vice versa. Entries that would repeat the previous
-      // side are skipped; exits always flip because pos is opposite.
-      if (out.length && lastSide === side) return false;
-      out.push({ time: b.t, side, tier: "confirmed", index: i });
-      lastIndex = i;
-      lastSide = side;
-      pos = newPos;
-      return true;
-    };
+    const stNow = stDir[i];
+    const stPrev = stDir[i - 1];
+    const stFlipDn = stNow === -1 && stPrev === 1;
 
-    if (pos === 1) {
-      const stopHit = chLong[i] != null && b.c < chLong[i]!;
-      if (crossDn || sarFlipDn || stopHit) push("SELL", 0);
-      continue;
-    }
-    if (pos === -1) {
-      const stopHit = chShort[i] != null && b.c > chShort[i]!;
-      if (crossUp || sarFlipUp || stopHit) push("BUY", 0);
+    if (inLong) {
+      // Exit only: Supertrend bearish flip OR PSAR bearish flip.
+      if (stFlipDn || sarFlipDn) {
+        if (push("SELL", i)) inLong = false;
+      }
       continue;
     }
 
-    // Flat: a cross opens a pending entry (confirmed within PENDING_BARS).
-    if (crossUp) { pending = 1; pendingStart = i; }
-    else if (crossDn) { pending = -1; pendingStart = i; }
-    if (pending === 0) continue;
-    // Cancel pending if EMA1 crossed back or the window expired.
-    const stillAbove = emaFast[i] != null && emaSlow[i] != null && emaFast[i]! > emaSlow[i]!;
-    const stillBelow = emaFast[i] != null && emaSlow[i] != null && emaFast[i]! < emaSlow[i]!;
-    if ((pending === 1 && !stillAbove) || (pending === -1 && !stillBelow) || i - pendingStart > PENDING_BARS) {
-      pending = 0;
-      continue;
-    }
-    const adxOk = adxNow != null && adxNow > ADX_MIN;
-    if (!adxOk || rsiNow == null || rsiPrev == null) continue;
-    const htTrend = higherTrendAt(bars, i, ht, htFast, htSlow);
-    // HTF EMA(50) needs 50 closed HTF bars. Before that the HTF trend is
-    // neutral (0) and must not block an otherwise valid entry.
-    const htOkUp = htTrend === 1 || htTrend === 0;
-    const htOkDn = htTrend === -1 || htTrend === 0;
-    if (pending === 1 && rsiNow >= 50 && rsiNow > rsiPrev && htOkUp) {
-      if (push("BUY", 1)) pending = 0;
-    } else if (pending === -1 && rsiNow <= 50 && rsiNow < rsiPrev && htOkDn) {
-      if (push("SELL", -1)) pending = 0;
+    // Flat: only a DMA/TMA bullish crossover creates BUY.
+    if (dmaCrossUp) {
+      if (push("BUY", i)) inLong = true;
     }
   }
   return out;

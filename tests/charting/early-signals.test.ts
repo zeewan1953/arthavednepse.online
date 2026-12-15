@@ -36,30 +36,37 @@ describe("earlyBuySellSignals", () => {
       expect(seen.has(sigs[i].index)).toBe(false);
       seen.add(sigs[i].index);
       if (i > 0) expect(sigs[i].side).not.toBe(sigs[i - 1].side);
+      expect(sigs[i].side).toBe(i % 2 === 0 ? "BUY" : "SELL");
     }
   });
 
-  test("v2: strong trending market fires BUY then SELL (ADX>25 gate)", () => {
-    // Noisy sideways base (200 bars), strong up-leg (180), strong
-    // down-leg (220): crosses happen, ADX>25, RSI confirms; HTF
-    // agreement is required once 50 HTF bars exist.
-    let seed = 42;
-    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  test("DMA/TMA crossover creates BUY; Supertrend or PSAR flip exits with SELL", () => {
+    // Sawtooth: each up-leg crosses DMA above TMA (BUY), each down-leg
+    // flips Supertrend/PSAR bearish (SELL exit). SELL only after BUY.
     const prices: number[] = [];
     let p = 200;
-    for (let i = 0; i < 260; i++) { p += (rnd() - 0.5) * 4; prices.push(p); }
-    for (let i = 0; i < 180; i++) { p += 1.8 + (rnd() - 0.5) * 3; prices.push(p); }
-    for (let i = 0; i < 220; i++) { p += -1.8 + (rnd() - 0.5) * 3; prices.push(Math.max(20, p)); }
+    for (let i = 0; i < 400; i++) {
+      const phase = Math.floor(i / 25) % 2;
+      p += phase === 0 ? -2 : 2;
+      if (p < 80) p = 80;
+      if (p > 320) p = 320;
+      prices.push(p);
+    }
     const sigs = earlyBuySellSignals(series(prices));
-    expect(sigs.length).toBeGreaterThan(0);
-    expect(sigs.some((s) => s.side === "BUY")).toBe(true);
-    expect(sigs.some((s) => s.side === "SELL")).toBe(true);
-    for (let i = 1; i < sigs.length; i++) expect(sigs[i].side).not.toBe(sigs[i - 1].side);
+    expect(sigs.length).toBeGreaterThanOrEqual(2);
+    expect(sigs[0].side).toBe("BUY");
+    expect(sigs[1].side).toBe("SELL");
+    expect(sigs[1].index).toBeGreaterThan(sigs[0].index);
+    for (let i = 0; i < sigs.length; i++) {
+      expect(sigs[i].side).toBe(i % 2 === 0 ? "BUY" : "SELL");
+    }
   });
 
-  test("v2: flat sideways market gives no signal (ADX filter blocks)", () => {
-    const prices = Array.from({ length: 300 }, (_, i) => 200 + 0.4 * Math.sin(i / 3));
-    expect(earlyBuySellSignals(series(prices))).toEqual([]);
+  test("SELL never appears first and never repeats", () => {
+    const prices = Array.from({ length: 400 }, (_, i) => 300 - i * 0.5 + Math.sin(i / 5) * 2);
+    const sigs = earlyBuySellSignals(series(prices));
+    if (sigs.length) expect(sigs[0].side).toBe("BUY");
+    for (let i = 1; i < sigs.length; i++) expect(sigs[i].side).not.toBe(sigs[i - 1].side);
   });
 
   test("signal on a bar uses only data up to that bar (prefix stability)", () => {

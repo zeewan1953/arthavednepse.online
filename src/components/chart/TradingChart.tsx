@@ -654,7 +654,7 @@ const CATALOG: Array<{
 
   { key: "volprofile", name: "Volume Profile", category: "Volume", pane: "overlay", available: true },
 
-  { key: "chandelier", name: "Chandelier Exit (22,3)", category: "Volatility", pane: "overlay", length: 22, available: true },
+  { key: "chandelier", name: "Chandelier Exit (10,1.5)", category: "Volatility", pane: "overlay", length: 10, mult: 1.5, available: true },
 
   { key: "bbwidth", name: "BB Width (20,2)", category: "Volatility", pane: "pane", length: 20, available: true },
 
@@ -1176,33 +1176,13 @@ const ordinalIndex = (t: Time): number => {
 
 const tm = (_t: number, _intraday: boolean, ordinal: number | null = null): Time => ordinalTime(ordinal ?? 0);
 
-/* Default clean chart: candles + volume bars + our Smart Reversal
+/* Default clean chart: candles + volume bars only. No indicator is
+   added on first open, on refresh, or after a saved layout restores.
+   Indicators are removed, not hidden: renderIndicators draws nothing
+   for an empty list. The user can still add detectors from the menu,
+   but nothing is active by default. */
 
-   BUY/SELL indicator only. Used on first open (no saved layout) and on
-
-   Reset layout. Saved layouts still restore the user's own settings. */
-
-const defaultCleanIndicators = (): IndicatorInstance[] => [
-
-  {
-
-    id: "smartbuysell-default",
-
-    key: "smartbuysell",
-
-    name: "Smart Signals",
-
-    pane: "overlay",
-
-    length: 14,
-
-    color: DEFAULT_INDICATOR_COLORS["smartbuysell"] ?? "#16A34A",
-
-    visible: true,
-
-  },
-
-];
+const defaultCleanIndicators = (): IndicatorInstance[] => [];
 
 /* ───────────────────────────── component ───────────────────────────── */
 
@@ -1718,17 +1698,9 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
       if (s.theme) { /* ignored on purpose */ }
 
-      /* Restore saved indicators once. A saved empty list means the user
-
-         removed everything on purpose only if they saved after removing;
-
-         the clean default (Smart BUY/SELL) is restored instead so the
-
-         chart never opens with indicators missing by accident. */
-
-      /* Clean default on every open: candles + volume + Smart BUY/SELL
-
-         only. Old saved indicator sets are NOT restored. */
+      /* Clean default on every open: candles + volume only. Old saved
+         indicator sets are NOT restored, so no indicator reappears
+         after a reload. */
 
       setIndicators(defaultCleanIndicators());
 
@@ -3827,7 +3799,7 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
 
         }
 
-        case "chandelier": { const ch = chandelierExit(renderBars, L, ind.mult ?? 3); add(`${ind.id}-l`, ind, CANDLE_UP, ch.long, "line", 0); add(`${ind.id}-s`, ind, CANDLE_DOWN, ch.short, "line", 0); break; }
+        case "chandelier": { const ch = chandelierExit(renderBars, L, ind.mult ?? 1.5); add(`${ind.id}-l`, ind, CANDLE_UP, ch.long, "line", 0); add(`${ind.id}-s`, ind, CANDLE_DOWN, ch.short, "line", 0); break; }
 
         case "bbwidth": add(ind.id, ind, color, bbWidth(renderBars, L, ind.mult ?? 2), "line", pane); break;
 
@@ -6413,7 +6385,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
         case "rvol": out[ind.id] = [{ label: "", pts: rvol(displayBars, L) }]; break;
 
-        case "chandelier": { const ch2 = chandelierExit(displayBars, L, ind.mult ?? 3); out[ind.id] = [{ label: "Long", pts: ch2.long }, { label: "Short", pts: ch2.short }]; break; }
+        case "chandelier": { const ch2 = chandelierExit(displayBars, L, ind.mult ?? 1.5); out[ind.id] = [{ label: "Long", pts: ch2.long }, { label: "Short", pts: ch2.short }]; break; }
 
         case "bbwidth": out[ind.id] = [{ label: "", pts: bbWidth(displayBars, L, ind.mult ?? 2) }]; break;
 
@@ -7379,7 +7351,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
               <span key={l.name} className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5">
 
-                <button className="font-bold" onClick={() => { const st = l.state; setSymbol(st.symbol); setResolution(st.resolution); setChartType(st.chartType); setIndicators(st.indicators); setDrawings(st.drawings); setCompare(st.compare); setCompareScale(st.compareScale ?? "pct"); setScaleMode(st.scaleMode ?? "normal"); setScaleInverted(!!st.inverted); setTfFavorites(st.tfFavorites ?? []); }}>Load {l.name}</button>
+                <button className="font-bold" onClick={() => { const st = l.state; setSymbol(st.symbol); setResolution(st.resolution); setChartType(st.chartType); setIndicators(defaultCleanIndicators()); setDrawings(st.drawings); setCompare(st.compare); setCompareScale(st.compareScale ?? "pct"); setScaleMode(st.scaleMode ?? "normal"); setScaleInverted(!!st.inverted); setTfFavorites(st.tfFavorites ?? []); }}>Load {l.name}</button>
 
                 <button className="text-loss" title="Delete layout" onClick={() => setSavedLayouts((list) => list.filter((x) => x.name !== l.name))}>✕</button>
 
