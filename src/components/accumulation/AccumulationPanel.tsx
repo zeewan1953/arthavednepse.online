@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 export type AdPeriodKey = "today" | "3d" | "7d" | "15d" | "1m";
@@ -63,23 +63,72 @@ function Spark({ item, color }: { item: Item; color: string }) {
   );
 }
 
+
+const cache = new Map<string, Resp>();
+
+async function fetchTop(url: string, signal: AbortSignal): Promise<Resp> {
+  const res = await fetch(url, { cache: "no-store", signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const j = (await res.json()) as Resp;
+  if ((j as Resp).s !== "ok" && (j as Resp).s !== "pending") {
+    throw new Error("Invalid server response");
+  }
+  return j;
+}
+
 export default function AccumulationPanel() {
   const [direction, setDirection] = useState<"ACCUMULATION" | "DISTRIBUTION">("ACCUMULATION");
   const [period, setPeriod] = useState<AdPeriodKey>("7d");
   const [data, setData] = useState<Resp | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
+  const inflight = useRef<AbortController | null>(null);
+
+  const load = useCallback(async (attempt = 0) => {
+    const key = `${direction}|${period}`;
+    const cached = cache.get(key);
+    if (cached) {
+      setData(cached);
+      setErr(null);
+    }
+    inflight.current?.abort();
+    const ctrl = new AbortController();
+    inflight.current = ctrl;
+    const timer = setTimeout(() => ctrl.abort(), 25_000);
+    setLoading(true);
+    try {
+      const j = await fetchTop(
+        `/api/accumulation/top?direction=${direction}&period=${period}&limit=5`,
+        ctrl.signal,
+      );
+      if (ctrl.signal.aborted) return;
+      cache.set(key, j);
+      setData(j);
+      setErr(null);
+    } catch (e) {
+      if (ctrl.signal.aborted && attempt === 0) {
+        // Aborted by a newer load (tab/period switch) — stay loading for it.
+        return;
+      }
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+        return load(attempt + 1);
+      }
+      if (!ctrl.signal.aborted) {
+        setErr("Could not load data. Check your connection and tap Retry.");
+      }
+    } finally {
+      clearTimeout(timer);
+      if (!ctrl.signal.aborted) setLoading(false);
+      else if (inflight.current === ctrl) setLoading(false);
+    }
+  }, [direction, period]);
 
   useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    fetch(`/api/accumulation/top?direction=${direction}&period=${period}&limit=5`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((j) => { if (alive) { setData(j as Resp); setErr(null); } })
-      .catch((e) => { if (alive) setErr((e as Error).message); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-  }, [direction, period]);
+    void load();
+    return () => inflight.current?.abort();
+  }, [load, retryTick]);
 
   const up = direction === "ACCUMULATION";
   const color = up ? "#00cc44" : "#e60000";
@@ -126,7 +175,17 @@ export default function AccumulationPanel() {
         {" · Scores: BACKTEST PENDING"}
       </div>
 
-      {err && <div className="px-4 pb-3 text-[11px] text-down">{err}</div>}
+      {err && (
+        <div className="px-4 pb-3 text-[11px] text-down">
+          {err}{" "}
+          <button
+            onClick={() => { setErr(null); setRetryTick((v) => v + 1); }}
+            className="ml-1 rounded-md border border-border px-2 py-0.5 text-[10px] font-semibold text-foreground hover:bg-surface-2"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {!loading && data && data.s === "pending" && (
         <div className="px-4 pb-4 text-[11px] text-muted">
