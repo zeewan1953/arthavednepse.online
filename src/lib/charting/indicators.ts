@@ -132,33 +132,40 @@ export function supertrend(bars: Bar[], period: number, mult: number) {
   const down: Pt[] = [];
   if (bars.length < period + 2) return { up, down };
   const a = atrRaw(bars, period);
-  let trendUp = true;
-  let band = 0;
+  // Original Supertrend (Olivier Seban; TradingView / TA-Lib documented
+  // algorithm): two bands are carried forward on every bar.
+  //   hl2 = (high + low) / 2
+  //   basicUpper = hl2 + mult * ATR;  basicLower = hl2 - mult * ATR
+  //   finalUpper = basicUpper if basicUpper < prevFinalUpper
+  //                or prevClose > prevFinalUpper, else prevFinalUpper
+  //   finalLower = basicLower if basicLower > prevFinalLower
+  //                or prevClose < prevFinalLower, else prevFinalLower
+  // Downtrend until ATR exists. When the previous line was the upper
+  // band: uptrend if close > finalUpper, else downtrend. When it was
+  // the lower band: downtrend if close < finalLower, else uptrend.
+  // The line is finalLower in an uptrend, finalUpper in a downtrend.
+  let finalUpper = Infinity;
+  let finalLower = -Infinity;
+  let prevClose = bars[period - 1]?.c ?? bars[0].c;
+  let wasUpper = true; // previous line was the upper band (start downtrend)
   for (let i = period; i < bars.length; i++) {
     const aValue = a[i - 1] ?? a[a.length - 1];
     const mid = (bars[i].h + bars[i].l) / 2;
-    const upper = mid + mult * aValue;
-    const lower = mid - mult * aValue;
-    // Standard Supertrend: the band trails price in the trend direction
-    // only (up-band steps up, down-band steps down) and never resets to
-    // the current basic band. Flip when close crosses the trailing band;
-    // on flip the band jumps to the opposite basic band.
-    if (i === period) {
-      band = lower;
-    } else if (trendUp) {
-      band = Math.max(lower, band);
-      if (bars[i].c < band) {
-        trendUp = false;
-        band = upper;
-      }
+    const basicUpper = mid + mult * aValue;
+    const basicLower = mid - mult * aValue;
+    if (basicUpper < finalUpper || prevClose > finalUpper) finalUpper = basicUpper;
+    if (basicLower > finalLower || prevClose < finalLower) finalLower = basicLower;
+    let trendUp: boolean;
+    if (wasUpper) trendUp = bars[i].c > finalUpper;
+    else trendUp = !(bars[i].c < finalLower);
+    if (trendUp) {
+      up.push({ time: bars[i].t, value: r2(finalLower) });
+      wasUpper = false;
     } else {
-      band = Math.min(upper, band);
-      if (bars[i].c > band) {
-        trendUp = true;
-        band = lower;
-      }
+      down.push({ time: bars[i].t, value: r2(finalUpper) });
+      wasUpper = true;
     }
-    (trendUp ? up : down).push({ time: bars[i].t, value: r2(band) });
+    prevClose = bars[i].c;
   }
   return { up, down };
 }

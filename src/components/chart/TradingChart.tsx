@@ -546,7 +546,7 @@ const CATALOG: Array<{
 
   { key: "vwap", name: "VWAP", category: "Trend", pane: "overlay", available: true },
 
-  { key: "supertrend", name: "Supertrend (10,2)", category: "Trend", pane: "overlay", length: 10, mult: 2, available: true },
+  { key: "supertrend", name: "Supertrend (10,3)", category: "Trend", pane: "overlay", length: 10, mult: 3, available: true },
 
   { key: "smartbuysell", name: "Smart Signals", category: "Trend", pane: "overlay", available: true },
 
