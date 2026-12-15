@@ -8,6 +8,7 @@ import { npr, compact } from "@/lib/format";
 import Link from "next/link";
 import FloorsheetLiveToday from "@/components/floorsheet/FloorsheetLiveToday";
 import { BrokerStockDetail } from "../../broker-analysis/BrokerStockDetail";
+import ZeroSumFloorsheet from "@/components/broker/ZeroSumFloorsheet";
 
 type BrokerOption = { broker: string; name: string };
 type BrokerWiseResp = {
@@ -19,7 +20,7 @@ type BrokerWiseResp = {
 };
 
 export default function MobileBrokerAnalysis() {
-  const [tab, setTab] = useState<"stock" | "broker" | "floorsheet-live" | "favorite">("stock");
+  const [tab, setTab] = useState<"stock" | "broker" | "floorsheet-live" | "zero-sum" | "favorite">("stock");
   const [brokers, setBrokers] = useState<BrokerOption[]>([]);
   const [selected, setSelected] = useState<BrokerOption | null>(null);
   const [data, setData] = useState<BrokerWiseResp | null>(null);
@@ -75,6 +76,7 @@ export default function MobileBrokerAnalysis() {
             { key: "stock", label: "शेयर" },
             { key: "broker", label: "ब्रोकर" },
             { key: "floorsheet-live", label: "Floorsheet Live Today" },
+            { key: "zero-sum", label: "Zero-Sum" },
             { key: "favorite", label: "मिते" },
           ].map((t) => (
             <button
@@ -208,6 +210,8 @@ export default function MobileBrokerAnalysis() {
 
       {/* Floorsheet Live Today Tab */}
       {tab === "floorsheet-live" && <FloorsheetLiveToday compact />}
+
+      {tab === "zero-sum" && <ZeroSumFloorsheet compact />}
 
       {/* Favorite Tab */}
       {tab === "favorite" && (

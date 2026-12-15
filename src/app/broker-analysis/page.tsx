@@ -5,6 +5,7 @@ import { StockBrokerFlow } from "./StockBrokerFlow";
 import { BrokerStockPanels } from "./BrokerStockPanels";
 import { BrokerStockDetail } from "./BrokerStockDetail";
 import FloorsheetLiveToday from "@/components/floorsheet/FloorsheetLiveToday";
+import ZeroSumFloorsheet from "@/components/broker/ZeroSumFloorsheet";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -993,18 +994,19 @@ function BrokerFavoriteTab({ brokers, range }: { brokers: BrokerOption[]; range:
 
 // ─── Main Page ──────────────────────────────────────────────────────────────
 
-const TAB_DEFS: { key: "stock" | "broker" | "flow" | "summary" | "floorsheet-live" | "favorite" | "performance"; label: string; desc: string }[] = [
+const TAB_DEFS: { key: "stock" | "broker" | "flow" | "summary" | "floorsheet-live" | "zero-sum" | "favorite" | "performance"; label: string; desc: string }[] = [
   { key: "stock", label: "Stock Wise", desc: "Stock-level floorsheet activity — real broker buy/sell per stock over the selected range" },
   { key: "broker", label: "Broker Wise", desc: "Real broker performance with stock-level buy/sell activity" },
   { key: "flow", label: "Flow", desc: "Stock-wise broker flow" },
   { key: "summary", label: "Summary", desc: "Market overview and broker performance summary" },
   { key: "floorsheet-live", label: "Floorsheet Live Today", desc: "Latest verified stored floorsheet contracts — buyer, seller, quantity, rate and amount" },
+  { key: "zero-sum", label: "Zero-Sum Floorsheet", desc: "Per-symbol broker holding vs release — total buy always equals total sell (zero-sum)" },
   { key: "favorite", label: "Broker Favorite", desc: "Your favorite brokers and holdings" },
   { key: "performance", label: "Performance", desc: "All brokers performance with correct time-range aggregation" },
 ];
 
 export default function BrokerAnalysisPage() {
-  const [tab, setTab] = useState<"stock" | "broker" | "flow" | "summary" | "floorsheet-live" | "favorite" | "performance">("stock");
+  const [tab, setTab] = useState<"stock" | "broker" | "flow" | "summary" | "floorsheet-live" | "zero-sum" | "favorite" | "performance">("stock");
   const [range, setRange] = useState<TimeRange>("1D");
   const [mounted, setMounted] = useState(false);
   const [brokers, setBrokers] = useState<BrokerOption[]>([]);
@@ -1070,7 +1072,7 @@ export default function BrokerAnalysisPage() {
             ))}
           </div>
 
-          {tab !== "floorsheet-live" && (
+          {tab !== "floorsheet-live" && tab !== "zero-sum" && (
           <>
           <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden="true" />
 
@@ -1104,6 +1106,7 @@ export default function BrokerAnalysisPage() {
         {mounted && tab === "flow" && <StockBrokerFlow range={range} />}
         {mounted && tab === "summary" && <SummaryTab range={range} />}
         {mounted && tab === "floorsheet-live" && <FloorsheetLiveToday />}
+        {mounted && tab === "zero-sum" && <ZeroSumFloorsheet />}
         {mounted && tab === "favorite" && <BrokerFavoriteTab brokers={brokers} range={range} />}
         {mounted && tab === "performance" && <BrokerPerformanceSection />}
       </div>
