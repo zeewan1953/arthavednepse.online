@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import ShareHubEmbed from "@/components/level/ShareHubEmbed";
+import TradingChart from "@/components/level/TradingChart";
 
 type Zone = { low: number; high: number };
 type Pick = {
@@ -147,8 +147,8 @@ export default function LevelTradingPage() {
 
 
 
-      {/* ShareHub technical chart (iframe test) */}
-      <ShareHubEmbed />
+      {/* TradingView-style interactive chart (stored data) */}
+      <TradingChart />
 
       {/* Market condition + last updated */}
       <div className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5">
