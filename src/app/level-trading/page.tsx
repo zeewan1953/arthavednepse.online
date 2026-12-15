@@ -1,5 +1,6 @@
 "use client";
 
+import NepseAlphaEmbed from "@/components/level/NepseAlphaEmbed";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -144,6 +145,9 @@ export default function LevelTradingPage() {
         <span className="rounded-full border border-[#d4af37]/50 px-2.5 py-1 text-[10px] font-bold text-[#d4af37]">प्रयोगात्मक</span>
       </div>
 
+
+      {/* nepsealpha chart: their own free embed widget, their data */}
+      <NepseAlphaEmbed />
 
       {/* Market condition + last updated */}
       <div className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5">
