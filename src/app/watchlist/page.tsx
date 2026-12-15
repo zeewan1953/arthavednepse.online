@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { usePoll } from "@/lib/useLive";
 import type { LiveMarketData } from "@/lib/types";
+import FloorsheetLiveToday from "@/components/floorsheet/FloorsheetLiveToday";
 
 type WatchlistStock = {
   symbol: string;
@@ -219,6 +220,11 @@ export default function WatchlistPage() {
             </div>
           </div>
         )}
+
+        {/* Floorsheet Live Today — new section inside More */}
+        <div className="mt-6">
+          <FloorsheetLiveToday />
+        </div>
 
         {/* Footer */}
         <div className="mt-6 rounded-lg border border-border bg-surface-2 p-4 text-center">

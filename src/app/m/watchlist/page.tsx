@@ -5,6 +5,7 @@ import type { LiveMarketData } from "@/lib/types";
 import MobileLayout from "@/components/mobile/MobileLayout";
 import MobileStockCard from "@/components/mobile/MobileStockCard";
 import Link from "next/link";
+import FloorsheetLiveToday from "@/components/floorsheet/FloorsheetLiveToday";
 
 type WatchlistStock = { symbol: string; addedAt: string };
 
@@ -134,6 +135,10 @@ export default function MobileWatchlist() {
             ))}
         </div>
       )}
+
+      <div className="mt-4">
+        <FloorsheetLiveToday compact />
+      </div>
 
       <div className="mt-3 text-center text-[9px] text-muted">
         {watchlist.length} शेयर · हरेक ३० सेकेन्डमा अपडेट
