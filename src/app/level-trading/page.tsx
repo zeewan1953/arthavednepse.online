@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import LightweightChart from "@/components/level/LightweightChart";
 
 type Zone = { low: number; high: number };
 type Pick = {
@@ -145,6 +146,9 @@ export default function LevelTradingPage() {
       </div>
 
 
+
+      {/* TradingView Lightweight Charts — database stored candles */}
+      <LightweightChart />
 
       {/* Market condition + last updated */}
       <div className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5">
