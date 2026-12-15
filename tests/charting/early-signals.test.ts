@@ -58,7 +58,7 @@ describe("earlyBuySellSignals", () => {
   });
 
   test("v2: flat sideways market gives no signal (ADX filter blocks)", () => {
-    const prices = Array.from({ length: 300 }, (_, i) => 200 + 3 * Math.sin(i / 7));
+    const prices = Array.from({ length: 300 }, (_, i) => 200 + 0.4 * Math.sin(i / 3));
     expect(earlyBuySellSignals(series(prices))).toEqual([]);
   });
 

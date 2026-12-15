@@ -18,6 +18,15 @@
  *     bars are used. BUY needs higher-timeframe EMA(1) above EMA(50);
  *     SELL needs it below.
  *
+ * Pending entry: a cross may confirm up to 10 bars later. On the exact
+ * cross bar ADX is often still below 25, RSI may not have crossed 50
+ * yet, and the higher-timeframe bar may not have closed. So a cross
+ * opens a pending entry. While pending - and while EMA1 stays on the
+ * cross side - entry fires on the first bar where ADX>25, RSI agrees,
+ * and the higher-timeframe trend agrees. If EMA1 crosses back, or 10
+ * bars pass, the pending entry is dropped. No look-ahead: the signal
+ * bar is the confirmation bar itself.
+ *
  * Exit rules (first hit wins; an exit in a long shows as SELL, an exit
  * in a short shows as BUY, so sides always alternate):
  *   - Opposite EMA(1)/EMA(50) cross.
@@ -51,6 +60,7 @@ const CHANDELIER_PERIOD = 22;
 const CHANDELIER_MULT = 3;
 const ADX_MIN = 25;
 const MIN_GAP_BARS = 3;
+const PENDING_BARS = 10;
 
 // ─── Major swing structure (confirmed, non-repainting) ───────────────────
 // A swing candidate at bar i is CONFIRMED only at bar i + RIGHT_BARS, when
@@ -265,6 +275,9 @@ export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
 
   const out: EarlySignal[] = [];
   let pos = 0; // 1 = in long, -1 = in short, 0 = flat
+  let lastSide: EarlySignalSide | null = null;
+  let pending = 0; // 1 = pending long after a cross-up, -1 = pending short
+  let pendingStart = -Infinity;
   let lastIndex = -Infinity;
 
   const crossUpAt = (i: number) =>
@@ -288,8 +301,13 @@ export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
 
     const push = (side: EarlySignalSide, newPos: number) => {
       if (i - lastIndex < MIN_GAP_BARS) return false;
+      // Sides always alternate: after a BUY the next marker must be a
+      // SELL and vice versa. Entries that would repeat the previous
+      // side are skipped; exits always flip because pos is opposite.
+      if (out.length && lastSide === side) return false;
       out.push({ time: b.t, side, tier: "confirmed", index: i });
       lastIndex = i;
+      lastSide = side;
       pos = newPos;
       return true;
     };
@@ -305,7 +323,17 @@ export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
       continue;
     }
 
-    // Flat: entry needs cross + ADX>25 + RSI confirm + HTF trend agree.
+    // Flat: a cross opens a pending entry (confirmed within PENDING_BARS).
+    if (crossUp) { pending = 1; pendingStart = i; }
+    else if (crossDn) { pending = -1; pendingStart = i; }
+    if (pending === 0) continue;
+    // Cancel pending if EMA1 crossed back or the window expired.
+    const stillAbove = emaFast[i] != null && emaSlow[i] != null && emaFast[i]! > emaSlow[i]!;
+    const stillBelow = emaFast[i] != null && emaSlow[i] != null && emaFast[i]! < emaSlow[i]!;
+    if ((pending === 1 && !stillAbove) || (pending === -1 && !stillBelow) || i - pendingStart > PENDING_BARS) {
+      pending = 0;
+      continue;
+    }
     const adxOk = adxNow != null && adxNow > ADX_MIN;
     if (!adxOk || rsiNow == null || rsiPrev == null) continue;
     const htTrend = higherTrendAt(bars, i, ht, htFast, htSlow);
@@ -313,10 +341,10 @@ export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
     // neutral (0) and must not block an otherwise valid entry.
     const htOkUp = htTrend === 1 || htTrend === 0;
     const htOkDn = htTrend === -1 || htTrend === 0;
-    if (crossUp && rsiNow >= 50 && rsiNow > rsiPrev && htOkUp) {
-      push("BUY", 1);
-    } else if (crossDn && rsiNow <= 50 && rsiNow < rsiPrev && htOkDn) {
-      push("SELL", -1);
+    if (pending === 1 && rsiNow >= 50 && rsiNow > rsiPrev && htOkUp) {
+      if (push("BUY", 1)) pending = 0;
+    } else if (pending === -1 && rsiNow <= 50 && rsiNow < rsiPrev && htOkDn) {
+      if (push("SELL", -1)) pending = 0;
     }
   }
   return out;

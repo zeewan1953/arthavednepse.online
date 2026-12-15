@@ -3527,7 +3527,7 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
 
               color: s.side === "BUY" ? "#00cc44" : "#e60000",
 
-              text: zoomedIn ? s.side : "",
+              text: s.side,
 
               size: zoomedIn ? 1 : 0.8,
 
