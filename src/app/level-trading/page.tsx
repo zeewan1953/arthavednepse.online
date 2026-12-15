@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import NepseAlphaChart from "@/components/level/NepseAlphaChart";
 
 type Zone = { low: number; high: number };
 type Pick = {
@@ -145,9 +144,6 @@ export default function LevelTradingPage() {
         <span className="rounded-full border border-[#d4af37]/50 px-2.5 py-1 text-[10px] font-bold text-[#d4af37]">प्रयोगात्मक</span>
       </div>
 
-      {/* NEPSE chart: TradingView Advanced Chart (the chart nepsealpha
-          shows) on our stored datafeed. All controls live in the chart. */}
-      <NepseAlphaChart />
 
       {/* Market condition + last updated */}
       <div className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5">
