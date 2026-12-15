@@ -66,3 +66,6 @@ __pycache__/
 
 .vercel
 .env*
+
+# agent runtime files (state, control, heartbeat, notifications)
+/data/agent/

@@ -12,7 +12,7 @@ import { getStockDailyDirect, getIndexDailyDirect } from "@/lib/charting/nepse-d
 
 import { fetchShareHubRecentDaily } from "@/lib/dual-source";
 
-import { aggregateRealIntraday, canFormDailyCandle, isNepseSessionMinute, nptDayKey } from "@/lib/charting/intraday-calendar";
+import { aggregateRealIntraday, canFormDailyCandle, isNepseSessionMinute, mergeSessionBars, nptDayKey } from "@/lib/charting/intraday-calendar";
 
 /**
 
@@ -86,7 +86,7 @@ export function intradayMinutes(res: ChartResolution): number {
 
  */
 
-export function aggregateIntraday(rows: { ts: number; open: number; high: number; low: number; close: number; volume: number }[], minutes: number): AggBar[] {
+export function aggregateIntraday(rows: { ts: number; open: number; high: number; low: number; close: number; volume: number | null }[], minutes: number): AggBar[] {
 
   return aggregateRealIntraday(rows, minutes);
 
@@ -316,7 +316,7 @@ async function buildFullIntraday(opts: {
 
   // is never padded with a fabricated day candle.
 
-  let pastMinutes: Array<{ ts: number; open: number; high: number; low: number; close: number; volume: number }> = [];
+  let pastMinutes: Array<{ ts: number; open: number; high: number; low: number; close: number; volume: number | null }> = [];
 
   try {
 
@@ -324,7 +324,7 @@ async function buildFullIntraday(opts: {
 
     pastMinutes = raw
 
-      .map((r) => ({ ts: r.ts, open: r.open, high: r.high, low: r.low, close: r.close, volume: r.volume }))
+      .map((r) => ({ ts: r.ts, open: r.open, high: r.high, low: r.low, close: r.close, volume: (r.volume ?? 0) > 0 ? r.volume : null }))
 
       .filter((r) => Number.isFinite(r.close) && r.close > 0);
 
@@ -346,31 +346,15 @@ async function buildFullIntraday(opts: {
 
   let bars: AggBar[] = [...pastAgg, ...todayAgg].sort((a, b) => a.t - b.t);
 
-  // de-dup on identical timestamps
+  // De-dup on identical timestamps. Volume is never summed: stored candles
 
-  const seen = new Map<number, AggBar>();
+  // and live ticks can describe the same trades, and adding them counts each
 
-  for (const b of bars) {
+  // trade twice (the cause of the fast-growing, wrong volume). The larger
 
-    const cur = seen.get(b.t);
+  // known volume wins; an unknown volume stays null, never a zero.
 
-    if (!cur) seen.set(b.t, { ...b });
-
-    else {
-
-      cur.h = Math.max(cur.h, b.h);
-
-      cur.l = Math.min(cur.l, b.l);
-
-      cur.c = b.c;
-
-      cur.v = cur.v == null || b.v == null ? cur.v ?? b.v : cur.v + b.v;
-
-    }
-
-  }
-
-  bars = [...seen.values()].sort((a, b) => a.t - b.t);
+  bars = mergeSessionBars(bars, []);
 
   if (fromSec > 0) bars = bars.filter((b) => b.t + minutes * 60 > fromSec);
 
@@ -386,7 +370,11 @@ function intradayPayload(bars: AggBar[]): HistoryPayload {
 
   if (bars.length === 0) return { s: "no_data", errmsg: "No intraday trading data for this symbol and timeframe. Switch to 1D for the daily chart." };
 
-  const hasVolume = bars.some((b) => b.v != null && b.v > 0);
+  // Report volume only when every bar has a known positive volume. A missing
+
+  // volume is not zero, and the chart must not draw a zero-volume candle.
+
+  const hasVolume = bars.length > 0 && bars.every((b) => b.v != null && b.v > 0);
 
   return {
 
@@ -402,7 +390,7 @@ function intradayPayload(bars: AggBar[]): HistoryPayload {
 
     c: bars.map((b) => b.c),
 
-    ...(hasVolume ? { v: bars.map((b) => b.v ?? 0) } : { no_volume: true }),
+    ...(hasVolume ? { v: bars.map((b) => b.v as number) } : { no_volume: true }),
 
   };
 
@@ -602,9 +590,9 @@ export async function buildHistory(
 
           persistedGraphSig.set(info.symbol, sig);
 
-          const oneMin = aggregateIntraday(pts.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: 0 })), 1);
+          const oneMin = aggregateIntraday(pts.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: null })), 1);
 
-          void saveIntradayCandles(info.symbol, oneMin.map((b) => ({ ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v ?? 0 })));
+          void saveIntradayCandles(info.symbol, oneMin.map((b) => ({ ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v })));
 
         }
 
@@ -612,7 +600,7 @@ export async function buildHistory(
 
     }
 
-    const todayBars = aggregateIntraday(pts.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: 0 })), minutes);
+    const todayBars = aggregateIntraday(pts.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: null })), minutes);
 
     const bars = await buildFullIntraday({ symbol: info.symbol, kind: info.kind, minutes, todayBars, fromSec, toSec, countback, dayRows: undefined });
 
@@ -644,9 +632,9 @@ export async function buildHistory(
 
     ]);
 
-    const todayPts: Array<{ ts: number; open: number; high: number; low: number; close: number; volume: number }> = [];
+    const todayPts: Array<{ ts: number; open: number; high: number; low: number; close: number; volume: number | null }> = [];
 
-    for (const r of dbRaw) todayPts.push({ ts: r.ts, open: r.open, high: r.high, low: r.low, close: r.close, volume: r.volume });
+    for (const r of dbRaw) todayPts.push({ ts: r.ts, open: r.open, high: r.high, low: r.low, close: r.close, volume: (r.volume ?? 0) > 0 ? r.volume : null });
 
     for (const [ts, price] of sgraph) {
 
@@ -654,7 +642,7 @@ export async function buildHistory(
 
       if (toSec > 0 && ts > toSec) continue;
 
-      todayPts.push({ ts, open: price, high: price, low: price, close: price, volume: 0 });
+      todayPts.push({ ts, open: price, high: price, low: price, close: price, volume: null });
 
     }
 
@@ -674,9 +662,9 @@ export async function buildHistory(
 
           persistedGraphSig.set(info.symbol, sig);
 
-          const oneMin = aggregateIntraday(sgraph.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: 0 })), 1);
+          const oneMin = aggregateIntraday(sgraph.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: null })), 1);
 
-          void saveIntradayCandles(info.symbol, oneMin.map((b) => ({ ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v ?? 0 })));
+          void saveIntradayCandles(info.symbol, oneMin.map((b) => ({ ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v })));
 
         }
 

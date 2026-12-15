@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-14T22:03:36.152Z",
+  "sources": [
+    {
+      "id": "nepse-direct",
+      "name": "NEPSE direct API",
+      "url": "https://www.nepalstock.com.np",
+      "enabled": true,
+      "managedBy": "existing",
+      "method": "existing",
+      "datasets": [
+        "daily-bars",
+        "index-daily",
+        "floorsheet"
+      ],
+      "schedule": {
+        "kind": "interval",
+        "minutes": 10
+      },
+      "rateLimit": {
+        "minIntervalMs": 60000,
+        "maxPerHour": 120
+      },
+      "requiresBrowser": false,
+      "notes": "Owned by src/lib/live-sync.ts and src/lib/broker-daily-sync.ts. Listed for visibility only.",
+      "createdAt": "2026-12-14T00:00:00.000Z",
+      "updatedAt": "2026-12-14T00:00:00.000Z"
+    },
+    {
+      "id": "merolagani",
+      "name": "MeroLagani market summary",
+      "url": "https://merolagani.com",
+      "enabled": true,
+      "managedBy": "existing",
+      "method": "existing",
+      "datasets": [
+        "daily-bars",
+        "broker-summary"
+      ],
+      "schedule": {
+        "kind": "interval",
+        "minutes": 10
+      },
+      "rateLimit": {
+        "minIntervalMs": 60000,
+        "maxPerHour": 120
+      },
+      "requiresBrowser": false,
+      "notes": "Owned by src/lib/merolagani.ts and src/lib/live-sync.ts. Listed for visibility only.",
+      "createdAt": "2026-12-14T00:00:00.000Z",
+      "updatedAt": "2026-12-14T00:00:00.000Z"
+    },
+    {
+      "id": "sharehub",
+      "name": "ShareHub public API",
+      "url": "https://sharehubnepal.com",
+      "enabled": true,
+      "managedBy": "existing",
+      "method": "existing",
+      "datasets": [
+        "daily-bars"
+      ],
+      "schedule": {
+        "kind": "interval",
+        "minutes": 30
+      },
+      "rateLimit": {
+        "minIntervalMs": 120000,
+        "maxPerHour": 60
+      },
+      "requiresBrowser": false,
+      "notes": "Owned by src/lib/dual-source.ts (verification only). Broker detail endpoints are paid and not used.",
+      "createdAt": "2026-12-14T00:00:00.000Z",
+      "updatedAt": "2026-12-14T00:00:00.000Z"
+    },
+    {
+      "id": "sharesansar-dataset",
+      "name": "ShareSansar daily floorsheet dataset",
+      "url": "https://raw.githubusercontent.com/zeutonx/NEPSE-Data/main/data/floorsheet/daily",
+      "enabled": true,
+      "managedBy": "existing",
+      "method": "dataset",
+      "datasets": [
+        "floorsheet"
+      ],
+      "schedule": {
+        "kind": "daily",
+        "time": "18:00"
+      },
+      "rateLimit": {
+        "minIntervalMs": 600000,
+        "maxPerHour": 6
+      },
+      "requiresBrowser": false,
+      "notes": "Past-day safety net inside src/lib/broker-daily-sync.ts. Listed for visibility only.",
+      "createdAt": "2026-12-14T00:00:00.000Z",
+      "updatedAt": "2026-12-14T00:00:00.000Z"
+    }
+  ]
+}

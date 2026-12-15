@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
 
@@ -412,11 +412,20 @@ const saveCachedBars = (key: string, bars: Bar[]) => {
 
 };
 
+/* Old cache (before the no-volume fix) stored v:0 for unknown volume.
+   A real candle with zero volume on a traded day is a suspended-symbol
+   flat bar, never a real intraday bar, so in the cache 0 = unknown.
+   Map it to the -1 unknown marker; real positive volumes pass through. */
+
+const normalizeCachedBars = (list: Bar[]): Bar[] => list.map((b) => (b.v === 0 ? { ...b, v: -1 } : b));
+
 const INDEX_NAMES = ["NEPSE INDEX","SENSITIVE INDEX","FLOAT INDEX","SENSITIVE FLOAT INDEX","BANKING SUBINDEX","DEVELOPMENT BANK INDEX","FINANCE INDEX","HOTELS AND TOURISM INDEX","HYDROPOWER INDEX","INVESTMENT INDEX","LIFE INSURANCE","MANUFACTURING AND PROCESSING","MICROFINANCE INDEX","MUTUAL FUND","NON LIFE INSURANCE","OTHERS INDEX","TRADING INDEX"];
 
 const TIMEFRAMES: Array<{ key: Resolution; label: string; enabled: boolean }> = [
 
   { key: "1", label: "1m", enabled: true },
+
+  { key: "3", label: "3m", enabled: true },
 
   { key: "5", label: "5m", enabled: true },
 
@@ -436,26 +445,45 @@ const TIMEFRAMES: Array<{ key: Resolution; label: string; enabled: boolean }> = 
 
 const isIntradayRes = (r: Resolution) => r !== "1D" && r !== "1W" && r !== "1M";
 
-/* A candle is real only inside a NEPSE session: Mon-Fri, 11:00-15:00 NPT.
+/* A candle is real inside the era-aware NEPSE session (client copy of
 
-   Closed-day candles (Sat/Sun, e.g. a stale cache) are dropped on the
+   isNepseSessionMinute / isNepseTradingDay from charting/calendar; the
 
-   client too, so they can never be drawn even if they arrive. */
+   client cannot import the server calendar). Before 6 Apr 2026 Sunday
+
+   trades and Friday is closed except verified 2022 Friday sessions.
+
+   Daily candle times are 00:00 UTC of the trade date, so the NPT date is
+
+   that UTC date plus 5:45: before midnight UTC the date is still the
+
+   same calendar day; the weekday read below shifts by +20700s to match
+
+   the server isNepseTradingDay result. */
+
+const nptWeekdayOf = (ymd: string): number => new Date(`${ymd}T12:00:00+05:45`).getUTCDay();
+
+const isClientTradingDay = (ymd: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return false;
+  const dow = nptWeekdayOf(ymd);
+  if (ymd < "2026-04-06") {
+    if (dow === 6) return false;
+    if (dow === 5 && !(ymd >= "2022-05-01" && ymd <= "2022-09-30")) return false;
+  } else {
+    if (dow === 6 || dow === 0) return false;
+  }
+  return true;
+};
 
 const isRealCandleT = (t: number, intraday: boolean) => {
-
-  const d = new Date(((intraday ? t + 20700 : t) ) * 1000);
-
-  const dow = d.getUTCDay();
-
-  if (dow === 0 || dow === 6) return false;
-
+  if (!Number.isFinite(t)) return false;
+  const dSec = intraday ? t + 20700 : t;
+  const d = new Date(dSec * 1000);
+  const ymd = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+  if (!isClientTradingDay(ymd)) return false;
   if (!intraday) return true;
-
   const mins = d.getUTCHours() * 60 + d.getUTCMinutes();
-
   return mins >= 660 && mins < 900;
-
 };
 
 const onlyRealBars = (list: Bar[], intraday: boolean) => list.filter((b) => isRealCandleT(b.t, intraday));
@@ -1466,6 +1494,14 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const markersRef = useRef<{ detach: () => void } | null>(null);
 
+  // Symbol|resolution the current candle/volume series were built for.
+  // On a switch the old series are removed and rebuilt fresh (the same
+  // path as first load); reusing them left the plot blank because the
+  // library kept the previous timeframe's time points.
+  const seriesBuiltForRef = useRef("");
+
+  const justRebuiltRef = useRef(false);
+
   /* ARTHAVED NEPSE – Smart Reversal trendline anchors (confirmed major swings).
 
      Rendered by drawOverlay as plain SVG lines; never a series or panel. */
@@ -1912,7 +1948,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
     const cached = readCachedBars(cacheKey);
 
-    if (cached) { setBars(onlyRealBars(cached.bars, isIntradayRes(resolution))); setStatus("ready"); setLoadedAt(cached.savedAt); }
+    if (cached) { setBars(onlyRealBars(normalizeCachedBars(cached.bars), isIntradayRes(resolution))); setStatus("ready"); setLoadedAt(cached.savedAt); }
 
     else { setStatus((s) => (s === "ready" && barsRef.current.length ? s : "loading")); }
 
@@ -1958,13 +1994,28 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
           })), isIntradayRes(resolution));
 
-          setBars(list);
+          // Honest volume: when the source gives no volume (no_volume),
+
+          // volume stays unknown. This client keeps v as a number for the
+
+          // indicators, so unknown is marked with -1 and treated as
+
+          // unknown everywhere volume is drawn or summed: the volume pane
+
+          // is skipped, and OBV/MFI-style math sees v <= 0 as no volume.
+          // Real volume is always > 0, so -1 can never be a real candle.
+
+          const noVol = !!json.no_volume || !json.v;
+
+          const withVol = noVol ? list.map((b) => ({ ...b, v: -1 })) : list;
+
+          setBars(withVol);
 
           setStatus("ready");
 
           setLoadedAt(Date.now());
 
-          saveCachedBars(cacheKey, list);
+          saveCachedBars(cacheKey, withVol);
 
           /* fit once per new symbol/resolution only */
 
@@ -2106,17 +2157,21 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
         if (dead || json.s !== "ok") return;
 
-        const list: Bar[] = onlyRealBars(json.t.map((t: number, i: number) => ({ t, o: json.o[i], h: json.h[i], l: json.l[i], c: json.c[i], v: json.v ? json.v[i] : 0 })), isIntradayRes(resolution));
+                  const list: Bar[] = onlyRealBars(json.t.map((t: number, i: number) => ({ t, o: json.o[i], h: json.h[i], l: json.l[i], c: json.c[i], v: json.v ? json.v[i] : 0 })), isIntradayRes(resolution));
+
+        const noVol = !!json.no_volume || !json.v;
+
+        const listV = noVol ? list.map((b) => ({ ...b, v: -1 })) : list;
 
         setBars((prev) => {
 
           const last = prev[prev.length - 1];
 
-          const tail = last ? list.filter((b) => b.t > last.t) : list;
+          const tail = last ? listV.filter((b) => b.t > last.t) : listV;
 
-          const head = last ? list.find((b) => b.t === last.t) : undefined;
+          const head = last ? listV.find((b) => b.t === last.t) : undefined;
 
-          if (!tail.length && (!head || (head.o === last.o && head.h === last.h && head.l === last.l && head.c === last.c && (head.v ?? 0) === (last.v ?? 0)))) return prev;
+          if (!tail.length && (!head || (head.o === last.o && head.h === last.h && head.l === last.l && head.c === last.c && head.v === last.v))) return prev;
 
           const merged = head ? [...prev.slice(0, -1), head, ...tail] : [...prev, ...tail];
 
@@ -2156,7 +2211,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
           if (json.s === "ok") {
 
-            next[s] = onlyRealBars(json.t.map((t: number, i: number) => ({ t, o: json.o[i], h: json.h[i], l: json.l[i], c: json.c[i], v: json.v ? json.v[i] : 0 })), isIntradayRes(resolution));
+            next[s] = onlyRealBars(json.t.map((t: number, i: number) => ({ t, o: json.o[i], h: json.h[i], l: json.l[i], c: json.c[i], v: json.v ? json.v[i] : (json.no_volume ? -1 : 0) })), isIntradayRes(resolution));
 
           }
 
@@ -2606,7 +2661,7 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
      prepending older bars never shifts existing drawings or markers. */
 
-  useMemo(() => {
+  useLayoutEffect(() => {
 
     const map = new Map<number, number>();
 
@@ -2614,7 +2669,7 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
     ordinalByTimeRef.current = map;
 
-    return null;
+    return undefined;
 
   }, [bars, resolution]);
 
@@ -2652,7 +2707,7 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
        drawings and indicators stay untouched. */
 
-    if (!replayOnRef.current && chartType === "candles" && !compare.length && showVolume) {
+    if (!replayOnRef.current && chartType === "candles" && !compare.length && showVolume && seriesBuiltForRef.current === `${symbol}|${resolution}`) {
 
       const src = liveBarsRef.current.length ? liveBarsRef.current : barsRef.current;
 
@@ -2666,7 +2721,9 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
         const prevSig = lastTailSigRef.current;
 
-        if (prevSig && prevSig.split("|").slice(0, 4).join("|") === sig.split("|").slice(0, 4).join("|")) {
+        // Fast path only when symbol/res/count/first/last all match the
+        // previous tail signature. A timeframe switch must rebuild fully.
+        if (prevSig && prevSig.split("|").slice(0, 5).join("|") === sig.split("|").slice(0, 5).join("|")) {
 
           try {
 
@@ -2683,6 +2740,8 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
             }
 
             lastTailSigRef.current = sig;
+
+            seriesBuiltForRef.current = `${symbol}|${resolution}`;
 
             drawOverlay();
 
@@ -2703,6 +2762,26 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
        price series itself, but the glass series is created once above and
 
        only needs setData. Remove every other price series. */
+
+    // Symbol/timeframe switch: the previous series still hold the old
+    // timeframe's time points, and re-feeding them with new ordinal times
+    // left the plot blank (the library's time scale did not rebuild).
+    // Remove candle+volume and let the code below recreate them fresh,
+    // exactly like the first load which always worked.
+    const buildKey = `${symbol}|${resolution}`;
+    const newDataReady = lastFitKey.current.startsWith(`${buildKey}|`);
+    if (seriesBuiltForRef.current && seriesBuiltForRef.current !== buildKey && newDataReady) {
+      seriesBuiltForRef.current = buildKey;
+      try { markersRef.current?.detach(); } catch { /* old series gone */ }
+      markersRef.current = null;
+      for (const k of ["candles", "volume"]) {
+        const old = seriesRef.current[k];
+        if (old) { try { chart.removeSeries(old); } catch { /* stale */ } delete seriesRef.current[k]; }
+      }
+      lastTailSigRef.current = "";
+      justRebuiltRef.current = true;
+    }
+    if (!seriesBuiltForRef.current) seriesBuiltForRef.current = buildKey;
 
     for (const key of ["bars", "line", "area", "baseline", "compare", ...Object.keys(seriesRef.current).filter((k) => k.startsWith("cmp-"))]) {
 
@@ -2772,7 +2851,12 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
        Flat rows WITH real volume are real trades and stay. */
 
-    const drawBars = srcBars.filter((b) => isValidOhlc(b) && !(b.o === b.h && b.h === b.l && b.l === b.c && !(b.v > 0)));
+    // Flat bars (O=H=L=C) with no volume are fake fills on daily bars
+    // (suspended/holiday rows) and stay dropped there. Intraday flat bars
+    // are real session minutes where the price simply did not change;
+    // dropping them (72% of 1m bars) leaves gaps and an empty-looking
+    // chart, so intraday keeps them. Nothing is invented either way.
+    const drawBars = srcBars.filter((b) => isValidOhlc(b) && (intraday || !(b.o === b.h && b.h === b.l && b.l === b.c && !(b.v > 0))));
 
     void intraday;
 
@@ -2790,7 +2874,7 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
       }
 
-      seriesRef.current.bars.setData(drawBars.map(toBar));
+      if (drawBars.length) { try { seriesRef.current.bars.setData(drawBars.map(toBar)); } catch { /* switch in progress */ } }
 
     } else if (chartType === "candles" || chartType === "hollow" || chartType === "heikin") {
 
@@ -2820,7 +2904,29 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
       }
 
-      seriesRef.current.candles?.setData(flatData as never);
+      // Never feed an empty array: lightweight-charts throws while the
+      // time scale is empty during a timeframe switch. Keep the previous
+      // points until real bars for the new timeframe are ready.
+      if (flatData.length) { try { seriesRef.current.candles?.setData(flatData as never); } catch { /* switch in progress */ } }
+
+      // Fresh series after a switch start with an empty time scale; the
+      // fetch effect's fit ran before the series existed. Re-fit in the
+      // next frame so the new bars are actually in view.
+      if (justRebuiltRef.current) {
+        justRebuiltRef.current = false;
+        const fitChart = chartRef.current;
+        const fitListLen = srcBars.length;
+        requestAnimationFrame(() => {
+          try {
+            const ch2 = chartRef.current;
+            if (!ch2 || !fitListLen) return;
+            const ts2 = ch2.timeScale();
+            const cur = ts2.getVisibleLogicalRange();
+            const needsFit = !cur || (cur.to as number) < fitListLen - 2 || (cur.from as number) > fitListLen;
+            if (needsFit) ts2.fitContent();
+          } catch { /* view not ready */ }
+        });
+      }
 
     } else if (chartType === "baseline") {
 
@@ -2838,7 +2944,7 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
       });
 
-      base.setData(safeLine(srcBars.map((b, i) => ({ time: timeOf(b.t, i), value: b.c }))));
+      try { base.setData(safeLine(srcBars.map((b, i) => ({ time: timeOf(b.t, i), value: b.c })))); } catch { /* switch in progress */ }
 
       seriesRef.current.baseline = base;
 
@@ -2848,7 +2954,7 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
         const area = chart.addSeries(AreaSeries, { lineColor: "#2563EB", topColor: "#2563EB33", bottomColor: "#2563EB08", lineWidth: 2 });
 
-        area.setData(safeLine(srcBars.map((b, i) => ({ time: timeOf(b.t, i), value: b.c }))));
+        try { area.setData(safeLine(srcBars.map((b, i) => ({ time: timeOf(b.t, i), value: b.c })))); } catch { /* switch in progress */ }
 
         seriesRef.current.area = area;
 
@@ -2856,7 +2962,7 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
         const line = chart.addSeries(LineSeries, { color: "#2563EB", lineWidth: 2 });
 
-        line.setData(safeLine(srcBars.map((b, i) => ({ time: timeOf(b.t, i), value: b.c }))));
+        try { line.setData(safeLine(srcBars.map((b, i) => ({ time: timeOf(b.t, i), value: b.c })))); } catch { /* switch in progress */ }
 
         seriesRef.current.line = line;
 
@@ -2880,7 +2986,7 @@ chart.panes()[0].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
       // flash out during pan/zoom.
 
-      const volData = drawBars.filter((b) => finite(b.v) && b.v >= 0).map((b, i) => ({ time: timeOf(b.t, i), value: b.v, color: b.c >= b.o ? VOL_UP : VOL_DOWN }));
+      const volData = drawBars.filter((b) => finite(b.v) && b.v > 0).map((b, i) => ({ time: timeOf(b.t, i), value: b.v, color: b.c >= b.o ? VOL_UP : VOL_DOWN }));
 
       if ((seriesRef.current.volume as never) == null) {
 
@@ -2900,13 +3006,13 @@ chart.panes()[1].setStretchFactor(holderRef.current && isPortraitPhoneWidth(hold
 
         const vol = chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: true, priceFormat: { type: "volume" } }, volPane);
 
-        vol.setData(volData);
+        if (volData.length) { try { vol.setData(volData); } catch { /* switch in progress */ } }
 
         seriesRef.current.volume = vol;
 
       } else {
 
-        seriesRef.current.volume.setData(volData);
+        if (volData.length) { try { seriesRef.current.volume.setData(volData); } catch { /* switch in progress */ } }
 
       }
 
@@ -4198,7 +4304,7 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
 
             if (json.s === "ok" && Array.isArray(json.t) && json.t.length) {
 
-              const older: Bar[] = json.t.map((t: number, i: number) => ({ t, o: json.o[i], h: json.h[i], l: json.l[i], c: json.c[i], v: json.v ? json.v[i] : 0 })).filter((b: Bar) => b.t < oldest);
+              const older: Bar[] = json.t.map((t: number, i: number) => ({ t, o: json.o[i], h: json.h[i], l: json.l[i], c: json.c[i], v: json.v ? json.v[i] : (json.no_volume ? -1 : 0) })).filter((b: Bar) => b.t < oldest);
 
               if (older.length >= 20) {
 
@@ -6426,6 +6532,8 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
   const shownVol = shown ? (bars.find((b) => b.t === shown.t)?.v ?? shown.v) : 0;
 
+  const shownVolText = shown && shownVol > 0 ? fmtVal(shownVol) : "—";
+
   /* RSI/MACD sync check: the value in the legend and the pane's last point
 
      come from the same bars, the same period and the same function, so they
@@ -6634,7 +6742,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
       ref={wrapRef}
 
-      className={`glass-panel relative w-full max-w-full overflow-hidden ${fill ? "flex h-full min-h-0 flex-col rounded-none border-0" : "rounded-md"} ${isMobileView && mobileExpanded ? "fixed inset-0 z-[70] flex flex-col bg-surface" : ""} ${dark ? "" : ""}`}
+      className={`glass-panel relative mx-auto w-full max-w-full overflow-hidden ${fill ? "flex h-full min-h-0 flex-col rounded-none border-0" : "rounded-md"} ${isMobileView && mobileExpanded ? "fixed inset-0 z-[70] flex flex-col bg-surface" : ""} ${dark ? "" : ""}`}
 
     >
 

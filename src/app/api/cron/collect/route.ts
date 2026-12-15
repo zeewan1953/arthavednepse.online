@@ -89,8 +89,12 @@ export async function GET(req: NextRequest) {
 
       for (const stock of mero.stock.detail) {
         if (stock.lp <= 0 || stock.q <= 0) continue;
+        // Cumulative daily quantity is NOT a per-minute volume: the price
+        // point is real, its volume is unknown. Saving q here pinned the
+        // day total into one minute and, through the old max() merge, made
+        // that minute's volume grow with every refresh.
         const candle: IntradayCandle = {
-          ts: bucket, open: stock.lp, high: stock.lp, low: stock.lp, close: stock.lp, volume: stock.q,
+          ts: bucket, open: stock.lp, high: stock.lp, low: stock.lp, close: stock.lp, volume: null,
         };
         try { await saveIntradayCandles(stock.s, [candle]); collected++; } catch { /* continue */ }
       }
@@ -113,7 +117,7 @@ export async function GET(req: NextRequest) {
         const indexValue = Math.round((BASE_INDEX * (1 + avgPct / 100)) * 100) / 100;
         const indexCandle: IntradayCandle = {
           ts: bucket, open: indexValue, high: indexValue, low: indexValue, close: indexValue,
-          volume: active.reduce((a: number, s: any) => a + s.q, 0),
+          volume: null,
         };
         try { await saveIntradayCandles("NEPSE", [indexCandle]); collected++; } catch { /* continue */ }
       }

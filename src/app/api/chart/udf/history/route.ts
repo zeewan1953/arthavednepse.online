@@ -4,6 +4,10 @@ import { buildHistory, cachedJson, normalizeResolution } from "@/lib/charting/ud
 
 import { getDataVersion } from "@/lib/charting/store";
 
+import { requestData } from "@/lib/agent/intel/gateway";
+
+import { nptDayKey, isNepseSessionMinute } from "@/lib/charting/intraday-calendar";
+
 export const runtime = "nodejs";
 
 export const dynamic = "force-dynamic";
@@ -73,6 +77,95 @@ export async function GET(req: Request) {
   }
 
   try {
+
+    /* Atharv first for the six small frames (1,3,5,15,30,60). The gateway
+       reads verified stored minutes, aggregates them on session-anchored
+       NPT buckets, and returns honest freshness and missing volume.
+       Unknown volume stays null here and becomes no_volume below: the
+       chart never sees a zero-volume candle. When Atharv has no usable
+       bars (index symbols, a symbol with no stored minutes, a store
+       error), the legacy live path still runs unchanged: it merges the
+       NEPSE security graph with stored minutes and persists graph ticks
+       as real 1m candles. Nothing was removed; this is a read-order
+       switch through the gateway, with full rollback to the old path. */
+
+    const resNorm = normalizeResolution(resolutionRaw);
+
+    const smallMinutes =
+      resNorm === "1" || resNorm === "3" || resNorm === "5" ||
+      resNorm === "15" || resNorm === "30" || resNorm === "60"
+        ? Number(resNorm)
+        : 0;
+
+    if (smallMinutes > 0) {
+
+      try {
+
+        const gw = await requestData({
+
+          dataset: "intraday",
+
+          symbol: symbol.toUpperCase(),
+
+          timeframeMinutes: smallMinutes,
+
+          countback: countback && countback > 0 ? countback : 1500,
+
+          to: nptDayKey(Math.floor(Date.now() / 1000)),
+
+        });
+
+        const bars = (gw.data as { bars?: Array<{ t: number; o: number; h: number; l: number; c: number; v: number | null }> } | null)?.bars;
+
+        if (gw.ok && Array.isArray(bars) && bars.length > 0) {
+
+          const clean = bars.filter(
+
+            (b) =>
+
+              [b.o, b.h, b.l, b.c].every((n) => Number.isFinite(n) && n > 0) &&
+
+              b.h >= b.l && b.h >= Math.max(b.o, b.c) && b.l <= Math.min(b.o, b.c) &&
+
+              isNepseSessionMinute(b.t),
+
+          );
+
+          if (clean.length > 0) {
+
+            const hasVolume = clean.every((b) => b.v != null && b.v > 0);
+
+            return Response.json(
+
+              {
+
+                s: "ok",
+
+                t: clean.map((b) => b.t),
+
+                o: clean.map((b) => b.o),
+
+                h: clean.map((b) => b.h),
+
+                l: clean.map((b) => b.l),
+
+                c: clean.map((b) => b.c),
+
+                ...(hasVolume ? { v: clean.map((b) => b.v as number) } : { no_volume: true }),
+
+              },
+
+              { headers: { "x-atharv": "gateway" } },
+
+            );
+
+          }
+
+        }
+
+      } catch { /* fall through to the legacy live path */ }
+
+    }
 
     const version = await getDataVersion();
 

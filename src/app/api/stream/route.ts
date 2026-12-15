@@ -6,12 +6,23 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // ─── Candle Aggregator ─────────────────────────────────────────────────────
-type Candle = { t: number; o: number; h: number; l: number; c: number; v: number };
+// The caller passes MeroLagani's cumulative daily quantity `q`. Per-minute
+// volume is the DELTA of q between polls; adding q itself every poll counted
+// the whole day-so-far repeatedly (stage 2 semantics finding).
+type Candle = { t: number; o: number; h: number; l: number; c: number; v: number | null };
+
+/** Cumulative daily quantity -> this poll's traded volume (delta). */
+function volumeDelta(prevQ: number | null, q: number): number | null {
+  if (prevQ == null || !(q >= 0)) return null;
+  const d = q - prevQ;
+  return d > 0 ? d : 0;
+}
 
 class CandleAggregator {
   private candles: Candle[] = [];
   private current: Candle | null = null;
   private intervalSec: number;
+  private lastQ: number | null = null;
 
   constructor(intervalMin = 5, maxHistory = 200) {
     this.intervalSec = intervalMin * 60;
@@ -19,16 +30,18 @@ class CandleAggregator {
     this.candles = [];
   }
 
-  addTick(price: number, volume: number, ts: number): Candle | null {
+  addTick(price: number, cumulativeQ: number, ts: number): Candle | null {
     if (price <= 0) return null;
     const bucket = Math.floor(ts / this.intervalSec) * this.intervalSec;
+    const delta = volumeDelta(this.lastQ, cumulativeQ);
+    this.lastQ = cumulativeQ >= 0 ? cumulativeQ : this.lastQ;
 
     if (!this.current || bucket > this.current.t) {
-      // New candle period
+      // New candle period; the delta since the last poll belongs here.
       if (this.current) this.candles.push(this.current);
       // Trim history
       if (this.candles.length > 200) this.candles = this.candles.slice(-200);
-      this.current = { t: bucket, o: price, h: price, l: price, c: price, v: volume };
+      this.current = { t: bucket, o: price, h: price, l: price, c: price, v: delta };
       return { ...this.current };
     }
 
@@ -36,7 +49,7 @@ class CandleAggregator {
     this.current.h = Math.max(this.current.h, price);
     this.current.l = Math.min(this.current.l, price);
     this.current.c = price;
-    this.current.v += volume;
+    this.current.v = this.current.v == null ? delta : delta == null ? this.current.v : this.current.v + delta;
     return null; // no new candle closed
   }
 
@@ -57,13 +70,17 @@ const GLOBAL_CANDLES = new Map<string, Map<number, Candle>>();
 let lastDbFlush = 0;
 const DB_FLUSH_INTERVAL = 60_000; // flush to DB every 60s
 
-function updateGlobalCandle(symbol: string, price: number, volume: number, ts: number): Candle {
+const LAST_Q = new Map<string, number>();
+
+function updateGlobalCandle(symbol: string, price: number, cumulativeQ: number, ts: number): Candle {
   if (!GLOBAL_CANDLES.has(symbol)) GLOBAL_CANDLES.set(symbol, new Map());
   const map = GLOBAL_CANDLES.get(symbol)!;
   const bucket = Math.floor(ts / 60) * 60; // 1-min buckets
+  const delta = volumeDelta(LAST_Q.get(symbol) ?? null, cumulativeQ);
+  if (cumulativeQ >= 0) LAST_Q.set(symbol, cumulativeQ);
   const existing = map.get(bucket);
   if (!existing) {
-    const c = { t: bucket, o: price, h: price, l: price, c: price, v: volume };
+    const c = { t: bucket, o: price, h: price, l: price, c: price, v: delta };
     map.set(bucket, c);
     // Trim: keep last 500 candles per symbol
     if (map.size > 500) {
@@ -76,7 +93,7 @@ function updateGlobalCandle(symbol: string, price: number, volume: number, ts: n
   existing.h = Math.max(existing.h, price);
   existing.l = Math.min(existing.l, price);
   existing.c = price;
-  existing.v += volume;
+  existing.v = existing.v == null ? delta : delta == null ? existing.v : existing.v + delta;
   return { ...existing };
 }
 
@@ -193,7 +210,7 @@ export async function GET(req: Request) {
                 const dbCandles = await getIntradayCandles("NEPSE", undefined, undefined, 500);
                 if (dbCandles.length > 0) {
                   controller.enqueue(encoder.encode(sseEvent("history", dbCandles.map(c => ({
-                    t: c.ts, o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume,
+                    t: c.ts, o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume ?? 0,
                   })))));
                 } else {
                   const history = aggregator.getHistory();
@@ -238,7 +255,7 @@ export async function GET(req: Request) {
                   const dbCandles = await getIntradayCandles(symbol, undefined, undefined, 500);
                   if (dbCandles.length > 0) {
                     controller.enqueue(encoder.encode(sseEvent("history", dbCandles.map(c => ({
-                      t: c.ts, o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume,
+                      t: c.ts, o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume ?? 0,
                     })))));
                   } else {
                     const history = aggregator.getHistory();

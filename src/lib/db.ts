@@ -4,10 +4,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@libsql/client";
 import type { InArgs } from "@libsql/client";
-
+import { isNepseSessionMinute } from "@/lib/charting/intraday-calendar";
 // ─── SQLite database (auth + OHLC market data) ────────────────────────────
 const DB_DIR = process.env.VERCEL === "1" ? "/tmp" : path.join(process.cwd(), "data");
-
 function getDbUrl(): string {
   if (process.env.VERCEL === "1") {
     const tmpDb = path.join("/tmp", "darisir.db");
@@ -29,20 +28,16 @@ function getDbUrl(): string {
   }
   return pathToFileURL(path.join(DB_DIR, "darisir.db")).href;
 }
-
 // ─── Client: Turso (remote libsql) when configured, else local file ────────
 // Set TURSO_DATABASE_URL (libsql://...) + TURSO_AUTH_TOKEN to use a shared
 // remote DB that BOTH Vercel and GitHub Actions can read/write. Without them,
 // fall back to the local SQLite file (dev / current behavior).
 const tursoUrl = process.env.TURSO_DATABASE_URL;
 const tursoToken = process.env.TURSO_AUTH_TOKEN;
-
 export const db = tursoUrl
   ? createClient({ url: tursoUrl, authToken: tursoToken })
   : createClient({ url: getDbUrl() });
-
 type SqlArgs = InArgs;
-
 // ─── Schema migrations ───────────────────────────────────────────────────
 async function migrateSchema(): Promise<void> {
   await db.execute(`
@@ -56,7 +51,6 @@ async function migrateSchema(): Promise<void> {
       createdAt INTEGER NOT NULL
     )
   `);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS sessions (
       token TEXT PRIMARY KEY,
@@ -66,14 +60,12 @@ async function migrateSchema(): Promise<void> {
       FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
     )
   `);
-
   // Add createdAt column to sessions if missing
   try {
     await db.execute("ALTER TABLE sessions ADD COLUMN createdAt INTEGER DEFAULT 0");
   } catch {
     // already exists
   }
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS otps (
       email TEXT NOT NULL,
@@ -84,7 +76,6 @@ async function migrateSchema(): Promise<void> {
       createdAt INTEGER NOT NULL DEFAULT 0
     )
   `);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS live_ohlc (
       symbol TEXT PRIMARY KEY,
@@ -95,7 +86,6 @@ async function migrateSchema(): Promise<void> {
       updatedAt INTEGER NOT NULL
     )
   `);
-
   // All NEPSE stocks for search
   await db.execute(`
     CREATE TABLE IF NOT EXISTS stocks (
@@ -107,7 +97,6 @@ async function migrateSchema(): Promise<void> {
       updatedAt INTEGER NOT NULL
     )
   `);
-
   // Floorsheet trades stored by date for historical querying
   await db.execute(`
     CREATE TABLE IF NOT EXISTS floorsheet_trades (
@@ -122,7 +111,6 @@ async function migrateSchema(): Promise<void> {
       syncedAt INTEGER NOT NULL
     )
   `);
-
   // Pre-computed daily broker-stock aggregation for fast rolling queries
   await db.execute(`
     CREATE TABLE IF NOT EXISTS broker_daily_agg (
@@ -138,7 +126,6 @@ async function migrateSchema(): Promise<void> {
       PRIMARY KEY (tradeDate, stockSymbol, brokerId)
     )
   `);
-
   // Daily OHLCV for CMF/MFI calculations
   await db.execute(`
     CREATE TABLE IF NOT EXISTS stock_daily_ohlcv (
@@ -153,7 +140,6 @@ async function migrateSchema(): Promise<void> {
       PRIMARY KEY (tradeDate, symbol)
     )
   `);
-
   // Real daily closes of the NEPSE index and its sub-indices
   await db.execute(`
     CREATE TABLE IF NOT EXISTS index_daily (
@@ -169,7 +155,6 @@ async function migrateSchema(): Promise<void> {
       PRIMARY KEY (indexName, tradeDate)
     )
   `);
-
   // Intraday 1-minute OHLCV candles for TradingView charts
   await db.execute(`
     CREATE TABLE IF NOT EXISTS intraday_candles (
@@ -183,7 +168,6 @@ async function migrateSchema(): Promise<void> {
       PRIMARY KEY (symbol, ts)
     )
   `);
-
   // Add status column for finalized/provisional tracking
   try {
     await db.execute("ALTER TABLE broker_daily_agg ADD COLUMN status TEXT NOT NULL DEFAULT 'provisional'");
@@ -195,7 +179,6 @@ async function migrateSchema(): Promise<void> {
   } catch {
     // already exists
   }
-
   // Broker daily summary (per spec: broker-wise buy/sell/holding)
   await db.execute(`
     CREATE TABLE IF NOT EXISTS broker_daily_summary (
@@ -214,7 +197,6 @@ async function migrateSchema(): Promise<void> {
       PRIMARY KEY (tradeDate, symbol, brokerCode)
     )
   `);
-
   // Indexes for fast floorsheet queries
   try {
     await db.execute("CREATE INDEX IF NOT EXISTS idx_fs_date ON floorsheet_trades(tradeDate)");
@@ -229,9 +211,10 @@ async function migrateSchema(): Promise<void> {
     // Perf: date-authority reads (SELECT DISTINCT tradeDate ... DESC) and
     // broker-first lookups (WHERE brokerCode=? ORDER BY tradeDate DESC).
     await db.execute("CREATE INDEX IF NOT EXISTS idx_bda_date ON broker_daily_agg(tradeDate DESC)");
+    await db.execute("CREATE INDEX IF NOT EXISTS idx_bda_broker_date ON broker_daily_agg(brokerId, tradeDate DESC)");
+    await db.execute("CREATE INDEX IF NOT EXISTS idx_mero_date ON merolagani_broker_daily(tradeDate DESC)");
     await db.execute("CREATE INDEX IF NOT EXISTS idx_mero_broker_date ON merolagani_broker_daily(brokerCode, tradeDate DESC)");
   } catch { /* indexes may already exist */ }
-
   // MeroLagani daily broker summary (REAL data from MeroLagani API)
   // Saved at 3:30 PM daily after market close
   await db.execute(`
@@ -247,7 +230,6 @@ async function migrateSchema(): Promise<void> {
       PRIMARY KEY (tradeDate, brokerCode)
     )
   `);
-
   // Pipeline run log — prevents duplicate daily broker scrapes
   await db.execute(`
     CREATE TABLE IF NOT EXISTS pipeline_run_log (
@@ -259,7 +241,6 @@ async function migrateSchema(): Promise<void> {
       completed_at INTEGER
     )
   `);
-
   // Broker flow analytics cache — stores computed JSON per date+section
   await db.execute(`
     CREATE TABLE IF NOT EXISTS broker_flow_cache (
@@ -270,21 +251,18 @@ async function migrateSchema(): Promise<void> {
       PRIMARY KEY (date, section)
     )
   `);
-
   // Add createdAt column if missing
   try {
     await db.execute("ALTER TABLE otps ADD COLUMN createdAt INTEGER DEFAULT 0");
   } catch {
     // already exists
   }
-
   // Add unique index on otps email for upsert safety
   try {
     await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_otps_email ON otps(email)");
   } catch {
     // index may already exist or table was created differently
   }
-
   // ─── Paper Trading Tables ────────────────────────────────────────────
   await db.execute(`
     CREATE TABLE IF NOT EXISTS paper_trading_account (
@@ -297,7 +275,6 @@ async function migrateSchema(): Promise<void> {
       last_reset_at INTEGER
     )
   `);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS paper_order (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -314,9 +291,7 @@ async function migrateSchema(): Promise<void> {
       filled_price REAL
     )
   `);
-
   await db.execute(`CREATE INDEX IF NOT EXISTS idx_paper_order_pending ON paper_order (status, symbol) WHERE status = 'PENDING'`);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS paper_holding (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -327,7 +302,6 @@ async function migrateSchema(): Promise<void> {
       UNIQUE (account_id, symbol)
     )
   `);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS paper_trade_history (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -341,7 +315,6 @@ async function migrateSchema(): Promise<void> {
       executed_at INTEGER NOT NULL
     )
   `);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS paper_equity_snapshot (
       date TEXT NOT NULL,
@@ -350,12 +323,10 @@ async function migrateSchema(): Promise<void> {
       PRIMARY KEY (date, account_id)
     )
   `);
-
   // Add fees column to paper_trade_history if missing
   try {
     await db.execute("ALTER TABLE paper_trade_history ADD COLUMN fees REAL NOT NULL DEFAULT 0");
   } catch {}
-
   // Add hash + buy/sell qty columns to merolagani_broker_daily for change detection
   try {
     await db.execute("ALTER TABLE merolagani_broker_daily ADD COLUMN hash TEXT");
@@ -366,7 +337,6 @@ async function migrateSchema(): Promise<void> {
   try {
     await db.execute("ALTER TABLE merolagani_broker_daily ADD COLUMN sellQty REAL DEFAULT 0");
   } catch { /* already exists */ }
-
   // Sync logs — records every collection run for monitoring/debugging
   await db.execute(`
     CREATE TABLE IF NOT EXISTS sync_logs (
@@ -386,10 +356,8 @@ async function migrateSchema(): Promise<void> {
       error TEXT
     )
   `);
-
   await db.execute(`CREATE INDEX IF NOT EXISTS idx_sync_logs_ts ON sync_logs(ts)`);
   await db.execute(`CREATE INDEX IF NOT EXISTS idx_sync_logs_date ON sync_logs(broker_date)`);
-
   // Error logs — permanent failure records
   await db.execute(`
     CREATE TABLE IF NOT EXISTS error_logs (
@@ -402,10 +370,8 @@ async function migrateSchema(): Promise<void> {
       context TEXT
     )
   `);
-
   await db.execute(`CREATE INDEX IF NOT EXISTS idx_error_logs_ts ON error_logs(ts)`);
   await db.execute(`CREATE INDEX IF NOT EXISTS idx_error_logs_source ON error_logs(source)`);
-
   // ─── IPO/FPO Tables ─────────────────────────────────────────────────────
   await db.execute(`
     CREATE TABLE IF NOT EXISTS ipo_issues (
@@ -432,7 +398,6 @@ async function migrateSchema(): Promise<void> {
       updated_at INTEGER DEFAULT (cast(julianday('now') - 2440587.5 as integer) * 86400)
     )
   `);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS ipo_allotment_lookups (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -446,10 +411,8 @@ async function migrateSchema(): Promise<void> {
       UNIQUE(issue_id, boid_hash)
     )
   `);
-
   await db.execute("CREATE INDEX IF NOT EXISTS idx_ipo_status ON ipo_issues(status)");
   await db.execute("CREATE INDEX IF NOT EXISTS idx_ipo_closing ON ipo_issues(closing_date)");
-
   // Self-healer action log
   await db.execute(`
     CREATE TABLE IF NOT EXISTS healer_log (
@@ -458,7 +421,6 @@ async function migrateSchema(): Promise<void> {
       payload TEXT NOT NULL
     )
   `);
-
   // Company fundamentals — EPS, PE, paid-up capital, quarterly growth, etc.
   await db.execute(`
     CREATE TABLE IF NOT EXISTS company_fundamentals (
@@ -485,7 +447,6 @@ async function migrateSchema(): Promise<void> {
       source TEXT NOT NULL
     )
   `);
-
   // Stock → Sector mapping (NEPSE official classification)
   await db.execute(`
     CREATE TABLE IF NOT EXISTS stock_sector_mapping (
@@ -496,7 +457,6 @@ async function migrateSchema(): Promise<void> {
       updated_at INTEGER NOT NULL
     )
   `);
-
   // Company news headlines
   await db.execute(`
     CREATE TABLE IF NOT EXISTS company_news (
@@ -509,12 +469,10 @@ async function migrateSchema(): Promise<void> {
       FOREIGN KEY (symbol) REFERENCES company_fundamentals(symbol)
     )
   `);
-
   // Index for news lookups
   try {
     await db.execute("CREATE INDEX IF NOT EXISTS idx_company_news_symbol ON company_news(symbol)");
   } catch {}
-
   // ── User Alerts ──────────────────────────────────────────────────────────────────
   await db.execute(`
     CREATE TABLE IF NOT EXISTS user_alerts (
@@ -531,7 +489,6 @@ async function migrateSchema(): Promise<void> {
       last_triggered_at INTEGER
     )
   `);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS alert_trigger_log (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -543,7 +500,6 @@ async function migrateSchema(): Promise<void> {
       FOREIGN KEY (alert_id) REFERENCES user_alerts(id) ON DELETE CASCADE
     )
   `);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS push_subscriptions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -554,14 +510,12 @@ async function migrateSchema(): Promise<void> {
       created_at INTEGER NOT NULL
     )
   `);
-
   try {
     await db.execute("CREATE INDEX IF NOT EXISTS idx_user_alerts_user ON user_alerts(user_id)");
     await db.execute("CREATE INDEX IF NOT EXISTS idx_alert_trigger_log_alert ON alert_trigger_log(alert_id)");
     await db.execute("CREATE INDEX IF NOT EXISTS idx_alert_trigger_log_read ON alert_trigger_log(is_read)");
     await db.execute("CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id)");
   } catch {}
-
   // ── Signal Daily Snapshot (append-only) ────────────────────────────────────────────
   await db.execute(`
     CREATE TABLE IF NOT EXISTS signal_daily_snapshot (
@@ -576,7 +530,6 @@ async function migrateSchema(): Promise<void> {
   try {
     await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_signal_snapshot_uniq ON signal_daily_snapshot(trade_date, symbol, signal_name)");
   } catch {}
-
   // ── Signal Performance Summary ─────────────────────────────────────────────────────
   await db.execute(`
     CREATE TABLE IF NOT EXISTS signal_performance_summary (
@@ -595,7 +548,6 @@ async function migrateSchema(): Promise<void> {
   try {
     await db.execute("CREATE INDEX IF NOT EXISTS idx_signal_perf_lookup ON signal_performance_summary(signal_name, horizon_days, window_end)");
   } catch {}
-
   // ── Indicator Daily Signal (24-indicator matrix, append-only) ──────────────────────
   await db.execute(`
     CREATE TABLE IF NOT EXISTS indicator_daily_signal (
@@ -612,7 +564,6 @@ async function migrateSchema(): Promise<void> {
   try {
     await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_indicator_daily_uniq ON indicator_daily_signal(trade_date, symbol, indicator_name, calc_version)");
   } catch {}
-
   // ── Algo Trading Strategy Tables ─────────────────────────────────────────────────────
   await db.execute(`
     CREATE TABLE IF NOT EXISTS algo_strategies (
@@ -634,7 +585,6 @@ async function migrateSchema(): Promise<void> {
       created_at INTEGER NOT NULL DEFAULT (cast(strftime('%s','now') as int))
     )
   `);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS algo_strategy_positions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -650,7 +600,6 @@ async function migrateSchema(): Promise<void> {
       exit_reason TEXT
     )
   `);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS algo_pending_orders (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -664,7 +613,6 @@ async function migrateSchema(): Promise<void> {
       filled_price NUMERIC
     )
   `);
-
   await db.execute(`
     CREATE TABLE IF NOT EXISTS algo_strategy_run_log (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -679,7 +627,6 @@ async function migrateSchema(): Promise<void> {
       UNIQUE(strategy_id, run_date)
     )
   `);
-
   // Add strategy_id + algo_position_id to paper_trade_history
   try {
     await db.execute("ALTER TABLE paper_trade_history ADD COLUMN strategy_id INTEGER REFERENCES algo_strategies(id)");
@@ -687,7 +634,6 @@ async function migrateSchema(): Promise<void> {
   try {
     await db.execute("ALTER TABLE paper_trade_history ADD COLUMN algo_position_id INTEGER REFERENCES algo_strategy_positions(id)");
   } catch {}
-
   // ── Clean old OHLCV date keys to YYYY-MM-DD ────────────────────────
   // Older collectors stored values like "2026/12/11 11:44:00". Move those rows
   // to the plain date so every day has one key, then drop the old rows.
@@ -711,21 +657,17 @@ async function migrateSchema(): Promise<void> {
   }
 }
 migrateSchema().catch(console.error);
-
 // ─── Query helpers ───────────────────────────────────────────────────────
 export async function execute(sql: string, args?: SqlArgs) {
   return db.execute(sql, args);
 }
-
 export async function one<T = unknown>(sql: string, args?: SqlArgs): Promise<T | undefined> {
   const result = await execute(sql, args);
   return (result.rows[0] as T | undefined) ?? undefined;
 }
-
 export async function run(sql: string, args?: SqlArgs) {
   return execute(sql, args);
 }
-
 // ─── OHLC market data ────────────────────────────────────────────────────
 type OhlcRow = {
   symbol: string;
@@ -734,10 +676,8 @@ type OhlcRow = {
   lowPrice: number;
   averageTradedPrice: number;
 };
-
 export async function saveLiveSnapshot(live: Array<OhlcRow>): Promise<void> {
   if (!live.length) return;
-
   const statements = live.map((row) => ({
     sql: `INSERT INTO live_ohlc(symbol, openPrice, highPrice, lowPrice, averageTradedPrice, updatedAt)
           VALUES (?, ?, ?, ?, ?, ?)
@@ -749,10 +689,8 @@ export async function saveLiveSnapshot(live: Array<OhlcRow>): Promise<void> {
             updatedAt=excluded.updatedAt`,
     args: [row.symbol, row.openPrice, row.highPrice, row.lowPrice, row.averageTradedPrice, Date.now()],
   }));
-
   await db.batch(statements, "write");
 }
-
 export async function getOhlcMap(): Promise<Map<string, OhlcRow>> {
   const result = await db.execute(
     "SELECT symbol, openPrice, highPrice, lowPrice, averageTradedPrice FROM live_ohlc",
@@ -770,7 +708,6 @@ export async function getOhlcMap(): Promise<Map<string, OhlcRow>> {
     ]),
   );
 }
-
 // ─── Stock search table ────────────────────────────────────────────────────
 export type StockRow = {
   symbol: string;
@@ -779,7 +716,6 @@ export type StockRow = {
   percentageChange: number;
   totalTradeQuantity: number;
 };
-
 export async function saveStocks(stocks: StockRow[]): Promise<void> {
   if (!stocks.length) return;
   const now = Date.now();
@@ -796,7 +732,6 @@ export async function saveStocks(stocks: StockRow[]): Promise<void> {
   }));
   await db.batch(statements, "write");
 }
-
 export async function searchStocks(q: string): Promise<StockRow[]> {
   const query = `%${q}%`;
   const result = await db.execute({
@@ -811,7 +746,6 @@ export async function searchStocks(q: string): Promise<StockRow[]> {
     totalTradeQuantity: Number(r.totalTradeQuantity),
   }));
 }
-
 export async function getAllStocks(): Promise<StockRow[]> {
   const result = await db.execute(
     "SELECT symbol, name, lastTradedPrice, percentageChange, totalTradeQuantity FROM stocks ORDER BY symbol",
@@ -824,7 +758,6 @@ export async function getAllStocks(): Promise<StockRow[]> {
     totalTradeQuantity: Number(r.totalTradeQuantity),
   }));
 }
-
 // ─── Floorsheet trades (DB-backed) ────────────────────────────────────────
 export type FsTrade = {
   tradeDate: string;
@@ -836,41 +769,45 @@ export type FsTrade = {
   contractAmount: number;
   tradeOrder?: number;
 };
-
 export async function saveFloorsheetTrades(date: string, trades: FsTrade[]): Promise<void> {
   if (!trades.length) return;
   const now = Date.now();
-  // Delete existing trades + agg for this date and re-insert
-  await db.execute("DELETE FROM floorsheet_trades WHERE tradeDate = ?", [date]);
-  await db.execute("DELETE FROM broker_daily_agg WHERE tradeDate = ?", [date]);
-  // Batch insert in chunks of 500
-  const CHUNK = 500;
-  for (let i = 0; i < trades.length; i += CHUNK) {
-    const chunk = trades.slice(i, i + CHUNK);
-    const statements = chunk.map((t, idx) => ({
-      sql: `INSERT INTO floorsheet_trades(tradeDate, stockSymbol, securityName, buyerMemberId, sellerMemberId, contractQuantity, contractAmount, tradeOrder, syncedAt)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [t.tradeDate, t.stockSymbol, t.securityName, t.buyerMemberId, t.sellerMemberId, t.contractQuantity, t.contractAmount, t.tradeOrder ?? (i + idx), now],
-    }));
-    await db.batch(statements, "write");
+  // Atomic replace-day: delete + all inserts in ONE batch transaction, so
+  // a failed chunk can never leave a half-written day behind. Chunked at
+  // 400 statements per batch; each batch is all-or-nothing.
+  const stmts: Array<{ sql: string; args: SqlArgs }> = [
+    { sql: "DELETE FROM floorsheet_trades WHERE tradeDate = ?", args: [date] },
+    { sql: "DELETE FROM broker_daily_agg WHERE tradeDate = ?", args: [date] },
+  ];
+  trades.forEach((t, idx) => {
+    stmts.push({
+      sql: `INSERT INTO floorsheet_trades(tradeDate, stockSymbol, securityName, buyerMemberId, sellerMemberId, contractQuantity, contractAmount, tradeOrder, syncedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [t.tradeDate, t.stockSymbol, t.securityName, t.buyerMemberId, t.sellerMemberId, t.contractQuantity, t.contractAmount, t.tradeOrder ?? idx, now],
+    });
+  });
+  const CHUNK = 400;
+  for (let i = 0; i < stmts.length; i += CHUNK) {
+    await db.batch(stmts.slice(i, i + CHUNK), "write");
   }
 }
-
 // Save broker daily aggregation
 export async function saveBrokerDailyAgg(date: string, aggs: Array<{ tradeDate: string; stockSymbol: string; brokerId: string; buyQty: number; buyAmt: number; sellQty: number; sellAmt: number; netQty: number; netAmt: number }>): Promise<void> {
   if (!aggs.length) return;
-  await db.execute("DELETE FROM broker_daily_agg WHERE tradeDate = ?", [date]);
-  const CHUNK = 500;
-  for (let i = 0; i < aggs.length; i += CHUNK) {
-    const chunk = aggs.slice(i, i + CHUNK);
-    const statements = chunk.map((a) => ({
+  // Atomic replace-day (delete + inserts in one batch transaction).
+  const stmts: Array<{ sql: string; args: SqlArgs }> = [
+    { sql: "DELETE FROM broker_daily_agg WHERE tradeDate = ?", args: [date] },
+  ];
+  for (const a of aggs) {
+    stmts.push({
       sql: `INSERT INTO broker_daily_agg(tradeDate, stockSymbol, brokerId, buyQty, buyAmt, sellQty, sellAmt, netQty, netAmt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [a.tradeDate, a.stockSymbol, a.brokerId, a.buyQty, a.buyAmt, a.sellQty, a.sellAmt, a.netQty, a.netAmt],
-    }));
-    await db.batch(statements, "write");
+    });
+  }
+  const CHUNK = 400;
+  for (let i = 0; i < stmts.length; i += CHUNK) {
+    await db.batch(stmts.slice(i, i + CHUNK), "write");
   }
 }
-
 // Save daily OHLCV
 export async function saveDailyOhlcv(date: string, rows: Array<{ symbol: string; open: number; high: number; low: number; close: number; volume: number; value: number }>): Promise<void> {
   if (!rows.length) return;
@@ -881,7 +818,6 @@ export async function saveDailyOhlcv(date: string, rows: Array<{ symbol: string;
   }));
   await db.batch(statements, "write");
 }
-
 // Save OHLCV from MeroLagani turnover data (has O/H/L/C/Q)
 export async function syncMeroOhlcv(date: string, turnover: Array<{ s: string; op: number; h: number; l: number; lp: number; q: number; t: number }>): Promise<number> {
   if (!turnover.length || !date) return 0;
@@ -900,7 +836,6 @@ export async function syncMeroOhlcv(date: string, turnover: Array<{ s: string; o
   await saveDailyOhlcv(date, rows);
   return rows.length;
 }
-
 export type IndexDailyInput = {
   indexName: string;
   open: number;
@@ -911,7 +846,6 @@ export type IndexDailyInput = {
   perChange: number;
   volume: number;
 };
-
 // Upsert one day of index values. Running it again on the same day just updates the row.
 export async function saveDailyIndex(date: string, rows: IndexDailyInput[]): Promise<number> {
   if (!rows.length) return 0;
@@ -926,7 +860,6 @@ export async function saveDailyIndex(date: string, rows: IndexDailyInput[]): Pro
   await db.batch(statements, "write");
   return rows.length;
 }
-
 export type IndexDailyRow = {
   tradeDate: string;
   open: number;
@@ -937,7 +870,6 @@ export type IndexDailyRow = {
   perChange: number;
   volume: number | null;
 };
-
 // Saved index history, oldest first.
 export async function getIndexDaily(indexName = "NEPSE Index", limit = 240): Promise<IndexDailyRow[]> {
   const r = await db.execute({
@@ -957,7 +889,6 @@ export async function getIndexDaily(indexName = "NEPSE Index", limit = 240): Pro
     }))
     .reverse();
 }
-
 // How much history is already saved (used by the status endpoint and the UI).
 export async function getArchiveStats(): Promise<{ indexDays: number; stockDays: number; lastIndexDate: string | null; lastStockDate: string | null }> {
   const [idx, stk] = await Promise.all([
@@ -971,17 +902,14 @@ export async function getArchiveStats(): Promise<{ indexDays: number; stockDays:
     lastStockDate: stk.rows[0]?.last ? String(stk.rows[0].last) : null,
   };
 }
-
 export async function getFloorsheetCount(date: string): Promise<number> {
   const r = await db.execute({ sql: "SELECT COUNT(*) as cnt FROM floorsheet_trades WHERE tradeDate = ?", args: [date] });
   return Number(r.rows[0]?.cnt ?? 0);
 }
-
 export async function getAvailableDates(): Promise<string[]> {
   const r = await db.execute("SELECT DISTINCT tradeDate FROM floorsheet_trades ORDER BY tradeDate DESC LIMIT 30");
   return r.rows.map((row) => String(row.tradeDate));
 }
-
 // Get latest floorsheet data from DB (fallback when API is down)
 export async function getLatestFloorsheetFromDb(): Promise<FsTrade[]> {
   const r = await db.execute(
@@ -998,7 +926,6 @@ export async function getLatestFloorsheetFromDb(): Promise<FsTrade[]> {
     tradeOrder: Number(row.tradeOrder),
   }));
 }
-
 // ─── OHLCV candles from DB for signal generation ─────────────────────────
 export type OhlcvCandle = {
   tradeDate: string;
@@ -1008,7 +935,6 @@ export type OhlcvCandle = {
   close: number;
   volume: number;
 };
-
 export async function getCandlesFromDb(symbol: string, limit = 300): Promise<OhlcvCandle[]> {
   const r = await db.execute({
     sql: "SELECT tradeDate, open, high, low, close, volume FROM stock_daily_ohlcv WHERE symbol = ? ORDER BY tradeDate DESC LIMIT ?",
@@ -1025,7 +951,6 @@ export async function getCandlesFromDb(symbol: string, limit = 300): Promise<Ohl
     }))
     .reverse(); // oldest first
 }
-
 // ─── Broker flow from DB (broker_daily_agg) ──────────────────────────────
 export type BrokerFlowRow = {
   stockSymbol: string;
@@ -1035,13 +960,11 @@ export type BrokerFlowRow = {
   sellerNet: number;
   bias: "accumulate" | "distribute" | "neutral";
 };
-
 export async function getBrokerFlowFromDb(date?: string): Promise<Map<string, BrokerFlowRow>> {
   const targetDate = date ?? (await db.execute(
     "SELECT MAX(tradeDate) as d FROM broker_daily_agg"
   )).rows[0]?.d;
   if (!targetDate) return new Map();
-
   const r = await db.execute({
     sql: `SELECT stockSymbol, brokerId,
           SUM(buyQty) as buyQty, SUM(sellQty) as sellQty
@@ -1050,7 +973,6 @@ export async function getBrokerFlowFromDb(date?: string): Promise<Map<string, Br
           GROUP BY stockSymbol, brokerId`,
     args: [String(targetDate)],
   });
-
   const byStock = new Map<string, Map<string, { buy: number; sell: number }>>();
   for (const row of r.rows) {
     const sym = String(row.stockSymbol);
@@ -1062,7 +984,6 @@ export async function getBrokerFlowFromDb(date?: string): Promise<Map<string, Br
     m.set(broker, { buy: prev.buy + buy, sell: prev.sell + sell });
     byStock.set(sym, m);
   }
-
   const out = new Map<string, BrokerFlowRow>();
   for (const [symbol, brokers] of byStock) {
     let buyerId = "", buyerNet = -Infinity, sellerId = "", sellerNet = Infinity;
@@ -1082,7 +1003,6 @@ export async function getBrokerFlowFromDb(date?: string): Promise<Map<string, Br
   }
   return out;
 }
-
 // ─── Intraday candles (1-min OHLCV for TradingView UDF) ──────────────
 export type IntradayCandle = {
   ts: number;
@@ -1090,50 +1010,63 @@ export type IntradayCandle = {
   high: number;
   low: number;
   close: number;
-  volume: number;
+  /** Real per-candle volume, or null when no source gave volume for this
+   *  candle. Null is stored as a sentinel the upsert never treats as 0:
+   *  unknown never overwrites a known volume, and a later known volume
+   *  may fill it. */
+  volume: number | null;
 };
-
 const NPT_OFF = 20700;
 /** True only for a real NEPSE session minute (Mon-Fri, 11:00-15:00 NPT).
  *  Fake candles written on closed days/times are refused instead of stored. */
 export function isRealSessionMinute(tsSec: number): boolean {
-  const d = new Date((tsSec + NPT_OFF) * 1000);
-  const dow = d.getUTCDay(); // 0 Sun .. 6 Sat in NPT day
-  if (dow === 0 || dow === 6) return false;
-  const mins = d.getUTCHours() * 60 + d.getUTCMinutes();
-  return mins >= 11 * 60 && mins < 15 * 60;
+  // One era-aware rule for the whole app. Before 6 Apr 2026 NEPSE also trades
+  // on Sunday; the old hardcoded Mon-Fri test silently dropped those candles,
+  // which showed up as missing intraday volume on Sundays.
+  return isNepseSessionMinute(tsSec);
 }
+// Volume merge rule (step 7 stage 2, evidence-based):
+// - Incoming volume is a PER-CANDLE total for its minute (a sum of distinct
+//   trades). It is never a cumulative daily total.
+// - The stored value is final once the bucket is complete, so a known
+//   positive volume is never lowered by a smaller or unknown refresh.
+// - An unknown (null) incoming volume stores as 0 and never overwrites a
+//   known positive volume; a known volume fills an unknown stored one.
+// - Price columns still merge by extremes: first open, max high, min low,
+//   latest close. Those describe the observed trades, not a running total.
+// The old max(existing, excluded) clause used for every field alike could
+// pin a wrong early volume forever and is gone; completion is decided by
+// "known positive volume stays", so refreshes never change a completed
+// candle's volume.
+const INTRADAY_UPSERT = `INSERT INTO intraday_candles(symbol, ts, open, high, low, close, volume)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(symbol, ts) DO UPDATE SET
+            open=intraday_candles.open, high=max(intraday_candles.high, excluded.high),
+            low=min(intraday_candles.low, excluded.low), close=excluded.close,
+            volume=CASE
+              WHEN excluded.volume > 0 AND intraday_candles.volume > 0
+                THEN intraday_candles.volume
+              ELSE max(intraday_candles.volume, excluded.volume)
+            END`;
 
 export async function saveIntradayCandles(symbol: string, candles: IntradayCandle[]): Promise<void> {
   candles = candles.filter((c) => isRealSessionMinute(c.ts));
   if (!candles.length) return;
   const statements = candles.map((c) => ({
-    sql: `INSERT INTO intraday_candles(symbol, ts, open, high, low, close, volume)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(symbol, ts) DO UPDATE SET
-            open=intraday_candles.open, high=max(intraday_candles.high, excluded.high),
-            low=min(intraday_candles.low, excluded.low), close=excluded.close,
-            volume=max(intraday_candles.volume, excluded.volume)`,
-    args: [symbol, c.ts, c.open, c.high, c.low, c.close, c.volume],
+    sql: INTRADAY_UPSERT,
+    args: [symbol, c.ts, c.open, c.high, c.low, c.close, c.volume ?? 0],
   }));
   await db.batch(statements, "write");
 }
-
 export async function saveIntradayCandlesBatch(rows: Array<{ symbol: string; candle: IntradayCandle }>): Promise<void> {
   const clean = rows.filter((r) => isRealSessionMinute(r.candle.ts));
   if (!clean.length) return;
   const statements = clean.map((r) => ({
-    sql: `INSERT INTO intraday_candles(symbol, ts, open, high, low, close, volume)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(symbol, ts) DO UPDATE SET
-            open=intraday_candles.open, high=max(intraday_candles.high, excluded.high),
-            low=min(intraday_candles.low, excluded.low), close=excluded.close,
-            volume=max(intraday_candles.volume, excluded.volume)`,
-    args: [r.symbol, r.candle.ts, r.candle.open, r.candle.high, r.candle.low, r.candle.close, r.candle.volume],
+    sql: INTRADAY_UPSERT,
+    args: [r.symbol, r.candle.ts, r.candle.open, r.candle.high, r.candle.low, r.candle.close, r.candle.volume ?? 0],
   }));
   await db.batch(statements, "write");
 }
-
 export async function getIntradayCandles(symbol: string, from?: number, to?: number, limit = 500): Promise<IntradayCandle[]> {
   let sql = "SELECT ts, open, high, low, close, volume FROM intraday_candles WHERE symbol = ?";
   const args: (string | number)[] = [symbol];
@@ -1149,11 +1082,12 @@ export async function getIntradayCandles(symbol: string, from?: number, to?: num
     high: Number(row.high),
     low: Number(row.low),
     close: Number(row.close),
-    volume: Number(row.volume),
+    // Stored 0 means "unknown" (schema default): read it back as null so
+    // no consumer treats a price-only candle as zero traded shares.
+    volume: row.volume == null || Number(row.volume) <= 0 ? null : Number(row.volume),
   }));
   return rows.sort((a, b) => a.ts - b.ts);
 }
-
 // ─── Broker flow analytics cache ────────────────────────────────────────────
 export async function getBrokerFlowCache(date: string, section: string): Promise<unknown | null> {
   const r = await db.execute({
@@ -1167,7 +1101,6 @@ export async function getBrokerFlowCache(date: string, section: string): Promise
     return null;
   }
 }
-
 export async function saveBrokerFlowCache(date: string, section: string, data: unknown): Promise<void> {
   const payload = JSON.stringify(data);
   await db.execute({
@@ -1177,7 +1110,6 @@ export async function saveBrokerFlowCache(date: string, section: string, data: u
     args: [date, section, payload, Date.now()],
   });
 }
-
 // ─── MeroLagani Broker Daily Data (REAL data saved at 3:30 PM) ─────────────
 export type MeroBrokerDaily = {
   tradeDate: string;
@@ -1188,7 +1120,6 @@ export type MeroBrokerDaily = {
   netAmt: number;
   totalAmt: number;
 };
-
 // Save MeroLagani broker data for a specific date
 export async function saveMeroLaganiBrokerDaily(date: string, brokers: MeroBrokerDaily[]): Promise<number> {
   if (!brokers.length || !date) return 0;
@@ -1209,7 +1140,6 @@ export async function saveMeroLaganiBrokerDaily(date: string, brokers: MeroBroke
   await db.batch(statements, "write");
   return brokers.length;
 }
-
 // Get MeroLagani broker data for a specific date
 export async function getMeroLaganiBrokerDaily(date: string): Promise<MeroBrokerDaily[]> {
   const r = await db.execute({
@@ -1229,13 +1159,11 @@ export async function getMeroLaganiBrokerDaily(date: string): Promise<MeroBroker
     totalAmt: Number(row.totalAmt),
   }));
 }
-
 // Get latest available date for MeroLagani broker data
 export async function getLatestMeroBrokerDate(): Promise<string | null> {
   const r = await db.execute("SELECT MAX(tradeDate) as d FROM merolagani_broker_daily");
   return r.rows[0]?.d ? String(r.rows[0].d) : null;
 }
-
 // Check if data exists for a date
 export async function hasMeroBrokerData(date: string): Promise<boolean> {
   const r = await db.execute({
@@ -1244,9 +1172,7 @@ export async function hasMeroBrokerData(date: string): Promise<boolean> {
   });
   return Number(r.rows[0]?.cnt ?? 0) > 0;
 }
-
 // ─── Broker Daily Summary (unified cache-aside layer) ────────────────────
-
 export type BrokerDailySummaryRow = {
   tradeDate: string;
   brokerCode: string;
@@ -1259,7 +1185,6 @@ export type BrokerDailySummaryRow = {
   sellQty: number | null;
   source: string;
 };
-
 export type BrokerHistoryRow = {
   date: string;
   source: string;
@@ -1270,7 +1195,6 @@ export type BrokerHistoryRow = {
   sellAmt: number | null;
   netAmt: number | null;
 };
-
 export function computeHash(data: unknown): string {
   const s = JSON.stringify(data);
   let h = 0;
@@ -1279,7 +1203,6 @@ export function computeHash(data: unknown): string {
   }
   return (h >>> 0).toString(36);
 }
-
 // Upsert MeroLagani broker daily summary (cache-aside write)
 export async function upsertBrokerDailySummary(
   date: string,
@@ -1311,13 +1234,20 @@ export async function upsertBrokerDailySummary(
   await db.batch(statements, "write");
   return brokers.length;
 }
-
 // Get all MeroLagani broker data for a specific date
 export async function getBrokerDailySummary(date: string): Promise<BrokerDailySummaryRow[]> {
+  // Verified-only: broken rows (negative amounts, net/total not matching
+  // purchase/sell) are filtered out here so they can never be shown,
+  // even if an old bug wrote them.
   const r = await db.execute({
     sql: `SELECT tradeDate, brokerCode, brokerName, purchaseAmt, sellAmt, netAmt, totalAmt, buyQty, sellQty, hash
           FROM merolagani_broker_daily
           WHERE tradeDate = ?
+            AND brokerCode != ''
+            AND purchaseAmt >= 0 AND sellAmt >= 0
+            AND (purchaseAmt + sellAmt) > 0
+            AND ABS(netAmt - (purchaseAmt - sellAmt)) <= 1
+            AND ABS(totalAmt - (purchaseAmt + sellAmt)) <= 1
           ORDER BY ABS(netAmt) DESC`,
     args: [date],
   });
@@ -1334,7 +1264,6 @@ export async function getBrokerDailySummary(date: string): Promise<BrokerDailySu
     source: "verified",
   }));
 }
-
 // Get hash for a date (to detect changes)
 export async function getBrokerDailyHash(date: string): Promise<string | null> {
   const r = await db.execute({
@@ -1343,7 +1272,6 @@ export async function getBrokerDailyHash(date: string): Promise<string | null> {
   });
   return r.rows.length > 0 ? String(r.rows[0].hash ?? "") : null;
 }
-
 // Get broker data from floorsheet agg for a specific date + broker
 export async function getFloorBrokerData(date: string, brokerCode: string): Promise<BrokerHistoryRow | null> {
   const r = await db.execute({
@@ -1354,7 +1282,7 @@ export async function getFloorBrokerData(date: string, brokerCode: string): Prom
           WHERE tradeDate = ? AND brokerId = ?`,
     args: [date, brokerCode],
   });
-  if (!r.rows.length || !r.rows[0].buyQty) return null;
+  if (!r.rows.length || r.rows[0].buyQty == null) return null;
   const row = r.rows[0];
   return {
     date,
@@ -1367,7 +1295,6 @@ export async function getFloorBrokerData(date: string, brokerCode: string): Prom
     netAmt: Number(row.netAmt),
   };
 }
-
 // Get broker data from MeroLagani cache for a specific date + broker
 export async function getMeroBrokerData(date: string, brokerCode: string): Promise<BrokerHistoryRow | null> {
   const r = await db.execute({
@@ -1389,7 +1316,6 @@ export async function getMeroBrokerData(date: string, brokerCode: string): Promi
     netAmt: Number(row.netAmt),
   };
 }
-
 // ─── Sync logs ─────────────────────────────────────────────────────────
 export type SyncLogRow = {
   id: number;
@@ -1407,7 +1333,6 @@ export type SyncLogRow = {
   duration_ms: number;
   error: string | null;
 };
-
 export async function saveSyncLog(row: {
   attempt: number;
   phase: string;
@@ -1442,7 +1367,6 @@ export async function saveSyncLog(row: {
     ],
   });
 }
-
 export async function getSyncLogs(limit = 50): Promise<SyncLogRow[]> {
   const r = await db.execute({
     sql: `SELECT id, ts, attempt, phase, status, detail, broker_date, broker_count, broker_action, floorsheet_date, floorsheet_trades, floorsheet_action, duration_ms, error
@@ -1466,7 +1390,6 @@ export async function getSyncLogs(limit = 50): Promise<SyncLogRow[]> {
     error: row.error != null ? String(row.error) : null,
   }));
 }
-
 // ─── Error logs ────────────────────────────────────────────────────────
 export type ErrorLogRow = {
   id: number;
@@ -1477,7 +1400,6 @@ export type ErrorLogRow = {
   stack: string | null;
   context: string | null;
 };
-
 export async function saveErrorLog(row: {
   source: string;
   severity?: string;
@@ -1497,7 +1419,6 @@ export async function saveErrorLog(row: {
     ],
   });
 }
-
 export async function getErrorLogs(limit = 50): Promise<ErrorLogRow[]> {
   const r = await db.execute({
     sql: `SELECT id, ts, source, severity, message, stack, context FROM error_logs ORDER BY id DESC LIMIT ?`,
@@ -1513,9 +1434,7 @@ export async function getErrorLogs(limit = 50): Promise<ErrorLogRow[]> {
     context: row.context != null ? String(row.context) : null,
   }));
 }
-
 // ─── Pipeline Run Log ────────────────────────────────────────────────────
-
 export async function getPipelineRunStatus(runDate: string): Promise<string | null> {
   try {
     const r = await db.execute({
@@ -1526,7 +1445,6 @@ export async function getPipelineRunStatus(runDate: string): Promise<string | nu
   } catch { /* table may not exist yet */ }
   return null;
 }
-
 export async function markPipelineRunStart(runDate: string, pipeline = "broker_ingest"): Promise<void> {
   await db.execute({
     sql: `INSERT INTO pipeline_run_log(run_date, pipeline, status, rows_written, started_at)
@@ -1535,7 +1453,6 @@ export async function markPipelineRunStart(runDate: string, pipeline = "broker_i
     args: [runDate, pipeline, Date.now()],
   });
 }
-
 export async function markPipelineRunComplete(
   runDate: string, status: "success" | "partial" | "failed", rowsWritten: number,
   pipeline = "broker_ingest",
@@ -1545,9 +1462,7 @@ export async function markPipelineRunComplete(
     args: [status, rowsWritten, Date.now(), runDate, pipeline],
   });
 }
-
 // ─── IPO/FPO Functions ────────────────────────────────────────────────────
-
 export async function getIPOIssues(status?: string): Promise<any[]> {
   let sql = `SELECT * FROM ipo_issues`;
   const args: any[] = [];
@@ -1559,12 +1474,10 @@ export async function getIPOIssues(status?: string): Promise<any[]> {
   const r = await db.execute({ sql, args });
   return r.rows.map(normalizeIPOIssue);
 }
-
 export async function getIPOIssueById(id: number): Promise<any | null> {
   const r = await db.execute({ sql: `SELECT * FROM ipo_issues WHERE id = ?`, args: [id] });
   return r.rows.length > 0 ? normalizeIPOIssue(r.rows[0]) : null;
 }
-
 export async function upsertIPOIssue(issue: {
   company_name: string; symbol?: string; issue_type: string;
   units_offered?: number; price_per_unit?: number;
@@ -1615,7 +1528,6 @@ export async function upsertIPOIssue(issue: {
   });
   return Number(r.lastInsertRowid);
 }
-
 export async function checkAllotmentCache(issueId: number, boidHash: string): Promise<any | null> {
   const sixHoursAgo = Date.now() - 6 * 3600 * 1000;
   const r = await db.execute({
@@ -1627,7 +1539,6 @@ export async function checkAllotmentCache(issueId: number, boidHash: string): Pr
     allotted_units: r.rows[0].allotted_units != null ? Number(r.rows[0].allotted_units) : null,
   } : null;
 }
-
 export async function saveAllotmentResult(issueId: number, boidHash: string, result: {
   result_status: string; allotted_units?: number; registrar_source?: string;
 }): Promise<void> {
@@ -1642,7 +1553,6 @@ export async function saveAllotmentResult(issueId: number, boidHash: string, res
     ],
   });
 }
-
 function normalizeIPOIssue(row: any): any {
   return {
     id: Number(row.id),

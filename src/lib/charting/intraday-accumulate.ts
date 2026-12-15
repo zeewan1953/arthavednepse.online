@@ -146,7 +146,7 @@ export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
 
       const oneMin = aggregateIntraday(
 
-        pts.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: 0 })),
+        pts.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: null })),
 
         1,
 
@@ -162,7 +162,7 @@ export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
 
   });
 
-  const idxRows: Array<{ symbol: string; candle: { ts: number; open: number; high: number; low: number; close: number; volume: number } }> = [];
+  const idxRows: Array<{ symbol: string; candle: { ts: number; open: number; high: number; low: number; close: number; volume: number | null } }> = [];
 
   for (const r of idxResults) {
 
@@ -170,7 +170,7 @@ export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
 
     result.indexCandles += r.bars.length;
 
-    for (const b of r.bars) idxRows.push({ symbol: r.sym, candle: { ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v ?? 0 } });
+    for (const b of r.bars) idxRows.push({ symbol: r.sym, candle: { ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v } });
 
   }
 
@@ -254,7 +254,7 @@ export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
 
       const oneMin = aggregateIntraday(
 
-        pts.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: 0 })),
+        pts.map(([ts, price]) => ({ ts, open: price, high: price, low: price, close: price, volume: null })),
 
         1,
 
@@ -272,7 +272,7 @@ export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
 
   });
 
-  const rows: Array<{ symbol: string; candle: { ts: number; open: number; high: number; low: number; close: number; volume: number } }> = [];
+  const rows: Array<{ symbol: string; candle: { ts: number; open: number; high: number; low: number; close: number; volume: number | null } }> = [];
 
   for (const r of fetched) {
 
@@ -280,7 +280,7 @@ export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
 
     result.candles += r.bars.length;
 
-    for (const b of r.bars) rows.push({ symbol: r.sym, candle: { ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v ?? 0 } });
+    for (const b of r.bars) rows.push({ symbol: r.sym, candle: { ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v } });
 
   }
 

@@ -113,7 +113,7 @@ export async function GET(req: Request) {
         // is the real intraday source and it is live-only (today's session).
         const dbBars = await getIntradayCandles("NEPSE", from, to, 5000).catch(() => []);
         if (dbBars.length > 0) {
-          bars = dbBars.map((b) => ({ t: b.ts, o: b.open, h: b.high, l: b.low, c: b.close, v: b.volume }));
+          bars = dbBars.map((b) => ({ t: b.ts, o: b.open, h: b.high, l: b.low, c: b.close, v: b.volume ?? 0 }));
           source = "nepse intraday_candles";
         } else {
           try {
@@ -137,7 +137,7 @@ export async function GET(req: Request) {
       } else {
         const dbBars = await getIntradayCandles(symbol, from, to, 5000).catch(() => []);
         if (dbBars.length > 0) {
-          bars = dbBars.map((b) => ({ t: b.ts, o: b.open, h: b.high, l: b.low, c: b.close, v: b.volume }));
+          bars = dbBars.map((b) => ({ t: b.ts, o: b.open, h: b.high, l: b.low, c: b.close, v: b.volume ?? 0 }));
           source = "nepse intraday_candles";
         } else {
           notes.push(
