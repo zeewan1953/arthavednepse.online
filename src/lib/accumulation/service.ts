@@ -235,8 +235,12 @@ export async function analyseStock(
 
 /** Persist one daily decision for a stock, only for a new verified
  *  snapshot. Same snapshot → no duplicate row (dedupe in store). */
-export async function persistStockDecision(symbol: string, period: AdPeriodKey): Promise<boolean> {
-  const { analysis, sessions, rows, latestDate } = await analyseStock(symbol, period);
+export async function persistStockDecision(
+  symbol: string,
+  period: AdPeriodKey,
+  precomputed?: { analysis: StockAnalysis | null; sessions: SessionFlow[]; rows: BrokerRow[]; latestDate: string | null },
+): Promise<boolean> {
+  const { analysis, sessions, rows, latestDate } = precomputed ?? (await analyseStock(symbol, period));
   if (!analysis || !latestDate || !sessions.length) return false;
   const hash = snapshotHash(symbol.toUpperCase(), rows);
   const replay = replayPhase(sessions, analysis.direction);
@@ -382,6 +386,17 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
     .sort((x, y) => y.a.score.total - x.a.score.total)
     .slice(0, 5)
     .map((x) => ({ symbol: x.a.symbol, reason: "Sudden spike — not sustained", score: x.a.score.total, status: x.a.status }));
+
+  for (const { a } of qualified) {
+    const symRows = scoped.filter((r) => r.stockSymbol === a.symbol);
+    const symSessions = aggregateBySession(symRows, a.symbol);
+    await persistStockDecision(a.symbol, params.period, {
+      analysis: a,
+      sessions: symSessions,
+      rows: symRows,
+      latestDate: latest,
+    }).catch(() => false);
+  }
 
   return {
     ok: true,

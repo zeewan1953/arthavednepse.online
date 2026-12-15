@@ -1,5 +1,6 @@
 import { clientKey, rateLimit } from "@/lib/charting/rate-limit";
 import { getStockDetail } from "@/lib/accumulation/detail";
+import { persistStockDecision } from "@/lib/accumulation/service";
 import type { AdPeriodKey } from "@/lib/accumulation/engine";
 
 export const runtime = "nodejs";
@@ -17,5 +18,8 @@ export async function GET(req: Request) {
   const periodRaw = (url.searchParams.get("period") ?? "7d").toLowerCase();
   const period = (PERIODS.includes(periodRaw as AdPeriodKey) ? periodRaw : "7d") as AdPeriodKey;
   const data = await getStockDetail(symbol, period);
+  if (data.hasData) {
+    await persistStockDecision(symbol, period).catch(() => false);
+  }
   return Response.json({ s: data.hasData ? "ok" : "pending", ...data }, { headers: { "cache-control": "no-store" } });
 }
