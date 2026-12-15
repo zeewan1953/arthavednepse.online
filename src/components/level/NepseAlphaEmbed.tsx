@@ -6,13 +6,17 @@ import { useState } from "react";
  *
  * Source: https://nepsealpha.com/widgets/guide
  * Pattern: <iframe src="https://nepsealpha.com/broker-widget/[widget-name]">
- * Trading Chart widget loads nepsealpha's own TradingView chart
- * (/trading/chart?mobile_app=1&symbol=NEPSE&theme=Light) with their own
- * data. No our-data, no scraping, no copied files. Verified in browser:
- * the frame renders the full chart (toolbars, volume pane, OHLC legend).
+ * Trading Chart widget loads nepsealpha's own TradingView chart with
+ * their own data. No our-data, no scraping, no copied files.
  *
- * The widget sometimes shows a "Free Login For Live Chart" bar. That is
- * nepsealpha's own widget behaviour, not ours to remove.
+ * Branding policy in this app:
+ * - Our own heading, source note and nepsealpha.com link are removed.
+ *   The chart stands alone in the app, framed only by the section box.
+ * - sandbox blocks top-navigation and popups from the frame, so frame
+ *   popups/menus cannot open new windows or leave the app.
+ * - Inside the cross-origin frame we cannot hide nepsealpha's own login
+ *   bar ("Free Login For Live Chart") or any promo it draws; that needs
+ *   their paid/partner terms. Nothing here mislabels their chart as ours.
  */
 
 const SRC =
@@ -23,47 +27,32 @@ export default function NepseAlphaEmbed() {
   const [failed, setFailed] = useState(false);
 
   return (
-    <section aria-label="NEPSE Chart (nepsealpha)" className="mb-4">
-      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-bold text-foreground">
-          NEPSE Chart{" "}
-          <span className="font-normal text-muted">— nepsealpha.com को आफ्नै chart</span>
-        </h2>
-        <a
-          href="https://nepsealpha.com/nepse-chart"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[11px] font-semibold text-primary hover:underline"
-        >
-          nepsealpha.com मा खोल्नुहोस् →
-        </a>
-      </div>
-
+    <section aria-label="NEPSE Chart" className="mb-4">
       <div className="relative h-[560px] w-full overflow-hidden rounded-xl border border-border bg-white sm:h-[640px]">
         {!loaded && !failed && (
           <div className="absolute inset-0 flex items-center justify-center text-xs text-muted">
-            nepsealpha chart लोड हुँदैछ…
+            Chart लोड हुँदैछ…
           </div>
         )}
         {failed ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center">
             <p className="text-xs font-semibold text-foreground">Chart लोड हुन सकेन।</p>
             <p className="max-w-[420px] text-[11px] leading-snug text-muted">
-              nepsealpha.com ले widget block गरेको हुन सक्छ।{" "}
-              <a
-                href="https://nepsealpha.com/nepse-chart"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-primary hover:underline"
-              >
-                nepsealpha.com/nepse-chart
-              </a>{" "}
-              मा गएर हेर्नुहोस्।
+              केही समयपछि फेरि प्रयास गर्नुहोस्।
             </p>
+            <button
+              onClick={() => {
+                setFailed(false);
+                setLoaded(false);
+              }}
+              className="rounded-md border border-border px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-surface-2"
+            >
+              Retry
+            </button>
           </div>
         ) : (
           <iframe
-            title="NEPSE Chart — nepsealpha.com"
+            title="NEPSE Chart"
             src={SRC}
             width="100%"
             height="100%"
@@ -71,15 +60,10 @@ export default function NepseAlphaEmbed() {
             loading="lazy"
             onLoad={() => setLoaded(true)}
             onError={() => setFailed(true)}
-            sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+            sandbox="allow-scripts allow-same-origin"
           />
         )}
       </div>
-
-      <p className="mt-1 text-[10px] leading-snug text-muted">
-        Chart, UI र data सबै nepsealpha.com को हो। हामीले हाम्रो data हालेका छैनौं।
-        कहिले कहिले nepsealpha ले “Free Login For Live Chart” bar देखाउन सक्छ — त्यो उनीहरूको widget को व्यवहार हो।
-      </p>
     </section>
   );
 }
