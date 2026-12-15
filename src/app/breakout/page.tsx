@@ -20,6 +20,7 @@ import {
   statusForSkipped,
   type BreakoutStatus,
 } from "@/lib/breakout0/presentation";
+import BreakoutScreenerTable, { type ScreenerSignal } from "@/components/breakout/BreakoutScreenerTable";
 
 type Zone = { low: number; high: number };
 type Grade = "A" | "B" | "C";
@@ -133,6 +134,7 @@ type Suggestion = { symbol: string; name: string; sector: string | null };
 type BoSignal = {
   symbol: string;
   name?: string;
+  sector?: string | null;
   state: "PRE_BREAKOUT" | "BREAKOUT" | "FAILED" | "BREAKDOWN";
   as_of: string;
   close: number | null;
@@ -451,6 +453,17 @@ export default function BreakoutPage() {
           <p className="mb-3 rounded-lg border border-[#6b6122] bg-[#3a3312] px-3 py-2 text-[11px] font-semibold text-[#e2c85a]">
             Backtest caution: net expectancy is negative after costs. Treat this page as practice only.
           </p>
+        )}
+
+        {breakoutSig && (
+          <div className="mb-3">
+            <BreakoutScreenerTable
+              signals={[...breakoutSig.breakouts, ...breakoutSig.pre_breakouts, ...breakoutSig.breakdowns, ...breakoutSig.failed] as unknown as ScreenerSignal[]}
+              asOf={breakoutSig.as_of}
+              scanned={breakoutSig.scanned}
+              onPick={selectSymbol}
+            />
+          </div>
         )}
 
         {/* ── §B Breakout0 engine lists (1.10): breakout / pre-breakout / breakdown / failed. Filtered BEFORE display. ── */}
