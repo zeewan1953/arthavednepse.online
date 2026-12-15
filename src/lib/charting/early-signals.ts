@@ -1,30 +1,36 @@
 /**
- * Smart Signals BUY/SELL - DMA/TMA crossover strategy.
+ * Smart Signals BUY/SELL - price action + volume system.
  *
  * Same file, same entry point (earlyBuySellSignals), same output shape,
  * same chart integration. Only the signal logic changes.
  *
- * Rules (closed bars only, no look-ahead):
- *   - BUY: DMA crosses above TMA(20). DMA is the existing DMA formula:
- *     SMA(20) displaced by 5 bars. The crossover alone creates BUY.
- *     No RSI, ADX, volume or higher-timeframe filter is used.
- *   - Trade tracking / exit: after a BUY, the trade exits with SELL
- *     only when Supertrend(10, 2) flips bearish. Parabolic SAR was
- *     removed: its SELL fired too early and too fast. Supertrend
- *     never creates a BUY and never creates a SELL while flat.
- *     SELL is only an exit after a BUY.
- *   - No short entry. After SELL the system waits for the next DMA
- *     crossover above TMA on a later bar.
- *   - Sides always alternate (BUY, SELL, BUY, ...), one signal per bar,
- *     minimum 3 bars between signals. No repaint: every value uses
- *     only bars up to the signal bar.
+ * The old DMA/TMA crossover and Supertrend exit no longer create
+ * Smart Signals. Standalone TMA / DMA / Supertrend chart indicators
+ * are unchanged; they are simply not used inside this engine.
  *
- * Nothing is plotted except BUY/SELL markers. TMA, DMA and Supertrend
- * values stay internal and are never drawn by this indicator.
+ * Rules (closed bars only, no look-ahead, 9/20 moving averages):
+ *   - Zones first: an order block (the last opposite candle before a
+ *     strong displacement candle) acts as a demand zone (support) or
+ *     a supply zone (resistance). A zone is known only from the
+ *     displacement bar onward, and dies when price closes through it.
+ *   - BUY (flat only): price touches a demand zone in the last
+ *     5 bars, the short average EMA(9) turns up on the signal bar,
+ *     the bar closes up, and volume confirms when volume is known
+ *     (touch or signal bar at least 1.2x the prior 20-bar average).
+ *     EMA(20) is the slow reference average; no signal fires before
+ *     it exists. Unknown volume (v <= 0, or fewer than 10 known bars
+ *     in the last 20) is neutral: it never blocks and is never faked.
+ *   - SELL (exit after BUY only): price touches a supply zone in the
+ *     last 5 bars, EMA(9) turns down, the bar closes down, and volume
+ *     confirms under the same rule. No short entry while flat.
+ *   - One signal per zone, sides always alternate (BUY, SELL, BUY),
+ *     minimum 3 bars between signals. No repaint: every value on a
+ *     signal bar uses only bars up to that bar.
+ *
+ * Nothing is plotted except BUY/SELL markers.
  */
 
-import { atr, supertrend, type Bar } from "./indicators";
-import { tma } from "./indicators-extra2";
+import { atr, type Bar } from "./indicators";
 
 export type EarlySignalSide = "BUY" | "SELL";
 export type EarlySignal = {
@@ -35,15 +41,27 @@ export type EarlySignal = {
   index: number;
 };
 
-// Existing DMA parameters (unchanged): SMA(20) displaced by 5 bars.
-const DMA_PERIOD = 20;
-const DMA_DISPLACEMENT = 5;
-const TMA_PERIOD = 20;
-const SUPERTREND_PERIOD = 10;
-const SUPERTREND_MULT = 2;
+// Price-action confirmation averages: short EMA(9) direction change,
+// slow EMA(20) reference. Short averages react early; the zone touch
+// and the up/down close are the price-action confirmation.
+const FAST_MA_PERIOD = 9;
+const SLOW_MA_PERIOD = 20;
 const ATR_PERIOD = 14;
 const ADX_MIN = 25;
 const MIN_GAP_BARS = 3;
+// Displacement candle: body at least this many ATR(previous bar).
+const DISPLACEMENT_ATR = 1.2;
+// Zone search: opposite candle within this many bars before displacement.
+const ZONE_SEARCH_BARS = 6;
+// Price must have touched the zone within this many bars of the signal.
+const TOUCH_WINDOW_BARS = 5;
+// Zone tolerance as a fraction of ATR (touch / invalidation).
+const ZONE_TOL_ATR = 0.25;
+// High-volume confirmation: at least this x the prior 20-bar average.
+const VOLUME_MULT = 1.2;
+const VOLUME_LOOKBACK = 20;
+const VOLUME_MIN_KNOWN = 10;
+const MIN_BARS = 35;
 
 // ─── Major swing structure (confirmed, non-repainting) ───────────────────
 // A swing candidate at bar i is CONFIRMED only at bar i + RIGHT_BARS, when
@@ -162,41 +180,122 @@ function byTime(bars: Bar[], pts: Array<{ time: number; value: number }>): Array
   return out;
 }
 
-function smaValues(values: number[], period: number): Array<number | null> {
+/** EMA series seeded with SMA(period) at index period-1 (prefix-stable). */
+function emaValues(values: number[], period: number): Array<number | null> {
   const out: Array<number | null> = values.map(() => null);
+  if (values.length < period) return out;
   let sum = 0;
-  for (let i = 0; i < values.length; i++) {
-    sum += values[i];
-    if (i >= period) sum -= values[i - period];
-    if (i >= period - 1) out[i] = sum / period;
+  for (let i = 0; i < period; i++) sum += values[i];
+  let prev = sum / period;
+  out[period - 1] = prev;
+  const k = 2 / (period + 1);
+  for (let i = period; i < values.length; i++) {
+    prev = values[i] * k + prev * (1 - k);
+    out[i] = prev;
   }
   return out;
 }
 
-/** Existing DMA: SMA(20) displaced by 5 bars (value at i-5 shown at i). */
-function dmaValues(closes: number[]): Array<number | null> {
-  const smaSer = smaValues(closes, DMA_PERIOD);
-  return smaSer.map((_, i) => {
-    const j = i - DMA_DISPLACEMENT;
-    return j >= 0 ? smaSer[j] : null;
-  });
+/** Demand/supply zone from an order block: the last opposite candle
+ *  before a strong displacement candle. knownIndex is the displacement
+ *  bar; the zone can never be known before it (no repaint). */
+type SignalZone = {
+  kind: "demand" | "supply";
+  lo: number;
+  hi: number;
+  knownIndex: number;
+  used: boolean;
+  invalid: boolean;
+};
+
+function buildSignalZones(bars: Bar[], atrV: Array<number | null>): SignalZone[] {
+  const zones: SignalZone[] = [];
+  const seen = new Set<string>();
+  for (let d = 1; d < bars.length; d++) {
+    const av = atrV[d - 1];
+    if (av == null || !(av > 0)) continue;
+    const body = bars[d].c - bars[d].o;
+    if (Math.abs(body) < DISPLACEMENT_ATR * av) continue;
+    const bull = body > 0;
+    let j = -1;
+    for (let k = d - 1; k >= Math.max(0, d - ZONE_SEARCH_BARS); k--) {
+      const opposite = bull ? bars[k].c < bars[k].o : bars[k].c > bars[k].o;
+      if (opposite) { j = k; break; }
+    }
+    if (j < 0) continue;
+    const kind = bull ? "demand" : "supply";
+    const key = kind + ":" + j;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    zones.push({
+      kind,
+      lo: bars[j].l,
+      hi: bars[j].h,
+      knownIndex: d,
+      used: false,
+      invalid: false,
+    });
+  }
+  zones.sort((a, b) => a.knownIndex - b.knownIndex);
+  return zones;
 }
 
 export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
   const n = bars.length;
-  if (n < 60) return [];
+  if (n < MIN_BARS) return [];
 
   const closes = bars.map((b) => b.c);
-  const dma = dmaValues(closes);
-  const tmaFast = byTime(bars, tma(bars, TMA_PERIOD));
+  const emaFast = emaValues(closes, FAST_MA_PERIOD);
+  const emaSlow = emaValues(closes, SLOW_MA_PERIOD);
+  const atrV = byTime(bars, atr(bars, ATR_PERIOD));
+  const zones = buildSignalZones(bars, atrV);
 
-  // Supertrend(10, 2) direction per bar: 1 = bullish (up band), -1 = bearish.
-  const st = supertrend(bars, SUPERTREND_PERIOD, SUPERTREND_MULT);
-  const stUpTimes = new Set(st.up.map((p) => p.time));
-  const stDnTimes = new Set(st.down.map((p) => p.time));
-  const stDir: Array<number | null> = bars.map((b) =>
-    stUpTimes.has(b.t) ? 1 : stDnTimes.has(b.t) ? -1 : null,
-  );
+  // Known-volume prefix sums (v > 0 only; v <= 0 means unknown volume).
+  const volKnownPrefix = new Array<number>(n + 1).fill(0);
+  const volSumPrefix = new Array<number>(n + 1).fill(0);
+  for (let i = 0; i < n; i++) {
+    volKnownPrefix[i + 1] = volKnownPrefix[i] + (bars[i].v > 0 ? 1 : 0);
+    volSumPrefix[i + 1] = volSumPrefix[i] + (bars[i].v > 0 ? bars[i].v : 0);
+  }
+  // "high" = known and >= VOLUME_MULT x prior-20 average;
+  // "known" = known but not high; "unknown" = no usable volume read.
+  const volumeState = (k: number): "high" | "known" | "unknown" => {
+    if (!(bars[k].v > 0)) return "unknown";
+    const from = Math.max(0, k - VOLUME_LOOKBACK);
+    const cnt = volKnownPrefix[k] - volKnownPrefix[from];
+    if (cnt < VOLUME_MIN_KNOWN) return "unknown";
+    const avg = (volSumPrefix[k] - volSumPrefix[from]) / cnt;
+    if (!(avg > 0)) return "unknown";
+    return bars[k].v >= VOLUME_MULT * avg ? "high" : "known";
+  };
+  // Volume confirms if any bar in [from, to] is high. Known-but-low
+  // volume blocks. Fully unknown volume is neutral (never faked).
+  const volumeConfirmed = (from: number, to: number): boolean => {
+    let anyKnown = false;
+    for (let k = from; k <= to; k++) {
+      const st = volumeState(k);
+      if (st === "high") return true;
+      if (st === "known") anyKnown = true;
+    }
+    return !anyKnown;
+  };
+
+  const tolAt = (k: number) => ZONE_TOL_ATR * (atrV[k] ?? atrV[k - 1] ?? 0);
+  const touches = (zone: SignalZone, k: number): boolean => {
+    const tol = tolAt(k);
+    if (zone.kind === "demand") {
+      return bars[k].l <= zone.hi + tol && bars[k].c >= zone.lo - tol;
+    }
+    return bars[k].h >= zone.lo - tol && bars[k].c <= zone.hi + tol;
+  };
+  // Latest bar in the touch window where price touched this zone.
+  const latestTouch = (zone: SignalZone, i: number): number => {
+    const from = Math.max(zone.knownIndex, i - (TOUCH_WINDOW_BARS - 1));
+    for (let k = i; k >= from; k--) {
+      if (touches(zone, k)) return k;
+    }
+    return -1;
+  };
 
   const out: EarlySignal[] = [];
   let inLong = false;
@@ -212,31 +311,49 @@ export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
     return true;
   };
 
-  for (let i = 1; i < n; i++) {
+  for (let i = 2; i < n; i++) {
     const b = bars[i];
-    const dmaNow = dma[i];
-    const dmaPrev = dma[i - 1];
-    const tmaNow = tmaFast[i];
-    const tmaPrev = tmaFast[i - 1];
-    const dmaCrossUp =
-      dmaNow != null && dmaPrev != null && tmaNow != null && tmaPrev != null &&
-      dmaPrev <= tmaPrev && dmaNow > tmaNow;
+    // Invalidate zones closed through on the previous bar.
+    for (const z of zones) {
+      if (z.invalid || z.knownIndex >= i) continue;
+      const tol = tolAt(i - 1);
+      if (z.kind === "demand" && bars[i - 1].c < z.lo - tol) z.invalid = true;
+      else if (z.kind === "supply" && bars[i - 1].c > z.hi + tol) z.invalid = true;
+    }
 
-    const stNow = stDir[i];
-    const stPrev = stDir[i - 1];
-    const stFlipDn = stNow === -1 && stPrev === 1;
+    const f0 = emaFast[i - 2], f1 = emaFast[i - 1], f2 = emaFast[i];
+    const slowOk = emaSlow[i] != null;
+    if (!slowOk || f0 == null || f1 == null || f2 == null) continue;
+    const fastTurnUp = f1 <= f0 && f2 > f1;
+    const fastTurnDn = f1 >= f0 && f2 < f1;
 
     if (inLong) {
-      // Exit only: Supertrend(10, 2) bearish flip. No PSAR exit.
-      if (stFlipDn) {
-        if (push("SELL", i)) inLong = false;
+      // Exit only: supply-zone touch + EMA(9) turn down + down close,
+      // with volume confirmation when volume is known.
+      if (fastTurnDn && b.c <= b.o) {
+        for (const z of zones) {
+          if (z.kind !== "supply" || z.used || z.invalid || z.knownIndex > i) continue;
+          const touch = latestTouch(z, i);
+          if (touch < 0) continue;
+          if (!volumeConfirmed(touch, i)) continue;
+          if (push("SELL", i)) { z.used = true; inLong = false; }
+          break;
+        }
       }
       continue;
     }
 
-    // Flat: only a DMA/TMA bullish crossover creates BUY.
-    if (dmaCrossUp) {
-      if (push("BUY", i)) inLong = true;
+    // Flat: only a demand-zone touch + EMA(9) turn up + up close,
+    // with volume confirmation when volume is known, creates BUY.
+    if (fastTurnUp && b.c >= b.o) {
+      for (const z of zones) {
+        if (z.kind !== "demand" || z.used || z.invalid || z.knownIndex > i) continue;
+        const touch = latestTouch(z, i);
+        if (touch < 0) continue;
+        if (!volumeConfirmed(touch, i)) continue;
+        if (push("BUY", i)) { z.used = true; inLong = true; }
+        break;
+      }
     }
   }
   return out;

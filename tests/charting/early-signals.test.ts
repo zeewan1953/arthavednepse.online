@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { earlyBuySellSignals, majorSwings, activeTrendline, smartReversalTrendlines, SWING_RIGHT } from "@/lib/charting/early-signals";
-import { atr, supertrend } from "@/lib/charting/indicators";
+import { atr } from "@/lib/charting/indicators";
 import type { Bar } from "@/lib/charting/indicators";
 
 function series(prices: number[], vols?: number[]): Bar[] {
@@ -12,6 +12,50 @@ function series(prices: number[], vols?: number[]): Bar[] {
     c,
     v: vols?.[i] ?? 10000,
   }));
+}
+
+
+/** Build bars where one zone test can fire:
+ * flat base -> demand zone (opposite candle then strong up displacement)
+ * -> fall back to the zone (touch) -> EMA(9) turn up with an up close
+ * and high volume. Optional supply zone later gives the SELL exit. */
+function zoneFixture(opts?: {
+  touchVol?: number;
+  upVol?: number;
+  withSupply?: boolean;
+  noVolume?: boolean;
+}): Bar[] {
+  const bars: Bar[] = [];
+  let p = 100;
+  const bar = (o: number, h: number, l: number, c: number, v = 10000) => {
+    bars.push({ t: 1700000000 + bars.length * 86400, o, h, l, c, v });
+  };
+  // 30 flat bars so EMA(20) and the volume average exist.
+  for (let i = 0; i < 30; i++) bar(100, 100.6, 99.4, 100);
+  // Demand zone: small opposite (down) candle at zone price 100.
+  bar(100.2, 100.5, 99.5, 99.8);
+  // Strong up displacement (body 3.2 > 1.2*ATR): zone becomes known here.
+  bar(100, 103.4, 99.9, 103.2);
+  bar(103.2, 103.5, 102.9, 103.3);
+  bar(103.3, 103.6, 103.0, 103.4);
+  // Fall back to the demand zone (touch near 100) on low volume.
+  const tv = opts?.noVolume ? -1 : opts?.touchVol ?? 3000;
+  bar(103.4, 103.5, 100.2, 100.4, tv);
+  bar(100.4, 100.6, 99.6, 100.1, tv); // retest, still in zone
+  // EMA(9) turn-up bar with up close. signalVolume high confirms.
+  const sv = opts?.noVolume ? -1 : opts?.upVol ?? 50000;
+  bar(100.1, 102.2, 100.0, 102.0, sv);
+  if (opts?.withSupply) {
+    // Supply zone: strong up candle then strong down displacement.
+    bar(102.0, 103.0, 101.8, 102.8, 10000);
+    bar(102.8, 99.6, 99.4, 97.0, 50000); // displacement -> supply zone known
+    bar(97.0, 97.3, 96.8, 97.1, 3000);
+    // Rise back to the supply zone (touch near 102.8 high).
+    bar(97.1, 100.0, 97.0, 99.8, 3000);
+    bar(99.8, 102.9, 99.7, 102.4, 50000); // touch supply zone, high volume
+    bar(102.4, 102.5, 100.2, 100.4, 50000); // EMA(9) turns down, down close
+  }
+  return bars;
 }
 
 describe("earlyBuySellSignals", () => {
@@ -40,20 +84,8 @@ describe("earlyBuySellSignals", () => {
     }
   });
 
-  test("DMA/TMA crossover creates BUY; Supertrend flip exits with SELL", () => {
-    // Sawtooth: each up-leg crosses DMA above TMA (BUY), each down-leg
-    // flips Supertrend(10,2) bearish (SELL exit). SELL only after BUY.
-    // Parabolic SAR is removed from the engine and must not exit trades.
-    const prices: number[] = [];
-    let p = 200;
-    for (let i = 0; i < 400; i++) {
-      const phase = Math.floor(i / 25) % 2;
-      p += phase === 0 ? -2 : 2;
-      if (p < 80) p = 80;
-      if (p > 320) p = 320;
-      prices.push(p);
-    }
-    const sigs = earlyBuySellSignals(series(prices));
+  test("demand-zone touch + EMA(9) turn up creates BUY; supply-zone exit SELLs", () => {
+    const sigs = earlyBuySellSignals(zoneFixture({ withSupply: true }));
     expect(sigs.length).toBeGreaterThanOrEqual(2);
     expect(sigs[0].side).toBe("BUY");
     expect(sigs[1].side).toBe("SELL");
@@ -63,11 +95,17 @@ describe("earlyBuySellSignals", () => {
     }
   });
 
-  test("SELL never appears first and never repeats", () => {
-    const prices = Array.from({ length: 400 }, (_, i) => 300 - i * 0.5 + Math.sin(i / 5) * 2);
-    const sigs = earlyBuySellSignals(series(prices));
-    if (sigs.length) expect(sigs[0].side).toBe("BUY");
-    for (let i = 1; i < sigs.length; i++) expect(sigs[i].side).not.toBe(sigs[i - 1].side);
+  test("no volume confirmation, no BUY (high-volume rule reduces false signals)", () => {
+    // Touch and turn-up bars both have known low volume (below 1.2x the
+    // prior 20-bar average). The zone touch alone must not fire BUY.
+    const sigs = earlyBuySellSignals(zoneFixture({ touchVol: 3000, upVol: 3000 }));
+    expect(sigs.filter((x) => x.side === "BUY").length).toBe(0);
+  });
+
+  test("unknown volume is neutral and never faked: BUY still fires", () => {
+    const sigs = earlyBuySellSignals(zoneFixture({ noVolume: true }));
+    expect(sigs.length).toBeGreaterThanOrEqual(1);
+    expect(sigs[0].side).toBe("BUY");
   });
 
   test("signal on a bar uses only data up to that bar (prefix stability)", () => {
@@ -84,24 +122,6 @@ describe("earlyBuySellSignals", () => {
     expect(b).toEqual(a);
   });
 
-  test("SELL comes only from Supertrend(10,2), never from a PSAR-style fast flip", () => {
-    // After a BUY the price makes a small dip below the close (a fast
-    // PSAR would flip bearish here) but stays above the Supertrend band.
-    // No SELL may fire until Supertrend itself flips bearish.
-    const prices: number[] = [];
-    let p = 200;
-    for (let i = 0; i < 300; i++) {
-      p += Math.sin(i / 11) * 2.2;
-      prices.push(Math.max(20, p));
-    }
-    const bars = series(prices);
-    const st = supertrend(bars, 10, 2);
-    const stDn = new Set(st.down.map((q) => q.time));
-    const sigs = earlyBuySellSignals(bars);
-    for (const s of sigs) {
-      if (s.side === "SELL") expect(stDn.has(bars[s.index].t)).toBe(true);
-    }
-  });
 });
 
 function atrByIndex(bars: Bar[]) {

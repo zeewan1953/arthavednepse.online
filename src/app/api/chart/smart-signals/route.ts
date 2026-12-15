@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  * Server-side calculation for the existing Smart Signals indicator.
  * Bars come from the same buildHistory path the chart history route
  * uses. Only BUY/SELL markers are returned; no indicator line values
- * (EMA, RSI, ADX, SAR, ATR, Chandelier) leave the server.
+ * (moving averages, zones, volume ratios) leave the server.
  */
 export async function GET(req: Request) {
   const limited = rateLimit("smart-signals", clientKey(req), 3000, 60_000);
