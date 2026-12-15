@@ -4,6 +4,7 @@ import { BrokerPerformanceSection } from "./broker-performance";
 import { StockBrokerFlow } from "./StockBrokerFlow";
 import { BrokerStockPanels } from "./BrokerStockPanels";
 import { BrokerStockDetail } from "./BrokerStockDetail";
+import FloorsheetLiveToday from "@/components/floorsheet/FloorsheetLiveToday";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -992,19 +993,19 @@ function BrokerFavoriteTab({ brokers, range }: { brokers: BrokerOption[]; range:
 
 // ─── Main Page ──────────────────────────────────────────────────────────────
 
-const TAB_DEFS: { key: "stock" | "broker" | "flow" | "summary" | "favorite" | "performance"; label: string; desc: string }[] = [
+const TAB_DEFS: { key: "stock" | "broker" | "flow" | "summary" | "floorsheet-live" | "favorite" | "performance"; label: string; desc: string }[] = [
   { key: "stock", label: "Stock Wise", desc: "Stock-level floorsheet activity — real broker buy/sell per stock over the selected range" },
   { key: "broker", label: "Broker Wise", desc: "Real broker performance with stock-level buy/sell activity" },
   { key: "flow", label: "Flow", desc: "Stock-wise broker flow" },
   { key: "summary", label: "Summary", desc: "Market overview and broker performance summary" },
+  { key: "floorsheet-live", label: "Floorsheet Live Today", desc: "Latest verified stored floorsheet contracts — buyer, seller, quantity, rate and amount" },
   { key: "favorite", label: "Broker Favorite", desc: "Your favorite brokers and holdings" },
   { key: "performance", label: "Performance", desc: "All brokers performance with correct time-range aggregation" },
 ];
 
 export default function BrokerAnalysisPage() {
-  const [tab, setTab] = useState<"stock" | "broker" | "flow" | "summary" | "favorite" | "performance">("stock");
+  const [tab, setTab] = useState<"stock" | "broker" | "flow" | "summary" | "floorsheet-live" | "favorite" | "performance">("stock");
   const [range, setRange] = useState<TimeRange>("1D");
-  const [moreOpen, setMoreOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [brokers, setBrokers] = useState<BrokerOption[]>([]);
   const [coverage, setCoverage] = useState<{ days: number; firstDate: string | null; lastDate: string | null; targetDays: number } | null>(null);
@@ -1057,41 +1058,20 @@ export default function BrokerAnalysisPage() {
 
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/60 bg-surface-2/50 px-3 sm:px-4 py-2">
           <div className="scrollbar-hide flex min-w-0 items-center gap-1 overflow-x-auto">
-            {TAB_DEFS.slice(0, 4).map((t) => (
+            {TAB_DEFS.map((t) => (
               <button
                 key={t.key}
-                onClick={() => { setTab(t.key); setMoreOpen(false); }}
+                onClick={() => setTab(t.key)}
+                aria-pressed={tab === t.key}
                 className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${tab === t.key ? "bg-primary text-white" : "text-muted hover:bg-surface hover:text-foreground"}`}
               >
                 {t.label}
               </button>
             ))}
-            <div className="relative">
-              <button
-                onClick={() => setMoreOpen((v) => !v)}
-                aria-expanded={moreOpen}
-                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${tab === "favorite" || tab === "performance" ? "bg-primary text-white" : "text-muted hover:bg-surface hover:text-foreground"}`}
-              >
-                {TAB_DEFS.slice(0, 4).some((t) => t.key === tab) ? "More" : (TAB_DEFS.find((t) => t.key === tab)?.label ?? "More")}
-                <span aria-hidden="true" className={`text-[8px] transition-transform ${moreOpen ? "rotate-180" : ""}`}>▼</span>
-              </button>
-              {moreOpen && (
-                <div className="absolute right-0 top-full z-50 mt-1 w-44 overflow-hidden rounded-lg border border-border bg-surface shadow-xl">
-                  {TAB_DEFS.slice(4).map((t) => (
-                    <button
-                      key={t.key}
-                      onClick={() => { setTab(t.key); setMoreOpen(false); }}
-                      className={`flex w-full items-center justify-between px-3 py-2 text-left text-[11px] font-medium transition hover:bg-surface-2 ${tab === t.key ? "bg-primary/10 font-semibold text-primary" : "text-foreground"}`}
-                    >
-                      {t.label}
-                      {tab === t.key && <span aria-hidden="true">✓</span>}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
 
+          {tab !== "floorsheet-live" && (
+          <>
           <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden="true" />
 
           <div className="flex items-center gap-1.5">
@@ -1112,6 +1092,8 @@ export default function BrokerAnalysisPage() {
           <span className="ml-auto hidden text-[10px] text-muted md:inline">
             Daily snapshot · updates 3:10 PM NPT · range uses stored trading days
           </span>
+          </>
+          )}
         </div>
       </div>
 
@@ -1121,6 +1103,7 @@ export default function BrokerAnalysisPage() {
         {mounted && tab === "broker" && <BrokerWiseTab range={range} />}
         {mounted && tab === "flow" && <StockBrokerFlow range={range} />}
         {mounted && tab === "summary" && <SummaryTab range={range} />}
+        {mounted && tab === "floorsheet-live" && <FloorsheetLiveToday />}
         {mounted && tab === "favorite" && <BrokerFavoriteTab brokers={brokers} range={range} />}
         {mounted && tab === "performance" && <BrokerPerformanceSection />}
       </div>
