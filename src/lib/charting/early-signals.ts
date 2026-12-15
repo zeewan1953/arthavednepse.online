@@ -8,23 +8,22 @@
  *   - BUY: DMA crosses above TMA(20). DMA is the existing DMA formula:
  *     SMA(20) displaced by 5 bars. The crossover alone creates BUY.
  *     No RSI, ADX, volume or higher-timeframe filter is used.
- *   - Trade tracking / exit: after a BUY, the trade exits with SELL on
- *     the first of:
- *       - Supertrend(10, 2) flips bearish, or
- *       - Parabolic SAR flips bullish to bearish.
- *     Supertrend and PSAR never create a BUY and never create a SELL
- *     while flat. SELL is only an exit after a BUY.
+ *   - Trade tracking / exit: after a BUY, the trade exits with SELL
+ *     only when Supertrend(10, 2) flips bearish. Parabolic SAR was
+ *     removed: its SELL fired too early and too fast. Supertrend
+ *     never creates a BUY and never creates a SELL while flat.
+ *     SELL is only an exit after a BUY.
  *   - No short entry. After SELL the system waits for the next DMA
  *     crossover above TMA on a later bar.
  *   - Sides always alternate (BUY, SELL, BUY, ...), one signal per bar,
  *     minimum 3 bars between signals. No repaint: every value uses
  *     only bars up to the signal bar.
  *
- * Nothing is plotted except BUY/SELL markers. TMA, DMA, Supertrend and
- * PSAR values stay internal and are never drawn by this indicator.
+ * Nothing is plotted except BUY/SELL markers. TMA, DMA and Supertrend
+ * values stay internal and are never drawn by this indicator.
  */
 
-import { atr, psar, supertrend, type Bar } from "./indicators";
+import { atr, supertrend, type Bar } from "./indicators";
 import { tma } from "./indicators-extra2";
 
 export type EarlySignalSide = "BUY" | "SELL";
@@ -42,8 +41,6 @@ const DMA_DISPLACEMENT = 5;
 const TMA_PERIOD = 20;
 const SUPERTREND_PERIOD = 10;
 const SUPERTREND_MULT = 2;
-const PSAR_STEP = 0.02;
-const PSAR_MAX_AF = 0.2;
 const ATR_PERIOD = 14;
 const ADX_MIN = 25;
 const MIN_GAP_BARS = 3;
@@ -192,7 +189,6 @@ export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
   const closes = bars.map((b) => b.c);
   const dma = dmaValues(closes);
   const tmaFast = byTime(bars, tma(bars, TMA_PERIOD));
-  const sarV = byTime(bars, psar(bars, PSAR_STEP, PSAR_MAX_AF));
 
   // Supertrend(10, 2) direction per bar: 1 = bullish (up band), -1 = bearish.
   const st = supertrend(bars, SUPERTREND_PERIOD, SUPERTREND_MULT);
@@ -226,18 +222,13 @@ export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
       dmaNow != null && dmaPrev != null && tmaNow != null && tmaPrev != null &&
       dmaPrev <= tmaPrev && dmaNow > tmaNow;
 
-    const sarNow = sarV[i];
-    const sarPrev = sarV[i - 1];
-    const sarFlipDn =
-      sarNow != null && sarPrev != null && sarPrev < bars[i - 1].c && sarNow >= b.c;
-
     const stNow = stDir[i];
     const stPrev = stDir[i - 1];
     const stFlipDn = stNow === -1 && stPrev === 1;
 
     if (inLong) {
-      // Exit only: Supertrend bearish flip OR PSAR bearish flip.
-      if (stFlipDn || sarFlipDn) {
+      // Exit only: Supertrend(10, 2) bearish flip. No PSAR exit.
+      if (stFlipDn) {
         if (push("SELL", i)) inLong = false;
       }
       continue;

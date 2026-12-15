@@ -139,15 +139,24 @@ export function supertrend(bars: Bar[], period: number, mult: number) {
     const mid = (bars[i].h + bars[i].l) / 2;
     const upper = mid + mult * aValue;
     const lower = mid - mult * aValue;
-    if (i === period) band = lower;
-    else if (trendUp) band = Math.max(lower, band);
-    else band = Math.min(upper, band);
-    if (bars[i].c < band) {
-      trendUp = false;
-      band = upper;
-    } else if (bars[i].c > band) {
-      trendUp = true;
+    // Standard Supertrend: the band trails price in the trend direction
+    // only (up-band steps up, down-band steps down) and never resets to
+    // the current basic band. Flip when close crosses the trailing band;
+    // on flip the band jumps to the opposite basic band.
+    if (i === period) {
       band = lower;
+    } else if (trendUp) {
+      band = Math.max(lower, band);
+      if (bars[i].c < band) {
+        trendUp = false;
+        band = upper;
+      }
+    } else {
+      band = Math.min(upper, band);
+      if (bars[i].c > band) {
+        trendUp = true;
+        band = lower;
+      }
     }
     (trendUp ? up : down).push({ time: bars[i].t, value: r2(band) });
   }

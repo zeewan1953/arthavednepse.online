@@ -48,7 +48,7 @@ import {
 
   atr, stdev, historicalVolatility, pivotLevels, normalizePct,
 
-  ichimoku, psar, adx, aroon, ultimateOscillator, zigzag, fractals,
+  ichimoku, adx, aroon, ultimateOscillator, zigzag, fractals,
 
   dema, tema, kama, vortex, dpo, stochRsi, rvi, kvo, eom, nvi, elderRay, cmo, tsi, squeezeMomentum,
 
@@ -551,8 +551,6 @@ const CATALOG: Array<{
   { key: "smartbuysell", name: "Smart Signals", category: "Trend", pane: "overlay", available: true },
 
   { key: "ichimoku", name: "Ichimoku Cloud (9,26,52)", category: "Trend", pane: "overlay", available: true },
-
-  { key: "psar", name: "Parabolic SAR", category: "Trend", pane: "overlay", available: true },
 
   { key: "adx", name: "ADX (14)", category: "Trend", pane: "pane", available: true },
 
@@ -1178,7 +1176,7 @@ const tm = (_t: number, _intraday: boolean, ordinal: number | null = null): Time
 
 /* Default clean chart: candles + volume bars + Smart Signals only.
    Smart Signals draws BUY/SELL markers only (DMA/TMA crossover for
-   BUY; Supertrend(10,2)/PSAR exit for SELL). No other indicator line
+   BUY; Supertrend(10,2) exit for SELL). No other indicator line
    is active by default. Saved layouts do not restore old indicator
    sets, so nothing else reappears after reload. */
 
@@ -3651,8 +3649,6 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
           break;
 
         }
-
-        case "psar": add(ind.id, ind, color, psar(renderBars), "line", 0); break;
 
         case "adx": {
 
@@ -6337,8 +6333,6 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
         case "hv": out[ind.id] = [{ label: "", pts: historicalVolatility(displayBars, L) }]; break;
 
         case "ichimoku": { const ic = ichimoku(displayBars); out[ind.id] = [{ label: "Tenkan", pts: ic.tenkan }, { label: "Kijun", pts: ic.kijun }, { label: "SenkouA", pts: ic.senkouA }, { label: "SenkouB", pts: ic.senkouB }, { label: "Chikou", pts: ic.chikou }]; break; }
-
-        case "psar": out[ind.id] = [{ label: "", pts: psar(displayBars) }]; break;
 
         case "adx": { const dx = adx(displayBars, L); out[ind.id] = [{ label: "ADX", pts: dx.adx }, { label: "+DI", pts: dx.plusDi }, { label: "-DI", pts: dx.minusDi }]; break; }
 

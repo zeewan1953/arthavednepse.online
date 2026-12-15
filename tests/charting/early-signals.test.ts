@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { earlyBuySellSignals, majorSwings, activeTrendline, smartReversalTrendlines, SWING_RIGHT } from "@/lib/charting/early-signals";
-import { atr } from "@/lib/charting/indicators";
+import { atr, supertrend } from "@/lib/charting/indicators";
 import type { Bar } from "@/lib/charting/indicators";
 
 function series(prices: number[], vols?: number[]): Bar[] {
@@ -40,9 +40,10 @@ describe("earlyBuySellSignals", () => {
     }
   });
 
-  test("DMA/TMA crossover creates BUY; Supertrend or PSAR flip exits with SELL", () => {
+  test("DMA/TMA crossover creates BUY; Supertrend flip exits with SELL", () => {
     // Sawtooth: each up-leg crosses DMA above TMA (BUY), each down-leg
-    // flips Supertrend/PSAR bearish (SELL exit). SELL only after BUY.
+    // flips Supertrend(10,2) bearish (SELL exit). SELL only after BUY.
+    // Parabolic SAR is removed from the engine and must not exit trades.
     const prices: number[] = [];
     let p = 200;
     for (let i = 0; i < 400; i++) {
@@ -81,6 +82,25 @@ describe("earlyBuySellSignals", () => {
     const a = earlyBuySellSignals(prefix).filter((s) => s.index < 200);
     const b = earlyBuySellSignals(full).filter((s) => s.index < 200);
     expect(b).toEqual(a);
+  });
+
+  test("SELL comes only from Supertrend(10,2), never from a PSAR-style fast flip", () => {
+    // After a BUY the price makes a small dip below the close (a fast
+    // PSAR would flip bearish here) but stays above the Supertrend band.
+    // No SELL may fire until Supertrend itself flips bearish.
+    const prices: number[] = [];
+    let p = 200;
+    for (let i = 0; i < 300; i++) {
+      p += Math.sin(i / 11) * 2.2;
+      prices.push(Math.max(20, p));
+    }
+    const bars = series(prices);
+    const st = supertrend(bars, 10, 2);
+    const stDn = new Set(st.down.map((q) => q.time));
+    const sigs = earlyBuySellSignals(bars);
+    for (const s of sigs) {
+      if (s.side === "SELL") expect(stDn.has(bars[s.index].t)).toBe(true);
+    }
   });
 });
 
