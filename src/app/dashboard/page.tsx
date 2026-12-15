@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import AccumulationPanel from "@/components/accumulation/AccumulationPanel";
 import { useSearchParams } from "next/navigation";
 import { usePoll } from "@/lib/useLive";
 import type { LiveMarketData } from "@/lib/types";
@@ -712,6 +713,8 @@ function DashboardInner() {
         </Panel>
         </div>
       </section>
+
+      <AccumulationPanel />
 
       {/* ── Signal leaderboard + movers ── */}
       <section className="grid grid-cols-1 gap-2 xl:grid-cols-2">

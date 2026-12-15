@@ -26,6 +26,7 @@ export type GatewayDataset =
   | "indices"
   | "floorsheet-meta"
   | "broker-summary"
+  | "broker-stock-flow"
   | "corporate-actions";
 
 export type GatewayRequest = {
@@ -85,6 +86,7 @@ export const FRESHNESS_MS: Record<GatewayDataset, number> = {
   indices: 60_000,
   "floorsheet-meta": 300_000,
   "broker-summary": 60_000,
+  "broker-stock-flow": 60_000,
   "corporate-actions": 3_600_000,
 };
 
@@ -96,6 +98,7 @@ type Deps = {
   readIntraday: (symbol: string, from?: number, to?: number, limit?: number) => Promise<Array<{ ts: number; open: number; high: number; low: number; close: number; volume: number | null }>>;
   readIndices: () => Promise<Array<{ tradeDate: string; open: number; high: number; low: number; close: number; volume: number | null }>>;
   readBroker: (date: string) => Promise<unknown>;
+  readBrokerStockFlow: (fromDate: string, toDate: string, symbol?: string) => Promise<unknown>;
   readFloorsheetCount: (date: string) => Promise<number>;
   readCorporateActions: (symbol: string) => Promise<unknown>;
   collect: (req: DataRequest) => Promise<ControllerResult>;
@@ -193,6 +196,11 @@ function defaultDeps(): Deps {
       };
     }),
     readBroker: lazy(async () => (await import("@/lib/db")).getBrokerDailySummary),
+    readBrokerStockFlow: lazy(async () => {
+      const { getBrokerAggRange } = await import("@/lib/db");
+      return async (fromDate: string, toDate: string, symbol?: string) =>
+        getBrokerAggRange(fromDate, toDate, symbol);
+    }),
     readFloorsheetCount: lazy(async () => (await import("@/lib/db")).getFloorsheetCount),
     readCorporateActions: lazy(async () => (await import("@/lib/charting/store")).getCorporateActions),
     collect: (req) =>
@@ -431,6 +439,41 @@ export async function requestData(
         missingFields: [],
         collected: false,
         error: list.length ? null : `no verified broker rows for ${date}`,
+      };
+    }
+
+    if (req.dataset === "broker-stock-flow") {
+      // Per-stock broker flow (verified store broker_daily_agg). This is
+      // the dataset the Accumulation/Distribution engine consumes. It
+      // carries gross buy/sell quantity AND amount per broker per stock;
+      // the market-wide broker-summary dataset has no stock symbol and
+      // cannot serve per-stock analysis.
+      const to = req.to ?? today;
+      const expectedLatest = latestTradingDayOnOrBefore(to);
+      const days = Math.min(Math.max(req.days ?? 35, 1), 400);
+      const from = req.from ?? secToDate(dateToSec(to) - days * 86400);
+      const symbol = req.symbol?.toUpperCase();
+      const rows = await deps.readBrokerStockFlow(from, to, symbol);
+      const list = Array.isArray(rows) ? rows : [];
+      const newest = list.length
+        ? (list as Array<{ tradeDate?: string }>).reduce(
+            (m, r) => (r.tradeDate && r.tradeDate > m ? r.tradeDate : m),
+            "",
+          ) || null
+        : null;
+      const isFresh = newest != null && newest >= expectedLatest;
+      return {
+        ...base,
+        ok: list.length > 0,
+        data: rows,
+        source: "stored:broker_daily_agg",
+        dataTimestamp: newest ? dateToSec(newest) * 1000 : null,
+        freshness: list.length ? (isFresh ? "fresh" : "stale") : "missing",
+        verification: list.length ? "stored" : "none",
+        missingFields: [],
+        collected: false,
+        error: list.length ? null : `no verified per-stock broker rows for ${from}..${to}`,
+        notes: [...notes, `window ${from}..${to}${symbol ? ` symbol ${symbol}` : ""}`],
       };
     }
 

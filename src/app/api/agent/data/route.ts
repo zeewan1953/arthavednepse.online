@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
   return Response.json({
     ok: true,
     provider: "Atharv",
-    datasets: ["daily-bars", "intraday", "indices", "floorsheet-meta", "broker-summary", "corporate-actions"],
+    datasets: ["daily-bars", "intraday", "indices", "floorsheet-meta", "broker-summary", "broker-stock-flow", "corporate-actions"],
     intradayMinutes: SUPPORTED_INTRADAY_MINUTES,
     note: "Stored data first. Live collection only with allowCollect. No writes.",
   });

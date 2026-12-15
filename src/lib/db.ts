@@ -251,6 +251,46 @@ async function migrateSchema(): Promise<void> {
       PRIMARY KEY (date, section)
     )
   `);
+  // Accumulation & Distribution daily decisions (snapshot-based, append-only).
+  // Identity: (symbol, dataset, tradeDate, snapshotHash, analysisVersion).
+  // Reprocessing the same snapshot updates nothing (INSERT OR IGNORE).
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS accumulation_daily_decision (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      symbol TEXT NOT NULL,
+      dataset TEXT NOT NULL,
+      tradeDate TEXT NOT NULL,
+      snapshotHash TEXT NOT NULL,
+      analysisVersion TEXT NOT NULL,
+      direction TEXT NOT NULL,
+      score INTEGER NOT NULL DEFAULT 0,
+      confidence INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL,
+      grossBuyQty REAL,
+      grossSellQty REAL,
+      netQty REAL,
+      persistenceDays INTEGER NOT NULL DEFAULT 0,
+      confirmations INTEGER NOT NULL DEFAULT 0,
+      phaseStart TEXT,
+      priceConfirm TEXT,
+      volumeConfirm TEXT,
+      sectorConfirm TEXT,
+      marketConfirm TEXT,
+      decision TEXT NOT NULL,
+      createdAt INTEGER NOT NULL,
+      UNIQUE (symbol, dataset, tradeDate, snapshotHash, analysisVersion)
+    )
+  `);
+  try {
+    await db.execute("CREATE INDEX IF NOT EXISTS idx_acc_dec_symbol ON accumulation_daily_decision(symbol, tradeDate DESC)");
+  } catch { /* index may exist */ }
+  // Source-quality guard for broker_daily_agg: floorsheet identity says
+  // total buyQty must equal total sellQty per stock-day. Rows stored by
+  // other writers sometimes break this (e.g. buy-only rows). The engine
+  // flags such sessions; this index only speeds detection.
+  try {
+    await db.execute("CREATE INDEX IF NOT EXISTS idx_bda_sym_date ON broker_daily_agg(stockSymbol, tradeDate)");
+  } catch { /* index may exist */ }
   // Add createdAt column if missing
   try {
     await db.execute("ALTER TABLE otps ADD COLUMN createdAt INTEGER DEFAULT 0");
@@ -1110,6 +1150,169 @@ export async function saveBrokerFlowCache(date: string, section: string, data: u
     args: [date, section, payload, Date.now()],
   });
 }
+// ─── Accumulation & Distribution decisions ────────────────────────────────
+export type AccumulationDecisionRow = {
+  symbol: string;
+  dataset: string;
+  tradeDate: string;
+  snapshotHash: string;
+  analysisVersion: string;
+  direction: string;
+  score: number;
+  confidence: number;
+  status: string;
+  grossBuyQty: number | null;
+  grossSellQty: number | null;
+  netQty: number | null;
+  persistenceDays: number;
+  confirmations: number;
+  phaseStart: string | null;
+  priceConfirm: string | null;
+  volumeConfirm: string | null;
+  sectorConfirm: string | null;
+  marketConfirm: string | null;
+  decision: string;
+  createdAt: number;
+};
+
+const accNum = (v: unknown): number | null =>
+  v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null;
+
+/** Insert one daily decision. INSERT OR IGNORE: the same snapshot never
+ *  creates a second row. Returns true when a new row was inserted. */
+export async function saveAccumulationDecision(row: AccumulationDecisionRow): Promise<boolean> {
+  const r = await db.execute({
+    sql: `INSERT OR IGNORE INTO accumulation_daily_decision
+      (symbol, dataset, tradeDate, snapshotHash, analysisVersion, direction, score, confidence,
+       status, grossBuyQty, grossSellQty, netQty, persistenceDays, confirmations, phaseStart,
+       priceConfirm, volumeConfirm, sectorConfirm, marketConfirm, decision, createdAt)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      row.symbol, row.dataset, row.tradeDate, row.snapshotHash, row.analysisVersion,
+      row.direction, row.score, row.confidence, row.status,
+      row.grossBuyQty, row.grossSellQty, row.netQty,
+      row.persistenceDays, row.confirmations, row.phaseStart,
+      row.priceConfirm, row.volumeConfirm, row.sectorConfirm, row.marketConfirm,
+      row.decision, row.createdAt,
+    ],
+  });
+  return Number((r as unknown as { rowsAffected?: number }).rowsAffected ?? 0) > 0;
+}
+
+export async function getAccumulationDecisions(symbol: string, limit = 400): Promise<AccumulationDecisionRow[]> {
+  const r = await db.execute({
+    sql: `SELECT * FROM accumulation_daily_decision WHERE symbol = ? ORDER BY tradeDate DESC, createdAt DESC LIMIT ?`,
+    args: [symbol.toUpperCase(), limit],
+  });
+  return r.rows.map((row: Record<string, unknown>) => ({
+    symbol: String(row.symbol),
+    dataset: String(row.dataset),
+    tradeDate: String(row.tradeDate),
+    snapshotHash: String(row.snapshotHash),
+    analysisVersion: String(row.analysisVersion),
+    direction: String(row.direction),
+    score: Number(row.score ?? 0),
+    confidence: Number(row.confidence ?? 0),
+    status: String(row.status),
+    grossBuyQty: accNum(row.grossBuyQty),
+    grossSellQty: accNum(row.grossSellQty),
+    netQty: accNum(row.netQty),
+    persistenceDays: Number(row.persistenceDays ?? 0),
+    confirmations: Number(row.confirmations ?? 0),
+    phaseStart: row.phaseStart ? String(row.phaseStart) : null,
+    priceConfirm: row.priceConfirm ? String(row.priceConfirm) : null,
+    volumeConfirm: row.volumeConfirm ? String(row.volumeConfirm) : null,
+    sectorConfirm: row.sectorConfirm ? String(row.sectorConfirm) : null,
+    marketConfirm: row.marketConfirm ? String(row.marketConfirm) : null,
+    decision: String(row.decision),
+    createdAt: Number(row.createdAt ?? 0),
+  }));
+}
+
+/** Latest verified broker-agg trading date (the engine's "today").
+ *  Falls back to the newest floorsheet date when agg is empty. */
+export async function getLatestBrokerAggDate(): Promise<string | null> {
+  const r = await db.execute(
+    "SELECT MAX(tradeDate) as d FROM broker_daily_agg",
+  );
+  if (r.rows[0]?.d) return String(r.rows[0].d);
+  const f = await db.execute("SELECT MAX(tradeDate) as d FROM floorsheet_trades");
+  return f.rows[0]?.d ? String(f.rows[0].d) : null;
+}
+
+/** Per-stock broker rows for a date range (verified store, read-only).
+ *  Returns gross buy/sell quantity AND amount per broker per stock. */
+export async function getBrokerAggRange(
+  fromDate: string,
+  toDate: string,
+  symbol?: string,
+): Promise<Array<{ tradeDate: string; stockSymbol: string; brokerId: string; buyQty: number; sellQty: number; buyAmt: number; sellAmt: number }>> {
+  const sql = symbol
+    ? `SELECT tradeDate, stockSymbol, brokerId, buyQty, sellQty, buyAmt, sellAmt
+       FROM broker_daily_agg WHERE tradeDate >= ? AND tradeDate <= ? AND stockSymbol = ?
+       ORDER BY tradeDate, stockSymbol, brokerId`
+    : `SELECT tradeDate, stockSymbol, brokerId, buyQty, sellQty, buyAmt, sellAmt
+       FROM broker_daily_agg WHERE tradeDate >= ? AND tradeDate <= ?
+       ORDER BY tradeDate, stockSymbol, brokerId`;
+  const r = await db.execute({ sql, args: symbol ? [fromDate, toDate, symbol.toUpperCase()] : [fromDate, toDate] });
+  return r.rows.map((row) => ({
+    tradeDate: String(row.tradeDate),
+    stockSymbol: String(row.stockSymbol),
+    brokerId: String(row.brokerId),
+    buyQty: Number(row.buyQty ?? 0),
+    sellQty: Number(row.sellQty ?? 0),
+    buyAmt: Number(row.buyAmt ?? 0),
+    sellAmt: Number(row.sellAmt ?? 0),
+  }));
+}
+
+/** Distinct trading dates that have verified broker data, newest first. */
+export async function getBrokerAggDates(limit = 120): Promise<string[]> {
+  const r = await db.execute({
+    sql: "SELECT DISTINCT tradeDate FROM broker_daily_agg ORDER BY tradeDate DESC LIMIT ?",
+    args: [limit],
+  });
+  const dates = r.rows.map((row) => String(row.tradeDate));
+  if (dates.length) return dates;
+  const f = await db.execute({
+    sql: "SELECT DISTINCT tradeDate FROM floorsheet_trades ORDER BY tradeDate DESC LIMIT ?",
+    args: [limit],
+  });
+  return f.rows.map((row) => String(row.tradeDate));
+}
+
+/** Company name for one symbol, when the store has it (stocks table). */
+export async function getStockName(symbol: string): Promise<string | null> {
+  const r = await db.execute({
+    sql: "SELECT name FROM stocks WHERE symbol = ?",
+    args: [symbol.toUpperCase()],
+  });
+  const n = r.rows[0]?.name ? String(r.rows[0].name) : "";
+  return n && n !== symbol.toUpperCase() ? n : null;
+}
+
+/** Sector for one symbol from stock_sector_mapping (null when unknown). */
+export async function getStockSector(symbol: string): Promise<{ sector: string; subSector: string | null } | null> {
+  const r = await db.execute({
+    sql: "SELECT sector, sub_sector FROM stock_sector_mapping WHERE symbol = ?",
+    args: [symbol.toUpperCase()],
+  });
+  if (!r.rows[0]?.sector) return null;
+  return {
+    sector: String(r.rows[0].sector),
+    subSector: r.rows[0].sub_sector ? String(r.rows[0].sub_sector) : null,
+  };
+}
+
+/** Symbols in one sector from stock_sector_mapping. */
+export async function getSectorSymbols(sector: string): Promise<string[]> {
+  const r = await db.execute({
+    sql: "SELECT symbol FROM stock_sector_mapping WHERE sector = ? ORDER BY symbol",
+    args: [sector],
+  });
+  return r.rows.map((row) => String(row.symbol));
+}
+
 // ─── MeroLagani Broker Daily Data (REAL data saved at 3:30 PM) ─────────────
 export type MeroBrokerDaily = {
   tradeDate: string;
