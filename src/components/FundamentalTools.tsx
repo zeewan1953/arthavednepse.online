@@ -55,7 +55,8 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
         fetch(`/api/company-detail/${encodeURIComponent(symbol)}`),
         fetch(`/api/fundamental-external/${encodeURIComponent(symbol)}`),
       ]);
-      setDetail(dRes.ok ? await dRes.json() : null);
+      const dJson = dRes.ok ? await dRes.json() : null;
+      setDetail(dJson?.fundamental || dJson);
       setExternal(eRes.ok ? await eRes.json() : null);
     } catch {
       setDetail(null);
