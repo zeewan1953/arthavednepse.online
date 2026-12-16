@@ -426,15 +426,26 @@ export default function FundamentalPage() {
       <div className="rounded-2xl border border-border bg-surface-2 p-3">
         <div className="mb-2 text-xs font-semibold text-muted">External fundamental tools (ShareHub)</div>
         <div className="flex flex-wrap gap-2">
-          <a href="https://sharehubnepal.com/fundamental/stock-vs-industry" target="_blank" rel="noopener noreferrer"
+          <a href="https://sharehubnepal.com/fundamental/overview" target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">
-            Stock vs Industry
+            Fundamental: Overview
           </a>
           <a href="https://sharehubnepal.com/fundamental/reports" target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">
             Fundamental: Reports
           </a>
+          <a href="https://sharehubnepal.com/fundamental/stock-vs-industry" target="_blank" rel="noopener noreferrer"
+            className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">
+            Stock vs Industry
+          </a>
+          <a href="https://sharehubnepal.com/investment/dividend-analysis" target="_blank" rel="noopener noreferrer"
+            className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">
+            Dividend Analysis
+          </a>
         </div>
+        <p className="mt-2 text-[10px] text-muted">
+          Dividend Analysis tabs: Rankings, Yearly Comparison, Quarterly &amp; Forecast, Sector Analysis.
+        </p>
       </div>
 
       {/* View switcher */}
