@@ -1062,17 +1062,29 @@ export default function BrokerAnalysisPage() {
         </div>
 
         <div className="mt-3 flex flex-col gap-2 border-t border-border/60 bg-surface-2/50 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:px-4">
-          <div className="scrollbar-hide flex min-w-0 items-center gap-1 overflow-x-auto">
-            {TAB_DEFS.map((t) => (
-              <button
-                key={t.key}
-                onClick={() => setTab(t.key)}
-                aria-pressed={tab === t.key}
-                className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${tab === t.key ? "bg-primary text-white" : "text-muted hover:bg-surface hover:text-foreground"}`}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div className="min-w-0">
+            <select
+              value={tab}
+              onChange={(e) => setTab(e.target.value as typeof tab)}
+              className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-[12px] font-semibold text-foreground sm:hidden"
+              aria-label="Broker analysis tab"
+            >
+              {TAB_DEFS.map((t) => (
+                <option key={t.key} value={t.key}>{t.label}</option>
+              ))}
+            </select>
+            <div className="scrollbar-hide hidden items-center gap-1 overflow-x-auto sm:flex">
+              {TAB_DEFS.map((t) => (
+                <button
+                  key={t.key}
+                  onClick={() => setTab(t.key)}
+                  aria-pressed={tab === t.key}
+                  className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${tab === t.key ? "bg-primary text-white" : "text-muted hover:bg-surface hover:text-foreground"}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
           </div>
 
                      {tab !== "floorsheet-live" && tab !== "zero-sum" && tab !== "accumulation" && (
