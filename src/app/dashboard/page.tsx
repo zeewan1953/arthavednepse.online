@@ -531,6 +531,14 @@ function DashboardInner() {
         </Link>
       </section>
 
+      {/* ── Stock Data Name ── */}
+      <section className="rounded-xl border border-border bg-surface p-3 shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">Stock Data Name</span>
+          <Link href="/data-name" className="text-xs font-semibold text-primary hover:underline">Open →</Link>
+        </div>
+      </section>
+
       {/* ── Market summary (full chart is on /chart only) ── */}
       <section className="space-y-3">
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
