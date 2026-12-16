@@ -1061,19 +1061,19 @@ export default function BrokerAnalysisPage() {
           </div>
         </div>
 
-        <div className="mt-3 flex flex-col gap-2 border-t border-border/60 bg-surface-2/50 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:px-4">
+        <div className="mt-3 flex flex-col gap-2 border-t border-border/60 bg-surface-2/50 px-3 py-2 md:flex-row md:flex-wrap md:items-center md:gap-x-3 md:px-4">
           <div className="min-w-0">
             <select
               value={tab}
               onChange={(e) => setTab(e.target.value as typeof tab)}
-              className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-[12px] font-semibold text-foreground sm:hidden"
+              className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-[12px] font-semibold text-foreground md:hidden"
               aria-label="Broker analysis tab"
             >
               {TAB_DEFS.map((t) => (
                 <option key={t.key} value={t.key}>{t.label}</option>
               ))}
             </select>
-            <div className="scrollbar-hide hidden items-center gap-1 overflow-x-auto sm:flex">
+            <div className="scrollbar-hide hidden items-center gap-1 overflow-x-auto md:flex">
               {TAB_DEFS.map((t) => (
                 <button
                   key={t.key}
