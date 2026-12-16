@@ -8,7 +8,6 @@ const PERIODS: Array<{ key: AdPeriodKey; label: string }> = [
   { key: "3d", label: "3 Days" },
   { key: "7d", label: "7 Days" },
   { key: "15d", label: "15 Days" },
-  { key: "1m", label: "1 Month" },
 ];
 
 type Item = {
@@ -203,17 +202,9 @@ export default function AccumulationPanel() {
               <span className="w-4 text-[10px] font-bold text-muted">{i + 1}</span>
               <Link href={`/accumulation/${encodeURIComponent(it.symbol)}?period=${period}`} className="min-w-0 flex-1">
                 <span className="block truncate text-[11px] font-bold text-foreground">{it.symbol}</span>
-                <span className="block truncate text-[9px] text-muted">
-                  {it.companyName ?? it.sector ?? ""} · Score {it.score} ({it.scoreBand}) · Conf {it.confirmations}×
-                </span>
-                <span className="block truncate text-[9px] text-muted">
-                  {it.phaseStart ? `since ${it.phaseStart}` : ""} {it.phaseDurationSessions ? `· ${it.phaseDurationSessions}s` : ""} · {it.status}
-                </span>
+                <span className="block truncate text-[9px] text-muted">Score {it.score} · Conf {it.confirmations}×</span>
               </Link>
-              <Link href={`/chart?symbol=${encodeURIComponent(it.symbol)}`} title={`Open ${it.symbol} chart`} aria-label={`Open ${it.symbol} chart`}>
-                <Spark item={it} color={color} />
-              </Link>
-              <span className="w-16 text-right text-[10px] font-bold tabular-nums" style={{ color }}>
+              <span className="w-14 text-right text-[10px] font-bold tabular-nums" style={{ color }}>
                 {it.balance == null ? "—" : `${it.balance}%`}
               </span>
             </div>
@@ -221,38 +212,7 @@ export default function AccumulationPanel() {
         </div>
       )}
 
-      {showNearMiss && (
-        <div className="px-4 pb-1 text-[10px] font-bold uppercase tracking-wide text-muted">
-          Closest — not qualified yet ({period === "today" ? "Today needs 2+ sessions to qualify" : "needs 2+ confirmations, score 55+ and a leaning balance"})
-        </div>
-      )}
-
-      {showNearMiss && (
-        <div className="space-y-1 px-2 pb-2">
-          {nearMiss.map((it, i) => (
-            <div key={it.symbol} className="flex items-center gap-2 rounded-lg px-2 py-1.5 opacity-70 hover:bg-surface-2">
-              <span className="w-4 text-[10px] font-bold text-muted">{i + 1}</span>
-              <Link href={`/accumulation/${encodeURIComponent(it.symbol)}?period=${period}`} className="min-w-0 flex-1">
-                <span className="block truncate text-[11px] font-bold text-foreground">{it.symbol}</span>
-                <span className="block truncate text-[9px] text-muted">
-                  {it.companyName ?? it.sector ?? ""} · Score {it.score} ({it.scoreBand}) · Conf {it.confirmations}×
-                </span>
-                <span className="block truncate text-[9px] text-muted">
-                  {it.rejectReasons && it.rejectReasons.length ? it.rejectReasons.join(" · ") : it.status}
-                </span>
-              </Link>
-              <Link href={`/chart?symbol=${encodeURIComponent(it.symbol)}`} title={`Open ${it.symbol} chart`} aria-label={`Open ${it.symbol} chart`}>
-                <Spark item={it} color={color} />
-              </Link>
-              <span className="w-16 text-right text-[10px] font-bold tabular-nums" style={{ color }}>
-                {it.balance == null ? "—" : `${it.balance}%`}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {data && data.s === "ok" && items.length === 0 && nearMiss.length === 0 && (
+      {data && data.s === "ok" && items.length === 0 && (
         <div className="px-4 pb-4 text-[11px] text-muted">
           No {direction.toLowerCase()} stocks could be scored in this window
           {period === "today" ? " — Today has one session, and qualification needs 2+ sessions" : ""}. Stocks appear here once verified broker rows arrive.
@@ -260,12 +220,9 @@ export default function AccumulationPanel() {
         </div>
       )}
 
-      {data?.watchlist && data.watchlist.length > 0 && (
-        <div className="border-t border-border/50 px-4 py-2 text-[10px] text-muted">
-          <span className="font-bold">Sudden-spike watchlist:</span>{" "}
-          {data.watchlist.map((w) => `${w.symbol} (${w.score})`).join(", ")}
-        </div>
-      )}
+      <div className="border-t border-border/50 px-4 py-2 text-[10px] text-muted">
+        <Link href="/broker-analysis" className="font-semibold text-primary hover:underline">Broker Analysis →</Link>
+      </div>
     </section>
   );
 }
