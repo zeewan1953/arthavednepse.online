@@ -27,22 +27,37 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
   const [detail, setDetail] = useState<any>(null);
   const [external, setExternal] = useState<any>(null);
   const [companies, setCompanies] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetch("/api/companies?sort=symbol&dir=asc&page=1")
-      .then((r) => r.json())
-      .then((d) => setCompanies(d.rows || []))
-      .catch(() => {});
+    // Load all companies for rankings/sector analysis
+    const loadAll = async () => {
+      const all: any[] = [];
+      for (let p = 1; p <= 10; p++) {
+        const r = await fetch(`/api/companies?sort=symbol&dir=asc&page=${p}`);
+        if (!r.ok) break;
+        const d = await r.json();
+        const rows = d.rows || [];
+        all.push(...rows);
+        if (rows.length < 100) break;
+      }
+      setCompanies(all);
+    };
+    loadAll().catch(() => {});
   }, []);
 
-  const searchResults = useMemo(() => {
-    if (query.trim().length < 1) return [];
-    const q = query.toLowerCase();
-    return companies
-      .filter((c) => c.symbol.toLowerCase().includes(q) || (c.company_name || "").toLowerCase().includes(q))
-      .slice(0, 12);
-  }, [companies, query]);
+  useEffect(() => {
+    if (query.trim().length < 1) { setSearchResults([]); return; }
+    let alive = true;
+    fetch(`/api/company-search?q=${encodeURIComponent(query)}`)
+      .then((r) => r.json())
+      .then((d) => { if (alive) setSearchResults(d.results || []); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [query]);
+
+
 
   const loadStock = useCallback(async (symbol: string) => {
     setSelected(symbol);
@@ -129,7 +144,7 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
           </div>
           {searchResults.length > 0 && (
             <div className="grid gap-2 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-              {searchResults.map((r) => (
+              {searchResults.slice(0, 12).map((r) => (
                 <button
                   key={r.symbol}
                   onClick={() => loadStock(r.symbol)}
