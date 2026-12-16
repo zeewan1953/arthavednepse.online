@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 
-type TabKey = "overview" | "reports" | "stockvsindustry" | "dividend";
+type TabKey = "overview" | "reports" | "stockvsindustry" | "compare" | "dividend";
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "overview", label: "Overview" },
   { key: "reports", label: "Reports" },
   { key: "stockvsindustry", label: "Stock vs Industry" },
+  { key: "compare", label: "Compare" },
   { key: "dividend", label: "Dividend Analysis" },
 ];
 
@@ -29,6 +30,17 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
   const [companies, setCompanies] = useState<any[]>([]);
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Compare state
+  const [cmpQueryA, setCmpQueryA] = useState("");
+  const [cmpQueryB, setCmpQueryB] = useState("");
+  const [cmpResultsA, setCmpResultsA] = useState<any[]>([]);
+  const [cmpResultsB, setCmpResultsB] = useState<any[]>([]);
+  const [cmpA, setCmpA] = useState<string | null>(null);
+  const [cmpB, setCmpB] = useState<string | null>(null);
+  const [cmpDetailA, setCmpDetailA] = useState<any>(null);
+  const [cmpDetailB, setCmpDetailB] = useState<any>(null);
+  const [cmpLoading, setCmpLoading] = useState(false);
 
   useEffect(() => {
     // Load all companies for rankings/sector analysis
@@ -56,6 +68,26 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
       .catch(() => {});
     return () => { alive = false; };
   }, [query]);
+
+  useEffect(() => {
+    if (cmpQueryA.trim().length < 1) { setCmpResultsA([]); return; }
+    let alive = true;
+    fetch(`/api/company-search?q=${encodeURIComponent(cmpQueryA)}`)
+      .then((r) => r.json())
+      .then((d) => { if (alive) setCmpResultsA(d.results || []); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [cmpQueryA]);
+
+  useEffect(() => {
+    if (cmpQueryB.trim().length < 1) { setCmpResultsB([]); return; }
+    let alive = true;
+    fetch(`/api/company-search?q=${encodeURIComponent(cmpQueryB)}`)
+      .then((r) => r.json())
+      .then((d) => { if (alive) setCmpResultsB(d.results || []); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [cmpQueryB]);
 
 
 
@@ -115,6 +147,21 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
   }, [companies, detail]);
 
   const num = (v: any) => (v !== null && v !== undefined ? Number(v) : null);
+
+  const loadCompareStock = useCallback(async (symbol: string, side: "A" | "B") => {
+    if (side === "A") { setCmpA(symbol); setCmpQueryA(""); } else { setCmpB(symbol); setCmpQueryB(""); }
+    setCmpLoading(true);
+    try {
+      const r = await fetch(`/api/company-detail/${encodeURIComponent(symbol)}`);
+      const d = r.ok ? await r.json() : null;
+      const f = d?.fundamental || d;
+      if (side === "A") setCmpDetailA(f); else setCmpDetailB(f);
+    } catch {
+      if (side === "A") setCmpDetailA(null); else setCmpDetailB(null);
+    } finally {
+      setCmpLoading(false);
+    }
+  }, []);
 
   return (
     <div className="space-y-4">
@@ -314,6 +361,78 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
                   </tbody>
                 </table>
               </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === "compare" && (
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {/* Stock A */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-muted">Stock A</div>
+              <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 shadow-sm">
+                <span className="text-muted">🔍</span>
+                <input value={cmpQueryA} onChange={(e) => setCmpQueryA(e.target.value)} placeholder="Search stock A..." className="flex-1 bg-transparent text-sm font-medium text-foreground outline-none" />
+                {cmpQueryA && <button onClick={() => setCmpQueryA("")} className="text-xs text-muted hover:text-foreground">✕</button>}
+              </div>
+              {cmpResultsA.length > 0 && (
+                <div className="grid gap-1">
+                  {cmpResultsA.slice(0, 8).map((r) => (
+                    <button key={r.symbol} onClick={() => loadCompareStock(r.symbol, "A")} className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-left hover:ring-1 hover:ring-primary transition">
+                      <span className="text-sm font-bold text-foreground">{r.symbol}</span>
+                      <span className="text-[10px] text-muted">{r.company_name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {cmpA && <div className="text-xs font-bold text-foreground">Selected: {cmpA}</div>}
+            </div>
+            {/* Stock B */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-muted">Stock B</div>
+              <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 shadow-sm">
+                <span className="text-muted">🔍</span>
+                <input value={cmpQueryB} onChange={(e) => setCmpQueryB(e.target.value)} placeholder="Search stock B..." className="flex-1 bg-transparent text-sm font-medium text-foreground outline-none" />
+                {cmpQueryB && <button onClick={() => setCmpQueryB("")} className="text-xs text-muted hover:text-foreground">✕</button>}
+              </div>
+              {cmpResultsB.length > 0 && (
+                <div className="grid gap-1">
+                  {cmpResultsB.slice(0, 8).map((r) => (
+                    <button key={r.symbol} onClick={() => loadCompareStock(r.symbol, "B")} className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-left hover:ring-1 hover:ring-primary transition">
+                      <span className="text-sm font-bold text-foreground">{r.symbol}</span>
+                      <span className="text-[10px] text-muted">{r.company_name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {cmpB && <div className="text-xs font-bold text-foreground">Selected: {cmpB}</div>}
+            </div>
+          </div>
+
+          {cmpLoading && <div className="py-4 text-center text-xs text-muted">Loading...</div>}
+
+          {cmpDetailA && cmpDetailB && (
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <table className="w-full text-xs">
+                <thead className="bg-surface-2 text-muted">
+                  <tr>
+                    <th className="px-3 py-2 text-left">Metric</th>
+                    <th className="px-3 py-2 text-right">{cmpA}</th>
+                    <th className="px-3 py-2 text-right">{cmpB}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  <tr><td className="px-3 py-2">Sector</td><td className="px-3 py-2 text-right">{cmpDetailA.sector || "—"}</td><td className="px-3 py-2 text-right">{cmpDetailB.sector || "—"}</td></tr>
+                  <tr><td className="px-3 py-2">EPS</td><td className="px-3 py-2 text-right tabular-nums">{num(cmpDetailA.eps) !== null ? num(cmpDetailA.eps)!.toFixed(2) : "—"}</td><td className="px-3 py-2 text-right tabular-nums">{num(cmpDetailB.eps) !== null ? num(cmpDetailB.eps)!.toFixed(2) : "—"}</td></tr>
+                  <tr><td className="px-3 py-2">P/E</td><td className="px-3 py-2 text-right tabular-nums">{num(cmpDetailA.pe_ratio) !== null ? num(cmpDetailA.pe_ratio)!.toFixed(2) : "—"}</td><td className="px-3 py-2 text-right tabular-nums">{num(cmpDetailB.pe_ratio) !== null ? num(cmpDetailB.pe_ratio)!.toFixed(2) : "—"}</td></tr>
+                  <tr><td className="px-3 py-2">Book Value</td><td className="px-3 py-2 text-right tabular-nums">{num(cmpDetailA.book_value) !== null ? num(cmpDetailA.book_value)!.toFixed(2) : "—"}</td><td className="px-3 py-2 text-right tabular-nums">{num(cmpDetailB.book_value) !== null ? num(cmpDetailB.book_value)!.toFixed(2) : "—"}</td></tr>
+                  <tr><td className="px-3 py-2">P/BV</td><td className="px-3 py-2 text-right tabular-nums">{num(cmpDetailA.pbv) !== null ? num(cmpDetailA.pbv)!.toFixed(2) : "—"}</td><td className="px-3 py-2 text-right tabular-nums">{num(cmpDetailB.pbv) !== null ? num(cmpDetailB.pbv)!.toFixed(2) : "—"}</td></tr>
+                  <tr><td className="px-3 py-2">Dividend %</td><td className="px-3 py-2 text-right tabular-nums">{num(cmpDetailA.dividend_pct) !== null ? `${cmpDetailA.dividend_pct}%` : "—"}</td><td className="px-3 py-2 text-right tabular-nums">{num(cmpDetailB.dividend_pct) !== null ? `${cmpDetailB.dividend_pct}%` : "—"}</td></tr>
+                  <tr><td className="px-3 py-2">Market Cap</td><td className="px-3 py-2 text-right tabular-nums">{cmpDetailA.market_cap || "—"}</td><td className="px-3 py-2 text-right tabular-nums">{cmpDetailB.market_cap || "—"}</td></tr>
+                </tbody>
+              </table>
             </div>
           )}
         </div>

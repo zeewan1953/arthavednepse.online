@@ -427,6 +427,7 @@ export default function FundamentalPage() {
         <a href="/fundamental/overview" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Overview</a>
         <a href="/fundamental/reports" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Reports</a>
         <a href="/fundamental/stock-vs-industry" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Stock vs Industry</a>
+        <a href="/fundamental/compare" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Compare</a>
         <a href="/fundamental/dividend-analysis" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Dividend Analysis</a>
       </div>
 
