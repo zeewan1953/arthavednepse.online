@@ -17,6 +17,8 @@ export default function DataNamePage() {
   const [q, setQ] = useState("");
   const [heat, setHeat] = useState<any[]>([]);
   const [heatLoading, setHeatLoading] = useState(true);
+  const [rs, setRs] = useState<any>(null);
+  const [rsLoading, setRsLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/fifty-two-week")
@@ -29,6 +31,11 @@ export default function DataNamePage() {
       .then((d) => setHeat(d.rows || []))
       .catch(() => setHeat([]))
       .finally(() => setHeatLoading(false));
+    fetch("/api/relative-strength")
+      .then((r) => r.json())
+      .then((d) => setRs(d))
+      .catch(() => setRs(null))
+      .finally(() => setRsLoading(false));
   }, []);
 
   const filtered = q
@@ -87,6 +94,44 @@ export default function DataNamePage() {
             </div>
           ))}
         </div>
+      )}
+
+      <h2 className="text-lg font-bold text-foreground">Relative Strength vs NEPSE</h2>
+      {rsLoading ? (
+        <div className="py-4 text-center text-xs text-muted">Loading...</div>
+      ) : rs ? (
+        <div className="space-y-2">
+          <div className="text-[11px] text-muted">
+            NEPSE {rs.indexClose} · {rs.indexDate} · {rs.count} ranked · {rs.leaders} leaders (90+)
+          </div>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-xs">
+              <thead className="bg-surface-2 text-muted">
+                <tr>
+                  <th className="px-3 py-2 text-left">Symbol</th>
+                  <th className="px-3 py-2 text-right">RS Score</th>
+                  <th className="px-3 py-2 text-right">3M Beat</th>
+                  <th className="px-3 py-2 text-right">6M Beat</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {(rs.rows || [])
+                  .filter((r: any) => !q || r.symbol.toLowerCase().includes(q.toLowerCase()))
+                  .slice(0, 100)
+                  .map((r: any) => (
+                    <tr key={r.symbol}>
+                      <td className="px-3 py-2 font-bold text-foreground">{r.symbol}</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-bold">{r.rsScore}</td>
+                      <td className={`px-3 py-2 text-right tabular-nums ${r.beat3 >= 0 ? "text-up" : "text-down"}`}>{r.beat3 !== null ? r.beat3.toFixed(2) : "—"}</td>
+                      <td className={`px-3 py-2 text-right tabular-nums ${r.beat6 >= 0 ? "text-up" : "text-down"}`}>{r.beat6 !== null ? r.beat6.toFixed(2) : "—"}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="py-4 text-center text-xs text-muted">No data.</div>
       )}
     </div>
   );
