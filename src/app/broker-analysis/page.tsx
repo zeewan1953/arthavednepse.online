@@ -251,11 +251,11 @@ function StockWiseTab({ range }: { range: TimeRange }) {
               <th className="sticky left-0 bg-surface px-2 py-2 text-left cursor-pointer hover:text-foreground" onClick={() => setSort("symbol")}>Symbol {sort === "symbol" ? "▲" : ""}</th>
               <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("ltp")}>LTP {sort === "ltp" ? "▲" : ""}</th>
               <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("change")}>Chg% {sort === "change" ? "▲" : ""}</th>
-              <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("volume")}>Volume {sort === "volume" ? "▲" : ""}</th>
+              <th className="hidden px-2 py-2 text-right cursor-pointer hover:text-foreground sm:table-cell" onClick={() => setSort("volume")}>Volume {sort === "volume" ? "▲" : ""}</th>
               <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("turnover")}>Turnover {sort === "turnover" ? "▲" : ""}</th>
               <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("buy")}>Buy Qty {sort === "buy" ? "▲" : ""}</th>
               <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("sell")}>Sell Qty {sort === "sell" ? "▲" : ""}</th>
-              <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("avg")}>Avg Price {sort === "avg" ? "▲" : ""}</th>
+              <th className="hidden px-2 py-2 text-right cursor-pointer hover:text-foreground md:table-cell" onClick={() => setSort("avg")}>Avg Price {sort === "avg" ? "▲" : ""}</th>
             </tr>
           </thead>
           <tbody>
@@ -268,7 +268,7 @@ function StockWiseTab({ range }: { range: TimeRange }) {
                 <td className={`px-2 py-1.5 text-right tabular-nums font-semibold ${cls(s.changePercent)}`}>
                   {pct(s.changePercent)}
                 </td>
-                <td className="px-2 py-1.5 text-right tabular-nums text-foreground">
+                <td className="hidden px-2 py-1.5 text-right tabular-nums text-foreground sm:table-cell">
                   {s.totalVolume.toLocaleString("en-IN")}
                 </td>
                 <td className="px-2 py-1.5 text-right tabular-nums text-foreground">
@@ -280,7 +280,7 @@ function StockWiseTab({ range }: { range: TimeRange }) {
                 <td className="px-2 py-1.5 text-right tabular-nums text-down font-semibold">
                   {fmtInt(s.brokerSellQty)}
                 </td>
-                <td className="px-2 py-1.5 text-right tabular-nums text-foreground">
+                <td className="hidden px-2 py-1.5 text-right tabular-nums text-foreground md:table-cell">
                   {npr(s.avgPrice)}
                 </td>
               </tr>
@@ -1061,7 +1061,7 @@ export default function BrokerAnalysisPage() {
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/60 bg-surface-2/50 px-3 sm:px-4 py-2">
+        <div className="mt-3 flex flex-col gap-2 border-t border-border/60 bg-surface-2/50 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:px-4">
           <div className="scrollbar-hide flex min-w-0 items-center gap-1 overflow-x-auto">
             {TAB_DEFS.map((t) => (
               <button
@@ -1075,11 +1075,9 @@ export default function BrokerAnalysisPage() {
             ))}
           </div>
 
-          {tab !== "floorsheet-live" && tab !== "zero-sum" && tab !== "accumulation" && (
+                     {tab !== "floorsheet-live" && tab !== "zero-sum" && tab !== "accumulation" && (
           <>
-          <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden="true" />
-
-          <div className="flex items-center gap-1.5">
+          <div className="flex w-full items-center gap-1.5 sm:w-auto">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">Range</span>
             <div className="flex items-center gap-0.5 rounded-full border border-border bg-surface p-0.5">
               {(Object.keys(RANGE_LABELS) as TimeRange[]).map((r) => (
