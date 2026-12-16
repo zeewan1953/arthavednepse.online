@@ -577,7 +577,7 @@ export default function BreakoutPage() {
                       मुख्य चार्ट ड्यासबोर्डमा खुल्छ।
                     </p>
                     <Link
-                      href={`/dashboard?symbol=${encodeURIComponent(selected)}`}
+                      href={`/level-trading?symbol=${encodeURIComponent(selected)}`}
                       className="rounded-lg border border-[#1c6b4f] bg-[#0f3d2e] px-3 py-2 text-[11px] font-bold text-[#3bdd9a] transition hover:bg-[#14532d]"
                     >
                       {selected} chart on Dashboard ↗
@@ -967,7 +967,7 @@ export default function BreakoutPage() {
                                 Analysis
                               </button>
                               <Link
-                                href={`/dashboard?symbol=${encodeURIComponent(r.symbol)}`}
+                                href={`/level-trading?symbol=${encodeURIComponent(r.symbol)}`}
                                 aria-label={`Open ${r.symbol} chart on Dashboard`}
                                 className="rounded border border-[#1c6b4f] bg-[#0f3d2e] px-2 py-1 text-[10px] font-bold text-[#3bdd9a] transition hover:bg-[#14532d]"
                               >

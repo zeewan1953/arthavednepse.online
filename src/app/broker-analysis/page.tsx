@@ -565,7 +565,7 @@ function BrokerWiseTab({ range }: { range: TimeRange }) {
               <span className="text-xs font-bold text-foreground">{data.brokerName}</span>
               <span className="ml-2 text-[10px] text-muted">#{data.brokerCode} · {data.daysAvailable}d</span>
             </div>
-            <div className="flex items-center gap-3 text-[11px] tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums">
               <span className="text-muted">Buy <b className="text-up">{compact(data.totals.buyAmount)}</b></span>
               <span className="text-muted">Sell <b className="text-down">{compact(data.totals.sellAmount)}</b></span>
               <span className="text-muted">Net <b className={cls(data.totals.netAmount)}>{data.totals.netAmount >= 0 ? "+" : ""}{compact(data.totals.netAmount)}</b></span>
@@ -862,7 +862,7 @@ function BrokerFavoriteTab({ brokers, range }: { brokers: BrokerOption[]; range:
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full text-[10px]">
+          <table className="w-full min-w-[640px] text-[10px]">
             <thead>
               <tr className="bg-surface-2 border-b border-border text-muted text-[9px] font-semibold uppercase tracking-wider">
                 <th className="text-left px-2 py-1.5 w-8">#</th>
