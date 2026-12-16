@@ -137,6 +137,16 @@ export default function PortfolioPage() {
         <Stat label="Return" value={pct(holdings.invested ? (holdings.pl / holdings.invested) * 100 : 0)} cls={changeClass(holdings.pl)} />
       </div>
 
+      {/* Advanced performance summary */}
+      {holdings.rows.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat label="Holdings" value={String(holdings.rows.length)} />
+          <Stat label="Largest Holding" value={`${holdings.rows[0].symbol} (${holdings.current ? ((holdings.rows[0].current / holdings.current) * 100).toFixed(0) : "0"}%)`} />
+          <Stat label="Best Performer" value={`${[...holdings.rows].sort((a, b) => b.plPct - a.plPct)[0].symbol} (${pct([ ...holdings.rows].sort((a, b) => b.plPct - a.plPct)[0].plPct)})`} cls="text-up" />
+          <Stat label="Worst Performer" value={`${[...holdings.rows].sort((a, b) => a.plPct - b.plPct)[0].symbol} (${pct([ ...holdings.rows].sort((a, b) => a.plPct - b.plPct)[0].plPct)})`} cls="text-down" />
+        </div>
+      )}
+
       {/* Sector Exposure */}
       <SectorExposureCard holdings={holdings.rows.map(r => ({ symbol: r.symbol, value: r.current }))} thresholdPct={40} />
 
@@ -169,8 +179,8 @@ export default function PortfolioPage() {
       <section className="rounded-xl border border-border bg-surface shadow-sm">
         <div className="border-b border-border px-4 py-3 font-bold">Holdings</div>
         <AddLotForm onAdd={addLot} />
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto -mx-4 sm:mx-0">
+          <table className="w-full min-w-[920px] text-sm">
             <thead className="bg-surface-2 text-xs uppercase text-muted">
               <tr>
                 <th className="px-3 py-2 text-left">Symbol</th>
@@ -236,7 +246,7 @@ export default function PortfolioPage() {
                       )}
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <button onClick={() => removeLot(lots.find((l) => l.symbol === r.symbol)?.id ?? "")} className="text-xs text-down hover:underline">
+                      <button onClick={() => lots.filter((l) => l.symbol === r.symbol).forEach((l) => removeLot(l.id))} className="text-xs text-down hover:underline">
                         Remove
                       </button>
                     </td>
@@ -402,9 +412,9 @@ function AddLotForm({ onAdd }: { onAdd: (l: { symbol: string; qty: number; buyPr
   };
   return (
     <div className="flex flex-wrap items-end gap-2 border-b border-border bg-surface-2 px-4 py-3">
-      <Inp label="Symbol" value={symbol} onChange={setSymbol} w="w-28" placeholder="NABIL" />
-      <Inp label="Qty" value={qty} onChange={(v) => setQty(v.replace(/\D/g, ""))} w="w-24" placeholder="10" />
-      <Inp label="Buy Price" value={price} onChange={(v) => setPrice(v.replace(/[^\d.]/g, ""))} w="w-28" placeholder="500" />
+      <Inp label="Symbol" value={symbol} onChange={setSymbol} w="w-full sm:w-28" placeholder="NABIL" />
+      <Inp label="Qty" value={qty} onChange={(v) => setQty(v.replace(/\D/g, ""))} w="w-full sm:w-24" placeholder="10" />
+      <Inp label="Buy Price" value={price} onChange={(v) => setPrice(v.replace(/[^\d.]/g, ""))} w="w-full sm:w-28" placeholder="500" />
       <button onClick={submit} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-text-inverse hover:bg-primary-700">+ Add Buy</button>
     </div>
   );
@@ -422,10 +432,10 @@ function AddSetupForm({ onAdd }: { onAdd: (s: { symbol: string; targetPrice: num
   };
   return (
     <div className="flex flex-wrap items-end gap-2 border-b border-border bg-surface-2 px-4 py-3">
-      <Inp label="Symbol" value={symbol} onChange={setSymbol} w="w-28" placeholder="NABIL" />
-      <Inp label="Target Buy" value={target} onChange={(v) => setTarget(v.replace(/[^\d.]/g, ""))} w="w-28" placeholder="480" />
-      <Inp label="Qty" value={qty} onChange={(v) => setQty(v.replace(/\D/g, ""))} w="w-24" placeholder="10" />
-      <Inp label="Note" value={note} onChange={setNote} w="w-40" placeholder="optional" />
+      <Inp label="Symbol" value={symbol} onChange={setSymbol} w="w-full sm:w-28" placeholder="NABIL" />
+      <Inp label="Target Buy" value={target} onChange={(v) => setTarget(v.replace(/[^\d.]/g, ""))} w="w-full sm:w-28" placeholder="480" />
+      <Inp label="Qty" value={qty} onChange={(v) => setQty(v.replace(/\D/g, ""))} w="w-full sm:w-24" placeholder="10" />
+      <Inp label="Note" value={note} onChange={setNote} w="w-full sm:w-40" placeholder="optional" />
       <button onClick={submit} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-text-inverse hover:bg-primary-700">+ Add Setup</button>
     </div>
   );

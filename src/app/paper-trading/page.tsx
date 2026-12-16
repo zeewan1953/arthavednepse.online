@@ -206,8 +206,12 @@ export default function PaperTradingPage() {
           <h2 className="mb-3 text-sm font-bold text-foreground">Place Order</h2>
           <div className="space-y-2.5">
             <input type="text" value={plSym} onChange={(e) => setPlSym(e.target.value.toUpperCase())}
+              onBlur={() => { const ltp = liveMap[plSym.trim().toUpperCase()]?.lastTradedPrice; if (ltp && !plPrice) setPlPrice(String(ltp)); }}
               placeholder="Symbol (e.g. NABIL)"
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary placeholder:text-muted" />
+            {plSym.trim() && liveMap[plSym.trim().toUpperCase()]?.lastTradedPrice != null && (
+              <div className="text-[10px] text-muted">Live LTP: {npr(liveMap[plSym.trim().toUpperCase()].lastTradedPrice)}</div>
+            )}
             <div className="flex gap-2">
               <button onClick={() => setPlSide("BUY")}
                 className={`flex-1 rounded-lg py-2 text-xs font-bold transition ${plSide === "BUY" ? "bg-up text-text-inverse" : "border border-border text-muted hover:bg-surface-2"}`}>BUY</button>
@@ -248,11 +252,11 @@ export default function PaperTradingPage() {
           <div className="border-b border-border px-4 py-2.5">
             <h2 className="text-sm font-bold text-foreground">Pending Orders ({orders.length})</h2>
           </div>
-          <div className="max-h-[340px] overflow-y-auto">
+          <div className="max-h-[340px] overflow-x-auto overflow-y-auto">
             {orders.length === 0 ? (
               <div className="px-4 py-8 text-center text-xs text-muted">No pending orders</div>
             ) : (
-              <table className="w-full text-[10px]">
+              <table className="w-full min-w-[620px] text-[10px]">
                 <thead className="sticky top-0 bg-surface text-left text-[9px] font-semibold uppercase text-muted">
                   <tr><th className="px-4 py-2">Symbol</th><th>Side</th><th>Price</th><th>Qty</th><th>Value</th><th>Expires</th><th></th></tr>
                 </thead>
@@ -288,11 +292,11 @@ export default function PaperTradingPage() {
         <div className="border-b border-border px-4 py-2.5">
           <h2 className="text-sm font-bold text-foreground">Portfolio ({p ? (p.holdings || []).length : 0} holdings)</h2>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto -mx-4 sm:mx-0">
           {!p || !p.holdings || p.holdings.length === 0 ? (
             <div className="px-4 py-8 text-center text-xs text-muted">No open positions</div>
           ) : (
-            <table className="w-full text-[10px]">
+            <table className="w-full min-w-[980px] text-[10px]">
               <thead className="bg-surface text-left text-[9px] font-semibold uppercase text-muted">
                 <tr>
                   <th className="px-4 py-2">Symbol</th>

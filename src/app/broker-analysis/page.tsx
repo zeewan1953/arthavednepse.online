@@ -220,14 +220,14 @@ function StockWiseTab({ range }: { range: TimeRange }) {
           value={query}
           onChange={(e) => { setQuery(e.target.value); setPage(0); }}
           placeholder="Search symbol..."
-          className="h-7 w-36 rounded border border-border bg-background px-2 text-[10px] outline-none focus:border-primary"
+          className="h-8 w-full rounded border border-border bg-background px-2 text-[10px] outline-none focus:border-primary sm:h-7 sm:w-36"
         />
-        <div className="flex items-center gap-0.5 rounded border border-border p-0.5">
+        <div className="flex items-center gap-0.5 overflow-x-auto rounded border border-border p-0.5 scrollbar-hide">
           {SORT_OPTIONS.map((o) => (
             <button
               key={o.key}
               onClick={() => setSort(o.key)}
-              className={`rounded px-1.5 py-0.5 text-[9px] font-semibold transition ${
+              className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[9px] font-semibold transition ${
                 sort === o.key ? "bg-primary text-text-inverse" : "text-muted hover:text-foreground"
               }`}
             >
@@ -507,7 +507,7 @@ function BrokerWiseTab({ range }: { range: TimeRange }) {
             onChange={(e) => { setSearch(e.target.value); setOpen(true); }}
             onBlur={() => setTimeout(() => setOpen(false), 200)}
             placeholder="Search broker by code or name..."
-            className="h-9 w-full max-w-md rounded-lg border border-border bg-background px-3 text-xs outline-none focus:border-primary"
+            className="h-9 w-full rounded-lg border border-border bg-background px-3 text-xs outline-none focus:border-primary sm:max-w-md"
           />
           {open && filteredBrokers.length > 0 && (
             <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-lg border border-border bg-surface shadow-xl">
@@ -646,7 +646,7 @@ function SummaryTab({ range }: { range: TimeRange }) {
 
   return (
     <div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <div className="rounded-lg border border-border bg-surface p-3">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">Range</div>
           <div className="mt-2 text-base font-bold text-foreground tabular-nums">
@@ -936,7 +936,8 @@ function BrokerFavoriteTab({ brokers, range }: { brokers: BrokerOption[]; range:
               >
                 {isExp && brokerStockList.length > 0 && (
                   <div className="bg-surface-2 p-2">
-                    <div className="grid grid-cols-5 gap-1">
+                                              <div className="grid grid-cols-2 gap-1 sm:grid-cols-5">
+
                       {brokerStockList.map((stock: any, idx: number) => (
                         <div
                           key={idx}
