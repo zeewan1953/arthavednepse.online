@@ -159,6 +159,19 @@ export function tma(bars: Bar[], period = 20): Pt[] {
   const fake = s1.map((v, i) => ({ t: bars[i].t, o: v, h: v, l: v, c: v, v: 0 }));
   return sma(fake, half);
 }
+/** Displaced MA: SMA shifted forward by `displacement` bars. */
+export function dma(bars: Bar[], period = 20, displacement = 5): Pt[] {
+  const vals = closes(bars);
+  const smaSer = smaRaw(vals, period);
+  const out: Pt[] = [];
+  for (let i = 0; i < bars.length; i++) {
+    const k = i - displacement;
+    if (k < 0) continue;
+    const v = smaSer[k];
+    if (v != null) out.push({ time: bars[i].t, value: r2(v) });
+  }
+  return out;
+}
 /** Smoothed MA (SMMA): seed SMA, then Wilder recursion. */
 export function smma(bars: Bar[], period = 14): Pt[] {
   const vals = closes(bars);

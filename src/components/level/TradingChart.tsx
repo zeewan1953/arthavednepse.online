@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  createChart, CandlestickSeries, BarSeries, LineSeries, AreaSeries, BaselineSeries, HistogramSeries,
+  createChart, createSeriesMarkers, CandlestickSeries, BarSeries, LineSeries, AreaSeries, BaselineSeries, HistogramSeries,
   PriceScaleMode, CrosshairMode, LineStyle,
   type IChartApi, type ISeriesApi, type MouseEventParams, type Time, type UTCTimestamp, type LineData, type LogicalRange,
 } from "lightweight-charts";
 import {
-  sma, ema, wma, vwap, supertrend, ichimoku, psar, bollinger, keltner, donchian,
+  sma, ema, wma, vwap, tma, dma, supertrend, ichimoku, psar, bollinger, keltner, donchian,
   pivotLevels, autoFibLevels, type Bar as IndBar, type Pt,
 } from "@/lib/charting/indicators";
 import UpperPanel, { type ReplayState } from "./chart/UpperPanel";
@@ -145,6 +145,7 @@ export default function TradingChart() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const markersRef = useRef<{ detach: () => void } | null>(null);
   const barRef = useRef<ISeriesApi<"Bar"> | null>(null);
   const lineRef = useRef<ISeriesApi<"Line"> | null>(null);
   const areaRef = useRef<ISeriesApi<"Area"> | null>(null);
@@ -161,6 +162,7 @@ export default function TradingChart() {
   const [urlReady, setUrlReady] = useState(false);
   const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
   const [resolution, setResolution] = useState("1D");
+  const [adjust, setAdjust] = useState<"adj" | "unadj">("adj");
   const [chartType, setChartType] = useState<ChartType>("candles");
   const [lineWidth, setLineWidth] = useState<1 | 2 | 3>(2);
   const [indicators, setIndicators] = useState<IndicatorConfig[]>([]);
@@ -168,6 +170,20 @@ export default function TradingChart() {
   const [compareNormalized, setCompareNormalized] = useState(true);
   const [compareSeries, setCompareSeries] = useState<CompareSeries[]>([]);
   const [drawings, setDrawings] = useState<Drawing[]>([]);
+  const drawingsKey = `ax-chart-drawings-${symbol}-${resolution}`;
+  const drawingsLoadedRef = useRef(false);
+  // Load drawings for the active symbol/timeframe.
+  useEffect(() => {
+    drawingsLoadedRef.current = false;
+    const saved = loadJson<Drawing[]>(drawingsKey, []);
+    setDrawings(Array.isArray(saved) ? saved : []);
+    drawingsLoadedRef.current = true;
+  }, [drawingsKey]);
+  // Persist drawings for the active symbol/timeframe.
+  useEffect(() => {
+    if (!drawingsLoadedRef.current) return;
+    saveJson(drawingsKey, drawings);
+  }, [drawings, drawingsKey]);
   const [settings, setSettings] = useState<ChartSettings>(DEFAULT_SETTINGS);
   const [settingsReady, setSettingsReady] = useState(false);
   const [layouts, setLayouts] = useState<SavedLayout[]>([]);
@@ -381,7 +397,7 @@ export default function TradingChart() {
       try {
         const now = Math.floor(Date.now() / 1000);
         const from = isIntraday ? now - 60 * 86400 : 0;
-        const url = `/api/chart/udf/history?symbol=${encodeURIComponent(symbol)}&resolution=${resolution}&from=${from}&to=${now + 86400}`;
+        const url = `/api/chart/udf/history?symbol=${encodeURIComponent(symbol)}&resolution=${resolution}&from=${from}&to=${now + 86400}&adjust=${adjust}`;
         const r = await fetch(url, { cache: "no-store", signal: ctrl.signal });
         const j = (await r.json()) as UdfResp;
         if (!alive) return;
@@ -400,7 +416,7 @@ export default function TradingChart() {
       }
     })();
     return () => { alive = false; ctrl.abort(); };
-  }, [symbol, resolution, tick, urlReady]);
+  }, [symbol, resolution, adjust, tick, urlReady]);
 
   useEffect(() => { setReplay({ active: false, index: 0, playing: false, speed: 1 }); setPending(null); }, [symbol, resolution]);
 
@@ -417,7 +433,7 @@ export default function TradingChart() {
     const from = isIntraday ? now - 60 * 86400 : 0;
     Promise.all(compare.slice(0, 4).map(async (c): Promise<CompareSeries | null> => {
       try {
-        const r = await fetch(`/api/chart/udf/history?symbol=${encodeURIComponent(c.symbol)}&resolution=${resolution}&from=${from}&to=${now + 86400}`, { cache: "no-store" });
+        const r = await fetch(`/api/chart/udf/history?symbol=${encodeURIComponent(c.symbol)}&resolution=${resolution}&from=${from}&to=${now + 86400}&adjust=${adjust}`, { cache: "no-store" });
         const j = (await r.json()) as UdfResp;
         if (!r.ok || j.s !== "ok" || !j.t?.length || !j.c?.length) return null;
         const pts = j.t.map((t, i) => ({ t, c: j.c![i] })).filter((p) => Number.isFinite(p.c) && p.c > 0);
@@ -503,6 +519,8 @@ export default function TradingChart() {
           case "sma": addLine(sma(src, pn(c, "length", 20)), c.color, c.width); break;
           case "ema": addLine(ema(src, pn(c, "length", 21)), c.color, c.width); break;
           case "wma": addLine(wma(src, pn(c, "length", 20)), c.color, c.width); break;
+          case "tma": addLine(tma(src, pn(c, "length", 20)), c.color, c.width); break;
+          case "dma": addLine(dma(src, pn(c, "length", 20), pn(c, "displacement", 5)), c.color, c.width); break;
           case "vwap": addLine(vwap(ibars), c.color, c.width); break;
           case "supertrend": {
             const st = supertrend(ibars, pn(c, "length", 10), c.params.mult ?? 3);
@@ -584,8 +602,46 @@ export default function TradingChart() {
       }
     }
 
+    // Three-indicator confirmed BUY/SELL engine (DMA 10,5 + TMA 10 + Supertrend 10,1.1)
+    try {
+      markersRef.current?.detach();
+      markersRef.current = null;
+      const candleSeries = candleRef.current;
+      if (candleSeries && list.length > 20) {
+        const dmaPts = dma(ibars, 10, 5);
+        const tmaPts = tma(ibars, 10);
+        const st = supertrend(ibars, 10, 1.1);
+        const dmaMap = new Map(dmaPts.map((p) => [p.time, p.value]));
+        const tmaMap = new Map(tmaPts.map((p) => [p.time, p.value]));
+        const upTimes = new Set(st.up.map((p) => p.time));
+        const downTimes = new Set(st.down.map((p) => p.time));
+        const mk: Array<{ time: UTCTimestamp; position: "belowBar" | "aboveBar"; shape: "arrowUp" | "arrowDown"; color: string; text: string; size: number }> = [];
+        let lastSignal: "BUY" | "SELL" | null = null;
+        // Drop last (possibly forming) candle to avoid repainting.
+        const closed = list.slice(0, -1);
+        for (const b of closed) {
+          const d = dmaMap.get(b.t);
+          const t = tmaMap.get(b.t);
+          if (d == null || t == null) continue;
+          const stUp = upTimes.has(b.t);
+          const stDown = downTimes.has(b.t);
+          const buyCond = b.c > d && b.c > t && stUp;
+          const sellCond = b.c < d && b.c < t && stDown;
+          if (buyCond && lastSignal !== "BUY") {
+            mk.push({ time: b.t as UTCTimestamp, position: "belowBar", shape: "arrowUp", color: UP, text: "BUY", size: 1 });
+            lastSignal = "BUY";
+          } else if (sellCond && lastSignal !== "SELL") {
+            mk.push({ time: b.t as UTCTimestamp, position: "aboveBar", shape: "arrowDown", color: DOWN, text: "SELL", size: 1 });
+            lastSignal = "SELL";
+          }
+        }
+        if (mk.length) markersRef.current = createSeriesMarkers(candleSeries, mk);
+      }
+    } catch { /* skip */ }
+
     setDrawTick((n) => n + 1);
   }, [displayBars, chartType, lineWidth, indicators, compareSeries, compareNormalized, symbol, resolution, isIntraday, loading]);
+
 
   /* ───────────── settings application ───────────── */
   useEffect(() => {
@@ -819,10 +875,16 @@ export default function TradingChart() {
           </div>
           <span className="mx-1 h-5 w-px bg-border sm:mx-0 sm:my-1 sm:h-px sm:w-5" />
           <IconBtn name="trash" title="Delete all drawings" onClick={() => { commitDrawings([]); setPending(null); }} />
+          <IconBtn name="target" title="Magnet mode" active={settings.crosshairMode === "magnet"} onClick={() => setSettings((st) => ({ ...st, crosshairMode: st.crosshairMode === "magnet" ? "normal" : "magnet" }))} />
           {settings.lockDrawings && <span className="ml-1 text-[8px] font-bold text-muted sm:ml-0 sm:mt-1">LOCK</span>}
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-center gap-1 border-b border-border px-2 py-1 text-[10px]">
+            <span className="text-muted font-bold">Price:</span>
+            <button type="button" onClick={() => setAdjust("adj")} className={`rounded px-2 py-0.5 font-bold ${adjust === "adj" ? "bg-[#2962ff] text-white" : "text-foreground hover:bg-black/5"}`}>Adjusted</button>
+            <button type="button" onClick={() => setAdjust("unadj")} className={`rounded px-2 py-0.5 font-bold ${adjust === "unadj" ? "bg-[#2962ff] text-white" : "text-foreground hover:bg-black/5"}`}>Unadjusted</button>
+          </div>
           {/* Mobile legend sits above the chart so it never covers candles */}
           {showLegend && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border px-2 py-1 text-[10px] sm:hidden" style={{ color: settings.textColor }}>
@@ -834,7 +896,7 @@ export default function TradingChart() {
               />
             </div>
           )}
-          <div className="relative h-[300px] w-full sm:h-[460px]">
+          <div className="relative h-[calc(100vh-260px)] min-h-[420px] w-full">
             <div ref={wrapRef} className="h-full w-full" />
 
             {settings.watermark && (
