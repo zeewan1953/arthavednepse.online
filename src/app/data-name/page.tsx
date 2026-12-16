@@ -15,6 +15,8 @@ export default function DataNamePage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [heat, setHeat] = useState<any[]>([]);
+  const [heatLoading, setHeatLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/fifty-two-week")
@@ -22,6 +24,11 @@ export default function DataNamePage() {
       .then((d) => setRows(d.rows || []))
       .catch(() => setRows([]))
       .finally(() => setLoading(false));
+    fetch("/api/stock-heatmap")
+      .then((r) => r.json())
+      .then((d) => setHeat(d.rows || []))
+      .catch(() => setHeat([]))
+      .finally(() => setHeatLoading(false));
   }, []);
 
   const filtered = q
@@ -64,6 +71,23 @@ export default function DataNamePage() {
         </div>
       )}
       <div className="text-[10px] text-muted">Data from stored daily bars (no external scraping).</div>
+
+      <h2 className="text-lg font-bold text-foreground">Stock Heatmap (Daily Change %)</h2>
+      {heatLoading ? (
+        <div className="py-4 text-center text-xs text-muted">Loading...</div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
+          {heat.slice(0, 120).map((r) => (
+            <div
+              key={r.symbol}
+              className={`rounded-lg border border-border p-2 text-center ${r.changePct >= 0 ? "bg-up-bg" : "bg-down-bg"}`}
+            >
+              <div className="text-xs font-bold text-foreground">{r.symbol}</div>
+              <div className={`text-[10px] font-semibold ${r.changePct >= 0 ? "text-up" : "text-down"}`}>{r.changePct.toFixed(2)}%</div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
