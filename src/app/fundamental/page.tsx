@@ -422,6 +422,21 @@ export default function FundamentalPage() {
         </h1>
       </div>
 
+      {/* External fundamental tools */}
+      <div className="rounded-2xl border border-border bg-surface-2 p-3">
+        <div className="mb-2 text-xs font-semibold text-muted">External fundamental tools (ShareHub)</div>
+        <div className="flex flex-wrap gap-2">
+          <a href="https://sharehubnepal.com/fundamental/stock-vs-industry" target="_blank" rel="noopener noreferrer"
+            className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">
+            Stock vs Industry
+          </a>
+          <a href="https://sharehubnepal.com/fundamental/reports" target="_blank" rel="noopener noreferrer"
+            className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">
+            Fundamental: Reports
+          </a>
+        </div>
+      </div>
+
       {/* View switcher */}
       <div className="flex gap-1 rounded-full border border-border bg-surface-2 p-1 w-fit">
         <button onClick={() => setView("search")}
