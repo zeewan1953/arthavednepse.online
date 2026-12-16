@@ -360,15 +360,15 @@ export default function BreakoutPage() {
   const noStoredScan = !scanLoading && !scanError && scan === null;
 
   return (
-    <main className="min-h-screen bg-[#070a0e] pb-16 text-[#e6edf5]">
+    <main className="min-h-screen bg-white pb-16 text-gray-900">
       <div className="mx-auto w-full max-w-[1680px] px-2.5 pt-3 sm:px-4">
         {/* Top header */}
-        <header className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#16202c] bg-[#0b0f14] px-3 py-2">
+        <header className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-black tracking-tight sm:text-xl">
                 BREAKOUT<span className="text-[#3bdd9a]">0</span>
-                <span className="ml-2 hidden text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9bb0] sm:inline">AI Trading Terminal</span>
+                <span className="ml-2 hidden text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 sm:inline">AI Trading Terminal</span>
               </h1>
               <span
                 className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
@@ -380,11 +380,11 @@ export default function BreakoutPage() {
               >
                 {scan ? (scan.regime.pass ? "MARKET FAVOURABLE" : "MARKET NOT FAVOURABLE") : "MARKET —"}
               </span>
-              <span className="rounded-full border border-[#2e4056] px-2 py-0.5 text-[10px] font-semibold text-[#8b9bb0]">
+              <span className="rounded-full border border-gray-300 px-2 py-0.5 text-[10px] font-semibold text-gray-500">
                 {scan?.strategy_version ?? "lt-1.0.0"}
               </span>
             </div>
-            <p className="mt-0.5 truncate text-[10px] text-[#8b9bb0]">
+            <p className="mt-0.5 truncate text-[10px] text-gray-500">
               Scan {scan?.scan_date ?? "—"} · generated {fmtTime(scan?.generated_at)} · end-of-day data only
             </p>
           </div>
@@ -392,7 +392,7 @@ export default function BreakoutPage() {
             <button
               onClick={loadScan}
               disabled={scanLoading}
-              className="rounded-lg border border-[#2e4056] px-2.5 py-1.5 text-[11px] font-bold text-[#e6edf5] transition hover:bg-[#16202c] disabled:opacity-50"
+              className="rounded-lg border border-gray-300 px-2.5 py-1.5 text-[11px] font-bold text-gray-900 transition hover:bg-gray-100 disabled:opacity-50"
             >
               {scanLoading ? "Loading…" : "Refresh"}
             </button>
@@ -416,16 +416,16 @@ export default function BreakoutPage() {
         </section>
 
         {rulebook && (
-          <details className="mb-3 rounded-xl border border-[#16202c] bg-[#0b0f14] px-3 py-2">
-            <summary className="cursor-pointer list-none text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b9bb0]">
+          <details className="mb-3 rounded-xl border border-gray-200 bg-white px-3 py-2">
+            <summary className="cursor-pointer list-none text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">
               Rulebook audit · {rulebook.strategy_version} · needs ≥ {rulebook.minimum_history_bars} real daily bars, prefers{" "}
               {rulebook.preferred_history_bars} · open to see every rule
             </summary>
             <div className="mt-2 grid gap-1 md:grid-cols-2">
               {rulebook.rules.map((r) => (
-                <div key={r.id} className="rounded-lg bg-[#0f1620] px-2.5 py-1.5">
+                <div key={r.id} className="rounded-lg bg-gray-50 px-2.5 py-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-[#e6edf5]">
+                    <span className="text-[11px] font-bold text-gray-900">
                       {r.id} · {r.name}
                     </span>
                     <span
@@ -438,12 +438,12 @@ export default function BreakoutPage() {
                       {r.implemented ? "ACTIVE" : "NOT IMPLEMENTED"}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[10px] leading-snug text-[#c9d6e4]">{r.checks}</p>
-                  <p className="text-[9px] leading-snug text-[#6f8095]">Limit: {r.threshold}</p>
+                  <p className="mt-0.5 text-[10px] leading-snug text-gray-800">{r.checks}</p>
+                  <p className="text-[9px] leading-snug text-gray-500">Limit: {r.threshold}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-[10px] leading-snug text-[#8b9bb0]">
+            <p className="mt-2 text-[10px] leading-snug text-gray-500">
               These thresholds come from the engine config, so this audit cannot drift from the scan code.
             </p>
           </details>
@@ -468,12 +468,12 @@ export default function BreakoutPage() {
 
         {/* ── §B Breakout0 engine lists (1.10): breakout / pre-breakout / breakdown / failed. Filtered BEFORE display. ── */}
         {breakoutSig && (
-          <section className="mb-3 rounded-xl border border-[#16202c] bg-[#0b0f14] p-3">
+          <section className="mb-3 rounded-xl border border-gray-200 bg-white p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#e6edf5]">
-                Breakout0 · संरचना ब्रेकआउट <span className="font-semibold normal-case tracking-normal text-[#8b9bb0]">({breakoutSig.as_of ?? "—"})</span>
+              <p className="text-[11px] font-black uppercase tracking-[0.14em] text-gray-900">
+                Breakout0 · संरचना ब्रेकआउट <span className="font-semibold normal-case tracking-normal text-gray-500">({breakoutSig.as_of ?? "—"})</span>
               </p>
-              <p className="text-[10px] text-[#8b9bb0]">
+              <p className="text-[10px] text-gray-500">
                 यो फिल्टर गलत ब्रेकआउट घटाउँछ तर पूर्ण रूपमा हटाउन सक्दैन। हार्ड-फेल छाना BEFORE डिस्प्ले लुकाइन्छन्।
               </p>
             </div>
@@ -483,34 +483,34 @@ export default function BreakoutPage() {
               <BoList title="ब्रेकडाउन / सावधानी" items={breakoutSig.breakdowns} tone="down" onPick={selectSymbol} />
             </div>
             {breakoutSig.failed.length > 0 && (
-              <details className="mt-2 rounded-lg bg-[#0f1620] px-2.5 py-1.5">
+              <details className="mt-2 rounded-lg bg-gray-50 px-2.5 py-1.5">
                 <summary className="cursor-pointer text-[11px] font-bold text-[#f08a96]">FAILED — असफल ब्रेकआउटहरू ({breakoutSig.failed.length}) — ट्र्याक रेकर्डमा गणना गरिन्छ</summary>
                 <div className="mt-1.5 grid gap-1 sm:grid-cols-2">
                   {breakoutSig.failed.map((s) => (
-                    <button key={s.symbol} onClick={() => selectSymbol(s.symbol)} className="rounded-md bg-[#0b0f14] px-2 py-1.5 text-left text-[11px] hover:bg-[#16202c]">
-                      <span className="font-bold">{s.symbol}</span> <span className="text-[#8b9bb0]">· {s.level ? fmt(s.level) : "—"} तल बन्द</span>
+                    <button key={s.symbol} onClick={() => selectSymbol(s.symbol)} className="rounded-md bg-white px-2 py-1.5 text-left text-[11px] hover:bg-gray-100">
+                      <span className="font-bold">{s.symbol}</span> <span className="text-gray-500">· {s.level ? fmt(s.level) : "—"} तल बन्द</span>
                     </button>
                   ))}
                 </div>
               </details>
             )}
             {breakoutSig.breakouts.length === 0 && breakoutSig.breakdowns.length === 0 && (
-              <p className="mt-2 text-[11px] text-[#8b9bb0]">आज कुनै दृश्य ब्रेकआउट/ब्रेकडाउन छैन। फिल्टरले सबैलाई लुकाएको हुन सक्छ — त्यो पनि परिणाम नै हो।</p>
+              <p className="mt-2 text-[11px] text-gray-500">आज कुनै दृश्य ब्रेकआउट/ब्रेकडाउन छैन। फिल्टरले सबैलाई लुकाएको हुन सक्छ — त्यो पनि परिणाम नै हो।</p>
             )}
           </section>
         )}
 
         {scanLoading && (
           <div className="mb-3 grid gap-3 lg:grid-cols-[1fr_400px]">
-            <div className="h-56 animate-pulse rounded-xl border border-[#16202c] bg-[#0b0f14]" />
+            <div className="h-56 animate-pulse rounded-xl border border-gray-200 bg-white" />
           </div>
         )}
 
         {!scanLoading && scanError && (
           <div className="mb-3 rounded-xl border border-[#5c2a2a] bg-[#2a1c1c] p-4 text-sm">
             <p className="font-bold text-[#f56565]">Scan could not be loaded</p>
-            <p className="mt-1 text-[#c9d6e4]">{scanError}</p>
-            <button onClick={loadScan} className="mt-3 rounded-lg bg-[#1b2a3a] px-3 py-1.5 text-xs font-bold">
+            <p className="mt-1 text-gray-800">{scanError}</p>
+            <button onClick={loadScan} className="mt-3 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-bold">
               Try again
             </button>
           </div>
@@ -520,15 +520,15 @@ export default function BreakoutPage() {
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
           {/* Chart + analysis */}
           <section className="min-w-0 space-y-3">
-            <div className="overflow-hidden rounded-xl border border-[#16202c] bg-[#0b0f14]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#16202c] px-3 py-2">
+            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-3 py-2">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <h2 className="text-base font-black tracking-tight">{selected ?? "Select a stock"}</h2>
-                    {analysis && <span className="truncate text-[11px] text-[#8b9bb0]">{analysis.name}</span>}
+                    {analysis && <span className="truncate text-[11px] text-gray-500">{analysis.name}</span>}
                     {analysis?.pick && (
                       <>
-                        <span className="rounded bg-[#16202c] px-1.5 py-0.5 text-[9px] font-bold text-[#c9d6e4]">
+                        <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[9px] font-bold text-gray-800">
                           GRADE {analysis.pick.grade}
                         </span>
                         <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${statusClass("BUY CONFIRMED")}`}>
@@ -543,7 +543,7 @@ export default function BreakoutPage() {
                     )}
                   </div>
                   {analysis && (
-                    <p className="truncate text-[10px] text-[#8b9bb0]">
+                    <p className="truncate text-[10px] text-gray-500">
                       {analysis.sector ?? "Sector —"} · last bar {analysis.as_of ?? "—"} · data {analysis.quality.pct}% (
                       {analysis.quality.bars} days)
                     </p>
@@ -553,13 +553,13 @@ export default function BreakoutPage() {
                   {selected && (
                     <>
                       <div>
-                        <p className="text-[9px] uppercase tracking-wide text-[#8b9bb0]">Last price</p>
+                        <p className="text-[9px] uppercase tracking-wide text-gray-500">Last price</p>
                         <p className="font-bold">
                           {lastBar ? fmt(lastBar.close) : quote?.close != null ? fmt(quote.close) : "—"}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[9px] uppercase tracking-wide text-[#8b9bb0]">Change</p>
+                        <p className="text-[9px] uppercase tracking-wide text-gray-500">Change</p>
                         <p className={(dayChangePct ?? quote?.changePct ?? 0) >= 0 ? "font-bold text-[#26a69a]" : "font-bold text-[#ef5350]"}>
                           {signed(dayChangePct ?? quote?.changePct ?? null)}
                         </p>
@@ -572,8 +572,8 @@ export default function BreakoutPage() {
               {selected ? (
                 <div className="px-3 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="max-w-xl text-[11px] leading-snug text-[#8b9bb0]">
-                      यो पेजमा चार्ट छैन — इन्जिन विश्लेषण मात्र छ। <span className="font-bold text-[#e6edf5]">{selected}</span> को
+                    <p className="max-w-xl text-[11px] leading-snug text-gray-500">
+                      यो पेजमा चार्ट छैन — इन्जिन विश्लेषण मात्र छ। <span className="font-bold text-gray-900">{selected}</span> को
                       मुख्य चार्ट ड्यासबोर्डमा खुल्छ।
                     </p>
                     <Link
@@ -584,25 +584,25 @@ export default function BreakoutPage() {
                     </Link>
                   </div>
                   {analysis?.pick && (
-                    <div className="mt-2 flex flex-wrap gap-1 text-[9px] font-semibold text-[#8b9bb0]">
-                      <span className="rounded bg-[#0f1620] px-1.5 py-0.5">Entry {fmt(analysis.pick.buy_zone.low)}–{fmt(analysis.pick.buy_zone.high)}</span>
-                      <span className="rounded bg-[#0f1620] px-1.5 py-0.5">Stop {fmt(analysis.pick.stop_zone.high)}</span>
-                      <span className="rounded bg-[#0f1620] px-1.5 py-0.5">T1 {fmt(analysis.pick.targets[0]?.zone?.low)}</span>
-                      <span className="rounded bg-[#0f1620] px-1.5 py-0.5">T2 {fmt(analysis.pick.targets[1]?.zone?.low)}</span>
-                      <span className="rounded bg-[#0f1620] px-1.5 py-0.5">Do not chase {fmt(analysis.pick.do_not_chase)}</span>
+                    <div className="mt-2 flex flex-wrap gap-1 text-[9px] font-semibold text-gray-500">
+                      <span className="rounded bg-gray-50 px-1.5 py-0.5">Entry {fmt(analysis.pick.buy_zone.low)}–{fmt(analysis.pick.buy_zone.high)}</span>
+                      <span className="rounded bg-gray-50 px-1.5 py-0.5">Stop {fmt(analysis.pick.stop_zone.high)}</span>
+                      <span className="rounded bg-gray-50 px-1.5 py-0.5">T1 {fmt(analysis.pick.targets[0]?.zone?.low)}</span>
+                      <span className="rounded bg-gray-50 px-1.5 py-0.5">T2 {fmt(analysis.pick.targets[1]?.zone?.low)}</span>
+                      <span className="rounded bg-gray-50 px-1.5 py-0.5">Do not chase {fmt(analysis.pick.do_not_chase)}</span>
                     </div>
                   )}
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
-                  <p className="text-sm font-bold text-[#e6edf5]">
+                  <p className="text-sm font-bold text-gray-900">
                     {noStoredScan
                       ? "No stored scan yet"
                       : emptyWatchlist
                         ? "No confirmed setup today"
                         : "Select a stock to start"}
                   </p>
-                  <p className="max-w-sm text-[11px] leading-snug text-[#8b9bb0]">
+                  <p className="max-w-sm text-[11px] leading-snug text-gray-500">
                     {noStoredScan
                       ? "The Level Trading engine has not stored a scan yet. Run one on the Level Trading page; Breakout0 only presents stored results."
                       : emptyWatchlist
@@ -620,12 +620,12 @@ export default function BreakoutPage() {
 
             {/* Selected stock detail from the engine */}
             {selected && analysisLoading && (
-              <div className="h-40 animate-pulse rounded-xl border border-[#16202c] bg-[#0b0f14]" />
+              <div className="h-40 animate-pulse rounded-xl border border-gray-200 bg-white" />
             )}
             {selected && !analysisLoading && analysisError && (
               <div className="rounded-xl border border-[#5c2a2a] bg-[#2a1c1c] p-3 text-[12px]">
                 <p className="font-bold text-[#f56565]">Analysis failed</p>
-                <p className="mt-1 text-[#c9d6e4]">{analysisError}</p>
+                <p className="mt-1 text-gray-800">{analysisError}</p>
               </div>
             )}
 
@@ -654,9 +654,9 @@ export default function BreakoutPage() {
                 )}
 
                 {/* R1–R8 */}
-                <div className="rounded-xl border border-[#16202c] bg-[#0b0f14] p-3">
+                <div className="rounded-xl border border-gray-200 bg-white p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b9bb0]">Rulebook R1–R8</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">Rulebook R1–R8</p>
                     <Link
                       href={`/level-trading/${encodeURIComponent(analysis.symbol)}`}
                       className="text-[10px] font-semibold text-[#5ad2e2] hover:underline"
@@ -666,7 +666,7 @@ export default function BreakoutPage() {
                   </div>
                   <div className="space-y-1">
                     {ruleList.map((r) => (
-                      <div key={r.rule} className="rounded-lg bg-[#0f1620] px-2.5 py-1.5">
+                      <div key={r.rule} className="rounded-lg bg-gray-50 px-2.5 py-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-bold">
                             {r.rule} · {r.name}
@@ -689,8 +689,8 @@ export default function BreakoutPage() {
                                   : "NOT EMITTED"}
                           </span>
                         </div>
-                        <p className="mt-0.5 text-[10px] leading-snug text-[#c9d6e4]">{r.value}</p>
-                        <p className="text-[9px] leading-snug text-[#6f8095]">Limit: {r.threshold}</p>
+                        <p className="mt-0.5 text-[10px] leading-snug text-gray-800">{r.value}</p>
+                        <p className="text-[9px] leading-snug text-gray-500">Limit: {r.threshold}</p>
                       </div>
                     ))}
                   </div>
@@ -698,28 +698,28 @@ export default function BreakoutPage() {
 
                 {/* R5 confirmation groups (why a pick is blocked) */}
                 {analysis.confirm_groups && analysis.confirm_groups.length > 0 && (
-                  <div className="rounded-xl border border-[#16202c] bg-[#0b0f14] p-3">
-                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b9bb0]">
+                  <div className="rounded-xl border border-gray-200 bg-white p-3">
+                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">
                       R5 confirmation groups
                     </p>
                     <div className="grid gap-1 sm:grid-cols-2">
                       {analysis.confirm_groups.map((g) => (
-                        <div key={g.key} className="rounded-lg bg-[#0f1620] px-2 py-1.5">
+                        <div key={g.key} className="rounded-lg bg-gray-50 px-2 py-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[10px] font-bold">{g.label_ne}</span>
                             <span
                               className={`text-[9px] font-bold ${
-                                !g.available ? "text-[#8b9bb0]" : g.positive ? "text-[#3bdd9a]" : "text-[#f56565]"
+                                !g.available ? "text-gray-500" : g.positive ? "text-[#3bdd9a]" : "text-[#f56565]"
                               }`}
                             >
                               {!g.available ? "UNAVAILABLE" : g.positive ? "POSITIVE" : "NEGATIVE"}
                             </span>
                           </div>
-                          <p className="text-[9px] leading-snug text-[#6f8095]">{g.detail_ne}</p>
+                          <p className="text-[9px] leading-snug text-gray-500">{g.detail_ne}</p>
                         </div>
                       ))}
                     </div>
-                    <p className="mt-1.5 text-[10px] leading-snug text-[#8b9bb0]">
+                    <p className="mt-1.5 text-[10px] leading-snug text-gray-500">
                       The rule needs at least 4 groups available and 4 positive. A group with no data counts as
                       unavailable, not negative. Breakout0 does not relax this rule.
                     </p>
@@ -728,20 +728,20 @@ export default function BreakoutPage() {
 
                 {analysis.pick && analysis.pick.reasons_ne.length > 0 && (
                   <div className="grid gap-2 md:grid-cols-2">
-                    <div className="rounded-xl border border-[#16202c] bg-[#0b0f14] p-3">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b9bb0]">Supporting reasons</p>
+                    <div className="rounded-xl border border-gray-200 bg-white p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">Supporting reasons</p>
                       <ul className="mt-1 space-y-1">
                         {analysis.pick.reasons_ne.map((r, i) => (
-                          <li key={i} className="text-[11px] leading-snug text-[#e6edf5]">• {r}</li>
+                          <li key={i} className="text-[11px] leading-snug text-gray-900">• {r}</li>
                         ))}
                       </ul>
                     </div>
-                    <div className="rounded-xl border border-[#16202c] bg-[#0b0f14] p-3">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b9bb0]">Blocking reasons / risks</p>
+                    <div className="rounded-xl border border-gray-200 bg-white p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">Blocking reasons / risks</p>
                       <ul className="mt-1 space-y-1">
                         {(analysis.pick.risks_ne.length ? analysis.pick.risks_ne : ["No extra risk note from the engine."]).map(
                           (r, i) => (
-                            <li key={i} className="text-[11px] leading-snug text-[#c9d6e4]">• {r}</li>
+                            <li key={i} className="text-[11px] leading-snug text-gray-800">• {r}</li>
                           ),
                         )}
                       </ul>
@@ -749,52 +749,52 @@ export default function BreakoutPage() {
                   </div>
                 )}
 
-                <div className="rounded-xl border border-[#16202c] bg-[#0b0f14] p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b9bb0]">History used by the engine</p>
+                <div className="rounded-xl border border-gray-200 bg-white p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">History used by the engine</p>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
-                    <span className="font-semibold text-[#e6edf5]">
+                    <span className="font-semibold text-gray-900">
                       {analysis.history?.first_date ?? "—"} → {analysis.history?.last_date ?? "—"}
                     </span>
-                    <span className="text-[#8b9bb0]">{analysis.history?.bars?.toLocaleString() ?? "0"} daily bars</span>
+                    <span className="text-gray-500">{analysis.history?.bars?.toLocaleString() ?? "0"} daily bars</span>
                     <span className={analysis.history?.meets_year ? "text-[#3bdd9a]" : "text-[#e2c85a]"}>
                       {analysis.history?.tier_label ?? "—"}
                     </span>
                   </div>
                   {analysis.history && !analysis.history.meets_year && (
-                    <p className="mt-1 text-[10px] leading-snug text-[#8b9bb0]">
+                    <p className="mt-1 text-[10px] leading-snug text-gray-500">
                       Full lifetime history is loaded when it exists. With this shorter history the 200-day and 6-month
                       rules cannot pass, and the engine says so instead of guessing.
                     </p>
                   )}
                 </div>
 
-                <div className="rounded-xl border border-[#16202c] bg-[#0b0f14] p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b9bb0]">Data quality</p>
+                <div className="rounded-xl border border-gray-200 bg-white p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">Data quality</p>
                   <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px]">
                     <span className={analysis.quality.ok ? "text-[#3bdd9a]" : "text-[#f56565]"}>
                       {analysis.quality.pct}% complete · {analysis.quality.bars} bars
                     </span>
-                    <span className="text-[#8b9bb0]">{analysis.quality.note}</span>
-                    <span className="text-[#8b9bb0]">Source: chart.db daily bars, last {analysis.as_of ?? "—"}</span>
+                    <span className="text-gray-500">{analysis.quality.note}</span>
+                    <span className="text-gray-500">Source: chart.db daily bars, last {analysis.as_of ?? "—"}</span>
                   </div>
                 </div>
 
                 {analysis.pick && (
-                  <div className="rounded-xl border border-[#16202c] bg-[#0b0f14] p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b9bb0]">Backtest evidence</p>
+                  <div className="rounded-xl border border-gray-200 bg-white p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">Backtest evidence</p>
                     <div className="mt-1 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
                       <Cell label="Setup" value={analysis.pick.backtest?.setupType ?? "—"} />
                       <Cell label="Trades" value={String(analysis.pick.backtest?.trades ?? "—")} />
                       <Cell label="Win rate (historic)" value={analysis.pick.backtest?.winRatePct != null ? `${analysis.pick.backtest.winRatePct}%` : "—"} />
                       <Cell label="Expectancy" value={analysis.pick.backtest?.expectancyPct != null ? `${analysis.pick.backtest.expectancyPct}%` : "—"} />
                     </div>
-                    <p className="mt-1.5 text-[10px] leading-snug text-[#8b9bb0]">
+                    <p className="mt-1.5 text-[10px] leading-snug text-gray-500">
                       {analysis.pick.confidence_note_ne} This is a historical win rate, not an AI confidence score.
                     </p>
                   </div>
                 )}
 
-                <p className="rounded-lg border border-[#16202c] bg-[#0b0f14] px-3 py-2 text-[10px] leading-snug text-[#8b9bb0]">
+                <p className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-[10px] leading-snug text-gray-500">
                   {analysis.disclaimer_ne}
                 </p>
               </>
@@ -803,24 +803,24 @@ export default function BreakoutPage() {
 
           {/* AI Watchlist */}
           <aside className="min-w-0">
-            <div className="overflow-hidden rounded-xl border border-[#16202c] bg-[#0b0f14]">
+            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
               <button
                 onClick={() => setListOpen((v) => !v)}
-                className="flex w-full items-center justify-between gap-2 border-b border-[#16202c] px-3 py-2 text-left lg:cursor-default"
+                className="flex w-full items-center justify-between gap-2 border-b border-gray-200 px-3 py-2 text-left lg:cursor-default"
               >
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b9bb0]">AI Watchlist</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">AI Watchlist</p>
                   <p className="text-[11px] font-bold">
                     {scan ? `${rows.length} stocks · ${counts.confirmed} confirmed` : "—"}
                   </p>
                 </div>
-                <span className="rounded border border-[#2e4056] px-2 py-1 text-[10px] font-bold text-[#8b9bb0] lg:hidden">
+                <span className="rounded border border-gray-300 px-2 py-1 text-[10px] font-bold text-gray-500 lg:hidden">
                   {listOpen ? "Hide" : "Show"}
                 </span>
               </button>
 
               <div className={`${listOpen ? "block" : "hidden"} lg:block`}>
-                <div className="space-y-1.5 border-b border-[#16202c] p-2">
+                <div className="space-y-1.5 border-b border-gray-200 p-2">
                   <div className="relative">
                     <input
                       value={query}
@@ -833,18 +833,18 @@ export default function BreakoutPage() {
                       }}
                       placeholder="Search symbol or company…"
                       aria-label="Search symbol"
-                      className="w-full rounded-lg border border-[#22303f] bg-[#0f1620] px-2.5 py-1.5 text-[11px] text-[#e6edf5] outline-none placeholder:text-[#6f8095] focus:border-[#2e4056]"
+                      className="w-full rounded-lg border border-gray-300 bg-gray-50 px-2.5 py-1.5 text-[11px] text-gray-900 outline-none placeholder:text-gray-500 focus:border-gray-300"
                     />
                     {query.trim().length >= 2 && suggestions.length > 0 && (
-                      <div className="absolute z-20 mt-1 max-h-52 w-full overflow-auto rounded-lg border border-[#22303f] bg-[#0f1620] shadow-xl">
+                      <div className="absolute z-20 mt-1 max-h-52 w-full overflow-auto rounded-lg border border-gray-300 bg-gray-50 shadow-xl">
                         {suggestions.map((s) => (
                           <button
                             key={s.symbol}
                             onClick={() => selectSymbol(s.symbol)}
-                            className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-[11px] hover:bg-[#16202c]"
+                            className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-[11px] hover:bg-gray-100"
                           >
                             <span className="font-bold">{s.symbol}</span>
-                            <span className="truncate text-[9px] text-[#8b9bb0]">{s.name}</span>
+                            <span className="truncate text-[9px] text-gray-500">{s.name}</span>
                           </button>
                         ))}
                       </div>
@@ -855,7 +855,7 @@ export default function BreakoutPage() {
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value as "ALL" | BreakoutStatus)}
                       aria-label="Filter by status"
-                      className="rounded-lg border border-[#22303f] bg-[#0f1620] px-1.5 py-1 text-[10px] font-semibold text-[#c9d6e4] outline-none"
+                      className="rounded-lg border border-gray-300 bg-gray-50 px-1.5 py-1 text-[10px] font-semibold text-gray-800 outline-none"
                     >
                       <option value="ALL">All status</option>
                       {statusesPresent.map((s) => (
@@ -868,7 +868,7 @@ export default function BreakoutPage() {
                       value={setupFilter}
                       onChange={(e) => setSetupFilter(e.target.value as "ALL" | "pullback" | "breakout")}
                       aria-label="Filter by setup"
-                      className="rounded-lg border border-[#22303f] bg-[#0f1620] px-1.5 py-1 text-[10px] font-semibold text-[#c9d6e4] outline-none"
+                      className="rounded-lg border border-gray-300 bg-gray-50 px-1.5 py-1 text-[10px] font-semibold text-gray-800 outline-none"
                     >
                       <option value="ALL">All setup</option>
                       <option value="breakout">Breakout</option>
@@ -878,7 +878,7 @@ export default function BreakoutPage() {
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value as "grade" | "rr" | "change")}
                       aria-label="Sort watchlist"
-                      className="rounded-lg border border-[#22303f] bg-[#0f1620] px-1.5 py-1 text-[10px] font-semibold text-[#c9d6e4] outline-none"
+                      className="rounded-lg border border-gray-300 bg-gray-50 px-1.5 py-1 text-[10px] font-semibold text-gray-800 outline-none"
                     >
                       <option value="grade">Grade</option>
                       <option value="rr">Risk/Reward</option>
@@ -888,11 +888,11 @@ export default function BreakoutPage() {
                 </div>
 
                 <div className="max-h-[620px] overflow-auto">
-                  {scanLoading && <p className="px-3 py-6 text-center text-[11px] text-[#8b9bb0]">Reading the latest stored scan…</p>}
+                  {scanLoading && <p className="px-3 py-6 text-center text-[11px] text-gray-500">Reading the latest stored scan…</p>}
                   {noStoredScan && (
                     <div className="p-4 text-center">
                       <p className="text-[12px] font-bold text-[#e2c85a]">NO STORED SCAN</p>
-                      <p className="mt-1 text-[10px] leading-snug text-[#8b9bb0]">
+                      <p className="mt-1 text-[10px] leading-snug text-gray-500">
                         Breakout0 reads stored engine results only. Open Level Trading to run a scan.
                       </p>
                     </div>
@@ -900,14 +900,14 @@ export default function BreakoutPage() {
                   {emptyWatchlist && (
                     <div className="p-4 text-center">
                       <p className="text-[12px] font-bold text-[#e2c85a]">NO CONFIRMED SETUP</p>
-                      <p className="mt-1 text-[10px] leading-snug text-[#8b9bb0]">
+                      <p className="mt-1 text-[10px] leading-snug text-gray-500">
                         The engine confirmed no pick for {scan?.scan_date}. Blocked and waiting stocks are listed
                         below with the rule that stopped them.
                       </p>
                     </div>
                   )}
                   {visibleRows.length === 0 && !emptyWatchlist && !noStoredScan && !scanLoading && (
-                    <p className="px-3 py-6 text-center text-[11px] text-[#8b9bb0]">No stock matches these filters.</p>
+                    <p className="px-3 py-6 text-center text-[11px] text-gray-500">No stock matches these filters.</p>
                   )}
                   <ul className="divide-y divide-[#131c26]">
                     {visibleRows.map((r) => {
@@ -916,7 +916,7 @@ export default function BreakoutPage() {
                       return (
                         <li key={`${r.symbol}-${r.rule ?? r.status}`}>
                           <div
-                            className={`px-2.5 py-2 transition ${active ? "bg-[#16202c]" : "hover:bg-[#0f1620]"}`}
+                            className={`px-2.5 py-2 transition ${active ? "bg-gray-100" : "hover:bg-gray-50"}`}
                           >
                             <button
                               onClick={() => selectSymbol(r.symbol)}
@@ -927,11 +927,11 @@ export default function BreakoutPage() {
                               <span className="flex min-w-0 items-center gap-1.5">
                                 <span className="truncate text-[12px] font-black">{r.symbol}</span>
                                 {r.grade && (
-                                  <span className="rounded bg-[#16202c] px-1 py-0.5 text-[9px] font-bold text-[#c9d6e4]">
+                                  <span className="rounded bg-gray-100 px-1 py-0.5 text-[9px] font-bold text-gray-800">
                                     {r.grade}
                                   </span>
                                 )}
-                                <span className="rounded bg-[#0f1620] px-1 py-0.5 text-[9px] font-semibold text-[#8b9bb0]">
+                                <span className="rounded bg-gray-50 px-1 py-0.5 text-[9px] font-semibold text-gray-500">
                                   {r.pick?.trigger === "breakout" ? "BRK" : r.pick ? "PULL" : r.rule ?? "—"}
                                 </span>
                               </span>
@@ -940,16 +940,16 @@ export default function BreakoutPage() {
                               </span>
                             </div>
                             <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] tabular-nums">
-                              <span className="truncate text-[#8b9bb0]">{r.name || r.reason}</span>
+                              <span className="truncate text-gray-500">{r.name || r.reason}</span>
                               <span className="shrink-0">
-                                <span className="text-[#e6edf5]">{q?.close != null ? fmt(q.close) : "—"}</span>
+                                <span className="text-gray-900">{q?.close != null ? fmt(q.close) : "—"}</span>
                                 <span className={(q?.changePct ?? 0) >= 0 ? "ml-1 text-[#26a69a]" : "ml-1 text-[#ef5350]"}>
                                   {signed(q?.changePct ?? null)}
                                 </span>
                               </span>
                             </div>
                             {r.pick && (
-                              <div className="mt-1 flex items-center justify-between gap-2 text-[9px] text-[#8b9bb0]">
+                              <div className="mt-1 flex items-center justify-between gap-2 text-[9px] text-gray-500">
                                 <span>
                                   Entry {fmt(r.pick.buy_zone.low)}–{fmt(r.pick.buy_zone.high)} · Stop {fmt(r.pick.stop_zone.high)}
                                 </span>
@@ -962,7 +962,7 @@ export default function BreakoutPage() {
                             <div className="mt-1.5 flex items-center justify-end gap-1.5">
                               <button
                                 onClick={() => selectSymbol(r.symbol)}
-                                className="rounded border border-[#2e4056] px-2 py-1 text-[10px] font-bold text-[#c9d6e4] transition hover:bg-[#16202c]"
+                                className="rounded border border-gray-300 px-2 py-1 text-[10px] font-bold text-gray-800 transition hover:bg-gray-100"
                               >
                                 Analysis
                               </button>
@@ -981,7 +981,7 @@ export default function BreakoutPage() {
                   </ul>
                 </div>
 
-                <div className="border-t border-[#16202c] px-2.5 py-2 text-[9px] leading-snug text-[#6f8095]">
+                <div className="border-t border-gray-200 px-2.5 py-2 text-[9px] leading-snug text-gray-500">
                   Status follows the engine: BUY CONFIRMED = stored pick, WATCH = R5 confirmation missing, WAIT = no
                   entry trigger, BLOCKED = another rule failed. Every stock with at least one month of real daily bars is
                   analysed, and its full lifetime history is loaded when it exists. Prices load for confirmed picks;
@@ -991,30 +991,30 @@ export default function BreakoutPage() {
             </div>
 
             {scan?.backtest_summary && (
-              <div className="mt-3 rounded-xl border border-[#16202c] bg-[#0b0f14] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b9bb0]">Engine backtest</p>
+              <div className="mt-3 rounded-xl border border-gray-200 bg-white p-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">Engine backtest</p>
                 <div className="mt-1 grid grid-cols-2 gap-2 text-[11px]">
                   <Cell label="Trades" value={String(scan.backtest_summary.trades)} />
                   <Cell label="Win rate" value={scan.backtest_summary.winRatePct != null ? `${scan.backtest_summary.winRatePct}%` : "—"} />
                   <Cell label="Expectancy" value={signed(scan.backtest_summary.expectancyPct)} tone={(scan.backtest_summary.expectancyPct ?? 0) > 0 ? "up" : "down"} />
                   <Cell label="Max drawdown" value={scan.backtest_summary.maxDrawdownPct != null ? `−${scan.backtest_summary.maxDrawdownPct}%` : "—"} />
                 </div>
-                <p className="mt-1.5 text-[9px] leading-snug text-[#8b9bb0]">{scan.backtest_summary.label_ne}</p>
+                <p className="mt-1.5 text-[9px] leading-snug text-gray-500">{scan.backtest_summary.label_ne}</p>
               </div>
             )}
 
             {scan?.r5_variants && scan.r5_variants.length > 0 && (
-              <div className="mt-3 rounded-xl border border-[#16202c] bg-[#0b0f14] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b9bb0]">R5 rule impact today</p>
+              <div className="mt-3 rounded-xl border border-gray-200 bg-white p-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">R5 rule impact today</p>
                 <div className="mt-1 grid grid-cols-2 gap-1">
                   {scan.r5_variants.map((v) => (
-                    <div key={v.variant} className="rounded bg-[#0f1620] px-2 py-1">
-                      <p className="text-[9px] leading-tight text-[#8b9bb0]">{v.variant}</p>
+                    <div key={v.variant} className="rounded bg-gray-50 px-2 py-1">
+                      <p className="text-[9px] leading-tight text-gray-500">{v.variant}</p>
                       <p className="text-[11px] font-bold tabular-nums">{v.picks}</p>
                     </div>
                   ))}
                 </div>
-                <p className="mt-1.5 text-[9px] leading-snug text-[#6f8095]">
+                <p className="mt-1.5 text-[9px] leading-snug text-gray-500">
                   Counts only. The applied rule stays unchanged; this shows why today&apos;s confirmed list is short.
                 </p>
               </div>
@@ -1022,7 +1022,7 @@ export default function BreakoutPage() {
           </aside>
         </div>
 
-        <p className="mt-4 text-[10px] leading-snug text-[#6f8095]">
+        <p className="mt-4 text-[10px] leading-snug text-gray-500">
           Breakout0 presents the existing Level Trading engine and stored NEPSE data. End-of-day data only; intraday
           timeframes stay disabled until real intraday candles exist. Not investment advice.
         </p>
@@ -1034,25 +1034,25 @@ export default function BreakoutPage() {
 function BoList({ title, items, tone, onPick }: { title: string; items: BoSignal[]; tone: "up" | "warn" | "down"; onPick: (s: string) => void }) {
   const head = tone === "up" ? "text-[#3bdd9a]" : tone === "down" ? "text-[#f56565]" : "text-[#e2c85a]";
   return (
-    <div className="rounded-lg border border-[#2e4056] bg-[#0f1620] p-2.5">
-      <p className={`text-[10px] font-bold uppercase tracking-[0.12em] ${head}`}>{title} <span className="text-[#8b9bb0]">({items.length})</span></p>
+    <div className="rounded-lg border border-gray-300 bg-gray-50 p-2.5">
+      <p className={`text-[10px] font-bold uppercase tracking-[0.12em] ${head}`}>{title} <span className="text-gray-500">({items.length})</span></p>
       {items.length === 0 ? (
-        <p className="mt-1 text-[11px] text-[#8b9bb0]">छैन।</p>
+        <p className="mt-1 text-[11px] text-gray-500">छैन।</p>
       ) : (
         <ul className="mt-1 space-y-1">
           {items.slice(0, 12).map((s) => {
             const g = boGradeLabel(s as never);
             return (
               <li key={s.symbol}>
-                <button onClick={() => onPick(s.symbol)} className="w-full rounded-md bg-[#0b0f14] px-2 py-1.5 text-left hover:bg-[#16202c]">
+                <button onClick={() => onPick(s.symbol)} className="w-full rounded-md bg-white px-2 py-1.5 text-left hover:bg-gray-100">
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-[12px] font-black">{s.symbol}</span>
                     <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${g.cls}`}>{g.text}</span>
                   </span>
-                  <span className="block truncate text-[10px] text-[#8b9bb0]">{boOneLine(s as never)}</span>
+                  <span className="block truncate text-[10px] text-gray-500">{boOneLine(s as never)}</span>
                   <span className="mt-0.5 flex gap-1 text-[9px]">
                     {boLights(s as never).map((l) => (
-                      <span key={l.label_ne} className={`rounded px-1 py-0.5 ${l.on === true ? "bg-[#0f3d2e] text-[#3bdd9a]" : l.on === false ? "bg-[#2a1c1c] text-[#f56565]" : "bg-[#16202c] text-[#8b9bb0]"}`}>{l.label_ne}</span>
+                      <span key={l.label_ne} className={`rounded px-1 py-0.5 ${l.on === true ? "bg-[#0f3d2e] text-[#3bdd9a]" : l.on === false ? "bg-[#2a1c1c] text-[#f56565]" : "bg-gray-100 text-gray-500"}`}>{l.label_ne}</span>
                     ))}
                   </span>
                 </button>
@@ -1067,20 +1067,20 @@ function BoList({ title, items, tone, onPick }: { title: string; items: BoSignal
 
 function Stat({ label, value, tone = "muted" }: { label: string; value: string; tone?: "up" | "down" | "warn" | "muted" }) {
   const color =
-    tone === "up" ? "text-[#3bdd9a]" : tone === "down" ? "text-[#f56565]" : tone === "warn" ? "text-[#e2c85a]" : "text-[#e6edf5]";
+    tone === "up" ? "text-[#3bdd9a]" : tone === "down" ? "text-[#f56565]" : tone === "warn" ? "text-[#e2c85a]" : "text-gray-900";
   return (
-    <div className="rounded-lg border border-[#16202c] bg-[#0b0f14] px-2.5 py-1.5">
-      <p className="text-[9px] uppercase tracking-wide text-[#8b9bb0]">{label}</p>
+    <div className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5">
+      <p className="text-[9px] uppercase tracking-wide text-gray-500">{label}</p>
       <p className={`text-[13px] font-bold tabular-nums ${color}`}>{value}</p>
     </div>
   );
 }
 
 function Cell({ label, value, tone = "muted" }: { label: string; value: string; tone?: "up" | "down" | "muted" }) {
-  const color = tone === "up" ? "text-[#3bdd9a]" : tone === "down" ? "text-[#f56565]" : "text-[#e6edf5]";
+  const color = tone === "up" ? "text-[#3bdd9a]" : tone === "down" ? "text-[#f56565]" : "text-gray-900";
   return (
-    <div className="min-w-0 rounded-lg border border-[#16202c] bg-[#0b0f14] px-2 py-1.5">
-      <p className="text-[9px] uppercase tracking-wide text-[#8b9bb0]">{label}</p>
+    <div className="min-w-0 rounded-lg border border-gray-200 bg-white px-2 py-1.5">
+      <p className="text-[9px] uppercase tracking-wide text-gray-500">{label}</p>
       <p className={`truncate text-[11px] font-bold tabular-nums ${color}`}>{value}</p>
     </div>
   );
