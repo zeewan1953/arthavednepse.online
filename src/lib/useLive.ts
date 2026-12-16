@@ -14,7 +14,10 @@ import { isNepseMarketOpen } from "@/lib/market-hours";
 
 // Polls a JSON endpoint on an interval. Used for live market data — fast while
 // the NEPSE market is open, slower when closed.
+// Now hydrates from localStorage so data never disappears on refresh/navigation,
+// and keeps old data on fetch failure.
 export function usePoll<T>(url: string, intervalMs: number): State<T> & { refresh: () => void } {
+  const storageKey = `upoll:${url}`;
   const [state, setState] = useState<State<T>>({
     data: null,
     error: null,
@@ -24,6 +27,20 @@ export function usePoll<T>(url: string, intervalMs: number): State<T> & { refres
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
   const loadGen = useRef(0);
+  const hydrated = useRef(false);
+
+  // Hydrate from localStorage on client only — prevents hydration mismatch
+  useEffect(() => {
+    if (hydrated.current) return;
+    hydrated.current = true;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        setState({ data: parsed.data as T, error: null, loading: false, updatedAt: parsed.updatedAt as number });
+      }
+    } catch { /* ignore */ }
+  }, [storageKey]);
 
   const load = useCallback(async () => {
     if (!url) return;
@@ -34,15 +51,18 @@ export function usePoll<T>(url: string, intervalMs: number): State<T> & { refres
       const json = await res.json();
       if (thisGen !== loadGen.current) return;
       if (!res.ok) {
+        // Keep old data on failure
         setState((s) => ({ ...s, error: json?.error ?? `HTTP ${res.status}`, loading: false }));
       } else {
-        setState({ data: json as T, error: null, loading: false, updatedAt: Date.now() });
+        const now = Date.now();
+        try { localStorage.setItem(storageKey, JSON.stringify({ data: json, updatedAt: now })); } catch { /* quota */ }
+        setState({ data: json as T, error: null, loading: false, updatedAt: now });
       }
     } catch (e) {
       if (thisGen === loadGen.current)
         setState((s) => ({ ...s, error: (e as Error).message, loading: false }));
     }
-  }, [url]);
+  }, [url, storageKey]);
 
   useEffect(() => {
     alive.current = true;
@@ -62,11 +82,7 @@ export function usePoll<T>(url: string, intervalMs: number): State<T> & { refres
   return { ...state, refresh: load };
 }
 
-// Persistent poll with market-hours awareness:
-// - Uses localStorage so data NEVER disappears on refresh
-// - During market hours (11AM-3PM NPT): polls every `marketIntervalMs`
-// - Outside market hours: loads cached data once, no auto-polling
-// - Manual refresh always works via returned `refresh`
+// Persistent poll with market-hours awareness (unchanged)
 export function usePersistentPoll<T>(
   url: string,
   marketIntervalMs: number,
@@ -82,9 +98,9 @@ export function usePersistentPoll<T>(
   });
   const [marketOpen, setMarketOpen] = useState(() => isNepseMarketOpen());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const alive = useRef(true);
   const hydrated = useRef(false);
 
-  // Hydrate from localStorage on client only — prevents hydration mismatch
   useEffect(() => {
     if (hydrated.current) return;
     hydrated.current = true;
@@ -96,8 +112,6 @@ export function usePersistentPoll<T>(
       }
     } catch { /* ignore */ }
   }, [storageKey]);
-  const alive = useRef(true);
-
   const load = useCallback(async () => {
     if (!url) return;
     try {
@@ -121,23 +135,19 @@ export function usePersistentPoll<T>(
   useEffect(() => {
     alive.current = true;
 
-    // Check market status now and every 30s
     const checkMarket = () => setMarketOpen(isNepseMarketOpen());
     checkMarket();
     const marketCheckTimer = setInterval(checkMarket, 30_000);
 
     const tick = async () => {
       await load();
-      // Only schedule next poll if market is currently open
       if (alive.current && isNepseMarketOpen()) {
         timer.current = setTimeout(tick, marketIntervalMs);
       } else {
-        // Market closed: schedule a check in 5 min to see if market opened
         timer.current = setTimeout(tick, FIVE_MIN);
       }
     };
 
-    // Initial load
     tick();
 
     return () => {
