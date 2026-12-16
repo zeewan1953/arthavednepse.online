@@ -188,7 +188,7 @@ export default function BreakoutPage() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | BreakoutStatus>("ALL");
   const [setupFilter, setSetupFilter] = useState<"ALL" | "pullback" | "breakout">("ALL");
   const [sortBy, setSortBy] = useState<"grade" | "rr" | "change">("grade");
-  const [listOpen, setListOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(true);
 
   const loadScan = useCallback(async () => {
     setScanLoading(true);
@@ -368,7 +368,7 @@ export default function BreakoutPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-black tracking-tight sm:text-xl">
                 BREAKOUT<span className="text-[#3bdd9a]">0</span>
-                <span className="ml-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9bb0]">AI Trading Terminal</span>
+                <span className="ml-2 hidden text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9bb0] sm:inline">AI Trading Terminal</span>
               </h1>
               <span
                 className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
@@ -1034,7 +1034,7 @@ export default function BreakoutPage() {
 function BoList({ title, items, tone, onPick }: { title: string; items: BoSignal[]; tone: "up" | "warn" | "down"; onPick: (s: string) => void }) {
   const head = tone === "up" ? "text-[#3bdd9a]" : tone === "down" ? "text-[#f56565]" : "text-[#e2c85a]";
   return (
-    <div className="rounded-lg bg-[#0f1620] p-2">
+    <div className="rounded-lg border border-[#2e4056] bg-[#0f1620] p-2.5">
       <p className={`text-[10px] font-bold uppercase tracking-[0.12em] ${head}`}>{title} <span className="text-[#8b9bb0]">({items.length})</span></p>
       {items.length === 0 ? (
         <p className="mt-1 text-[11px] text-[#8b9bb0]">छैन।</p>
