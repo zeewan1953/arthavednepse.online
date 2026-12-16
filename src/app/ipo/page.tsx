@@ -108,6 +108,12 @@ export default function IPOPage() {
         </div>
         <h1 className="text-lg font-bold text-text-inverse">IPO / FPO Tracker</h1>
         <p className="text-xs text-[#787b86]">Track upcoming issues, check allotment results</p>
+        <div className="mt-2">
+          <a href="https://sharehubnepal.com/investment/public-offering-pipeline" target="_blank" rel="noopener noreferrer"
+            className="inline-block rounded border border-[#1e2538] bg-[#131722] px-3 py-1.5 text-xs font-semibold text-[#d1d4dc] hover:bg-[#1e2538] transition">
+            Public Offering Pipeline (ShareHub)
+          </a>
+        </div>
       </div>
 
       {/* Tabs */}
