@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import {
   createChart, LineSeries, HistogramSeries,
-  type IChartApi, type UTCTimestamp, type LogicalRange,
+  type IChartApi, type ISeriesApi, type UTCTimestamp, type LogicalRange,
 } from "lightweight-charts";
 import {
   rsi, macd, stochastic, cci, williamsR, adx, atr, obv, mfi, cmf,
@@ -11,10 +11,14 @@ import {
 } from "@/lib/charting/indicators";
 import type { ChartSettings, IndicatorConfig } from "./types";
 
-/** One lower indicator pane (RSI, MACD, Stochastic, …) synced with the main chart range. */
-export default function LowerPane({
-  cfg, bars, intraday, range, settings,
-}: {
+type AnySeries = ISeriesApi<"Line"> | ISeriesApi<"Histogram">;
+
+/**
+ * One lower indicator pane (RSI, MACD, Stochastic, …).
+ * The chart is created once; data, settings and visible range update in
+ * separate effects so panning/zooming never recreates the chart.
+ */
+function LowerPane({ cfg, bars, intraday, range, settings }: {
   cfg: IndicatorConfig;
   bars: IndBar[];
   intraday: boolean;
@@ -22,31 +26,68 @@ export default function LowerPane({
   settings: ChartSettings;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<IChartApi | null>(null);
+  const seriesRef = useRef<AnySeries[]>([]);
+  const rafRef = useRef<number | null>(null);
 
+  // 1) Create chart once.
   useEffect(() => {
     if (!wrapRef.current) return;
     const chart = createChart(wrapRef.current, {
       autoSize: true,
-      layout: { background: { color: settings.bgColor || "#ffffff" }, textColor: settings.textColor, fontSize: 10, attributionLogo: false },
-      grid: { vertLines: { color: settings.gridVisible ? settings.gridColor : "transparent" }, horzLines: { color: settings.gridVisible ? settings.gridColor : "transparent" } },
-      rightPriceScale: { borderColor: settings.borderColor, minimumWidth: 68, visible: settings.showRightScale },
-      timeScale: { borderColor: settings.borderColor, timeVisible: true, secondsVisible: false, rightOffset: settings.rightMargin, visible: settings.showTimeScale },
+      layout: { background: { color: "#ffffff" }, textColor: "#374151", fontSize: 10, attributionLogo: false },
+      grid: { vertLines: { color: "#f0f3f6" }, horzLines: { color: "#f0f3f6" } },
+      rightPriceScale: { borderColor: "#e5e7eb", minimumWidth: 68 },
+      timeScale: { borderColor: "#e5e7eb", timeVisible: true, secondsVisible: false, rightOffset: 6 },
+      crosshair: { vertLine: { labelBackgroundColor: "#4b5563" }, horzLine: { labelBackgroundColor: "#4b5563" } },
+    });
+    chartRef.current = chart;
+    return () => {
+      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+      chart.remove();
+      chartRef.current = null;
+      seriesRef.current = [];
+    };
+  }, []);
+
+  // 2) Apply appearance settings without recreating the chart.
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    chart.applyOptions({
+      layout: { background: { color: settings.bgColor || "#ffffff" }, textColor: settings.textColor },
+      grid: {
+        vertLines: { color: settings.gridVisible ? settings.gridColor : "transparent", visible: settings.gridVisible },
+        horzLines: { color: settings.gridVisible ? settings.gridColor : "transparent", visible: settings.gridVisible },
+      },
+      rightPriceScale: { borderColor: settings.borderColor, visible: settings.showRightScale },
+      timeScale: { borderColor: settings.borderColor, rightOffset: settings.rightMargin, visible: settings.showTimeScale, timeVisible: intraday || true },
       crosshair: {
-        vertLine: { visible: settings.crosshairMode !== "hidden", color: settings.crosshairColor, labelBackgroundColor: "#4b5563" },
-        horzLine: { visible: settings.crosshairMode !== "hidden", color: settings.crosshairColor, labelBackgroundColor: "#4b5563" },
+        vertLine: { visible: settings.crosshairMode !== "hidden", color: settings.crosshairColor },
+        horzLine: { visible: settings.crosshairMode !== "hidden", color: settings.crosshairColor },
       },
     });
+  }, [settings, intraday]);
+
+  // 3) Rebuild indicator series when data or indicator settings change.
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    for (const s of seriesRef.current) { try { chart.removeSeries(s); } catch { /* already removed */ } }
+    seriesRef.current = [];
 
     const ts = (t: number) => t as UTCTimestamp;
     const line = (pts: Pt[], color: string, width: 1 | 2 | 3) => {
       if (!pts.length) return;
       const s = chart.addSeries(LineSeries, { color, lineWidth: width, priceLineVisible: false, lastValueVisible: false });
       s.setData(pts.map((p) => ({ time: ts(p.time), value: p.value })));
+      seriesRef.current.push(s);
     };
     const hist = (pts: Pt[]) => {
       if (!pts.length) return;
       const s = chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false });
       s.setData(pts.map((p) => ({ time: ts(p.time), value: p.value, color: p.value >= 0 ? "rgba(0,204,68,0.5)" : "rgba(230,0,0,0.5)" })));
+      seriesRef.current.push(s);
     };
 
     const p = cfg.params;
@@ -89,9 +130,19 @@ export default function LowerPane({
     if (range) {
       try { chart.timeScale().setVisibleLogicalRange(range); } catch { /* empty */ }
     }
+    // range is applied here on data change; the range effect below handles later pans.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cfg, bars]);
 
-    return () => { chart.remove(); };
-  }, [cfg, bars, intraday, settings, range]);
+  // 4) Sync visible range from the main chart (throttled with rAF).
+  useEffect(() => {
+    if (!range) return;
+    if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      try { chartRef.current?.timeScale().setVisibleLogicalRange(range); } catch { /* empty */ }
+    });
+  }, [range]);
 
   const label = `${cfg.label}${Object.keys(cfg.params).length ? ` (${Object.values(cfg.params).join(", ")})` : ""}`;
   return (
@@ -103,3 +154,5 @@ export default function LowerPane({
     </div>
   );
 }
+
+export default memo(LowerPane);

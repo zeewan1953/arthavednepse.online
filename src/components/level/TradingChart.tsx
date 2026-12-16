@@ -141,7 +141,6 @@ function IconBtn({ name, title, active, onClick, disabled }: { name: string; tit
 }
 
 export default function TradingChart() {
-  const init = useMemo(() => readUrl(), []);
   const rootRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -157,8 +156,11 @@ export default function TradingChart() {
   const barsRef = useRef<Bar[]>([]);
   const fittedKeyRef = useRef("");
 
-  const [symbol, setSymbol] = useState(init.symbol);
-  const [resolution, setResolution] = useState(init.resolution);
+  // Start from the same defaults on server and client, then read the URL after
+  // mount. This avoids a React hydration mismatch for ?symbol=…&resolution=….
+  const [urlReady, setUrlReady] = useState(false);
+  const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
+  const [resolution, setResolution] = useState("1D");
   const [chartType, setChartType] = useState<ChartType>("candles");
   const [lineWidth, setLineWidth] = useState<1 | 2 | 3>(2);
   const [indicators, setIndicators] = useState<IndicatorConfig[]>([]);
@@ -279,16 +281,23 @@ export default function TradingChart() {
     baseRef.current = base;
     volRef.current = vol;
 
+    // Legend updates only when the hovered bar changes (not every pixel move),
+    // so the chart does not re-render on every mouse/touch move.
+    let lastLegendKey = "";
     const onMove = (param: MouseEventParams) => {
       const list = barsRef.current;
       if (!param.time || param.point === undefined) {
+        if (lastLegendKey === "last") return;
+        lastLegendKey = "last";
         const last = list[list.length - 1];
         setLegend(last ? { ...last, prev: list.length > 1 ? list[list.length - 2].c : null } : null);
         return;
       }
       const t = param.time as number;
+      if (String(t) === lastLegendKey) return;
       const i = list.findIndex((b) => b.t === t);
       if (i < 0) return;
+      lastLegendKey = String(t);
       setLegend({ ...list[i], prev: i > 0 ? list[i - 1].c : null });
     };
     chart.subscribeCrosshairMove(onMove);
@@ -330,13 +339,21 @@ export default function TradingChart() {
     };
   }, []);
 
-  /* ───────────── URL sync + live tick ───────────── */
+  /* ───────────── URL read/sync + live tick ───────────── */
   useEffect(() => {
+    const u = readUrl();
+    setSymbol(u.symbol);
+    setResolution(u.resolution);
+    setUrlReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!urlReady) return;
     const p = new URLSearchParams(window.location.search);
     p.set("symbol", ticker(symbol));
     p.set("resolution", resolution);
     window.history.replaceState(null, "", `${window.location.pathname}?${p.toString()}`);
-  }, [symbol, resolution]);
+  }, [symbol, resolution, urlReady]);
 
   useEffect(() => {
     const id = setInterval(() => { if (document.visibilityState === "visible") setTick((n) => n + 1); }, 60_000);
@@ -344,16 +361,18 @@ export default function TradingChart() {
   }, []);
 
   useEffect(() => {
+    if (!urlReady) return;
     let alive = true;
     fetch(`/api/chart/udf/symbols?symbol=${encodeURIComponent(symbol === DEFAULT_SYMBOL ? "NEPSE" : symbol)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (alive) setMeta(j && !j.s ? (j as SymRow) : null); })
       .catch(() => undefined);
     return () => { alive = false; };
-  }, [symbol]);
+  }, [symbol, urlReady]);
 
   /* ───────────── load history ───────────── */
   useEffect(() => {
+    if (!urlReady) return;
     let alive = true;
     const ctrl = new AbortController();
     setLoading(true);
@@ -381,7 +400,7 @@ export default function TradingChart() {
       }
     })();
     return () => { alive = false; ctrl.abort(); };
-  }, [symbol, resolution, tick]);
+  }, [symbol, resolution, tick, urlReady]);
 
   useEffect(() => { setReplay({ active: false, index: 0, playing: false, speed: 1 }); setPending(null); }, [symbol, resolution]);
 
