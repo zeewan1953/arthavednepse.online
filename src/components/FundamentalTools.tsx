@@ -164,8 +164,8 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
   }, []);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-1 rounded-full border border-border bg-surface-2 p-1 w-fit">
+    <div className="min-w-0 space-y-4">
+      <div className="scrollbar-hide flex w-full flex-wrap gap-1 overflow-x-auto rounded-full border border-border bg-surface-2 p-1 sm:w-fit">
         {TABS.map((t) => (
           <button
             key={t.key}
