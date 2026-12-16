@@ -422,6 +422,14 @@ export default function FundamentalPage() {
         </h1>
       </div>
 
+      {/* Fundamental tools */}
+      <div className="flex flex-wrap gap-2">
+        <a href="/fundamental/overview" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Overview</a>
+        <a href="/fundamental/reports" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Reports</a>
+        <a href="/fundamental/stock-vs-industry" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Stock vs Industry</a>
+        <a href="/fundamental/dividend-analysis" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Dividend Analysis</a>
+      </div>
+
       {/* View switcher */}
       <div className="flex gap-1 rounded-full border border-border bg-surface-2 p-1 w-fit">
         <button onClick={() => setView("search")}
