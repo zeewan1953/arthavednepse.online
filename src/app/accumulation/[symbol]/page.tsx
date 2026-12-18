@@ -2,6 +2,9 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import BrokerFlowLab from "@/components/accumulation/BrokerFlowLab";
+import { readCache, writeCache } from "@/lib/clientCache";
+import type { BrokerLab } from "@/lib/accumulation/brokerLab";
 
 type PeriodKey = "today" | "3d" | "7d" | "15d" | "1m";
 const PERIODS: Array<{ key: PeriodKey; label: string }> = [
@@ -39,11 +42,12 @@ type Detail = {
   history: Array<{ date: string; grossBuyQty: number; grossSellQty: number; netQty: number; netAmt: number; decision: string; score: number | null }>;
   persisted: Array<{ tradeDate: string; direction: string; score: number; status: string; decision: string; netQty: number | null; snapshotHash: string }>;
   backtestStatus: string;
+  brokerLab?: BrokerLab;
 };
 
 const fmt = (n: number | null | undefined, dp = 0) => n == null ? "—" : n.toLocaleString("en-IN", { maximumFractionDigits: dp, minimumFractionDigits: dp });
 const sign = (n: number) => (n > 0 ? "+" : "") + fmt(n);
-const TABS = ["Overview", "Broker Flow", "Sector", "Technical", "Confirmation History"] as const;
+const TABS = ["Broker Analysis", "Overview", "Broker Flow", "Sector", "Technical", "Confirmation History"] as const;
 
 export default function AccumulationStockPage({ params }: { params: Promise<{ symbol: string }> }) {
   const { symbol } = use(params);
@@ -51,18 +55,29 @@ export default function AccumulationStockPage({ params }: { params: Promise<{ sy
   const search = useSearchParams();
   const initialPeriod = (search.get("period") as PeriodKey) || "7d";
   const [period, setPeriod] = useState<PeriodKey>(PERIODS.some((p) => p.key === initialPeriod) ? initialPeriod : "7d");
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
-  const [data, setData] = useState<Detail | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Broker Analysis");
+  const cacheKey = `ba:accdetail:${sym}:${period}`;
+  const [data, setData] = useState<Detail | null>(() => readCache<Detail>(cacheKey));
+  const [loading, setLoading] = useState(() => !readCache<Detail>(cacheKey));
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
+    const key = `ba:accdetail:${sym}:${period}`;
+    const cached = readCache<Detail>(key);
+    if (cached) setData(cached);
     setLoading(true);
     fetch(`/api/accumulation/stock?symbol=${encodeURIComponent(sym)}&period=${period}`, { cache: "no-store" })
       .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
-      .then(({ ok, j }) => { if (!alive) return; if (!ok) setErr(j?.errmsg ?? "Failed to load"); else { setData(j as Detail); setErr(null); } })
-      .catch((e) => { if (alive) setErr((e as Error).message); })
+      .then(({ ok, j }) => {
+        if (!alive) return;
+        if (!ok) { if (!cached) setErr(j?.errmsg ?? "Failed to load"); return; }
+        const next = j as Detail;
+        setData(next);
+        setErr(null);
+        if (next.hasData || !cached) writeCache(key, next);
+      })
+      .catch((e) => { if (alive && !cached) setErr((e as Error).message); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [sym, period]);
@@ -122,6 +137,16 @@ export default function AccumulationStockPage({ params }: { params: Promise<{ sy
               </button>
             ))}
           </div>
+
+          {tab === "Broker Analysis" && (
+            data.brokerLab ? (
+              <BrokerFlowLab lab={data.brokerLab} period={period} />
+            ) : (
+              <p className="mt-3 rounded-xl border border-border bg-surface p-4 text-[11px] text-muted">
+                ब्रोकर विश्लेषण डाटा उपलब्ध छैन। थप verified ब्रोकर डाटा आवश्यक छ।
+              </p>
+            )
+          )}
 
           {tab === "Overview" && (
             <section className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">

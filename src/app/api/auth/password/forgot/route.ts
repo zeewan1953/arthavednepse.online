@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   RESET_OTP_PURPOSE,
+  displayEmail,
   emailExists,
   findUserByEmail,
   isEmail,
+  isEmailServiceConfigured,
   issueOtp,
+  maskedEmail,
   sendOtpEmail,
 } from "@/lib/auth-server";
 
@@ -24,15 +27,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: "Enter a valid email address." }, { status: 400 });
     }
 
+    if (!isEmailServiceConfigured()) {
+      return NextResponse.json(
+        { ok: false, error: "Email service is not set up on this server. Please try again later." },
+        { status: 503 }
+      );
+    }
+
     if (!(await emailExists(email))) {
       // Do not show that the account is missing.
-      return NextResponse.json({ ok: true, step: "code", maskedEmail: maskEmail(email), delivered: false });
+      return NextResponse.json({ ok: true, step: "code", maskedEmail: maskedEmail(email), delivered: true });
     }
 
     const user = await findUserByEmail(email);
-    // Google-only accounts have no password to reset.
-    if (!user || user.email.endsWith("@mobile.arthavednepse.local")) {
-      return NextResponse.json({ ok: true, step: "code", maskedEmail: maskEmail(email), delivered: false });
+    // Mobile-only accounts have no email to send the reset code to.
+    if (!user || !displayEmail(user.email)) {
+      return NextResponse.json({ ok: true, step: "code", maskedEmail: maskedEmail(email), delivered: true });
     }
 
     const issued = await issueOtp(email, RESET_OTP_PURPOSE);
@@ -40,23 +50,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: issued.error, retryAfter: issued.retryAfter }, { status: 429 });
     }
 
-    const sent = await sendOtpEmail(email, issued.code);
+    const sent = await sendOtpEmail(email, issued.code, { subject: "Your Arthaved Nepse password reset code" });
+    if (!sent.delivered) {
+      return NextResponse.json(
+        { ok: false, error: sent.note ?? "Could not send the code to your email. Please try again." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({
       ok: true,
       step: "code",
-      maskedEmail: maskEmail(email),
-      delivered: sent.delivered,
-      note: sent.note ?? null,
+      maskedEmail: maskedEmail(email),
+      delivered: true,
     });
   } catch (err) {
     console.error("forgot password error", err);
     return NextResponse.json({ ok: false, error: "Could not send the code." }, { status: 500 });
   }
-}
-
-function maskEmail(email: string): string {
-  const [name, domain] = email.split("@");
-  if (!domain) return email;
-  const shown = name.length <= 2 ? name[0] + "*" : `${name[0]}${"*".repeat(Math.min(name.length - 2, 6))}${name.slice(-1)}`;
-  return `${shown}@${domain}`;
 }

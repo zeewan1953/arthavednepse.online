@@ -96,13 +96,15 @@ const NAV: Array<{ href: string; label: string; icon: string; badge?: boolean }>
 
   { href: "/signals/performance", label: "Signal Perf", icon: icons.chart },
 
-  { href: "/indicators", label: "Indicators", icon: icons.spreadsheet },
+
 
   { href: "/algo", label: "Strategy", icon: icons.chart },
 
   { href: "/ipo", label: "IPO/FPO", icon: icons.news },
 
   { href: "/portfolio", label: "Portfolio", icon: icons.chart },
+
+  { href: "/profile", label: "Profile", icon: icons.settings },
 
   { href: "/fundamental", label: "Fundamental", icon: icons.spreadsheet },
 
@@ -114,11 +116,11 @@ const NAV: Array<{ href: string; label: string; icon: string; badge?: boolean }>
 
 const MOBILE_GROUPS: Array<{ key: string; label: string; items: typeof NAV }> = [
 
-  { key: "market", label: "Market", items: NAV.filter((n) => ["/", "/market", "/orderflow", "/indicators", "/news"].includes(n.href)) },
+  { key: "market", label: "Market", items: NAV.filter((n) => ["/", "/market", "/orderflow", "/news"].includes(n.href)) },
 
   { key: "analysis", label: "Analysis", items: NAV.filter((n) => ["/breakout", "/level-trading", "/probability", "/broker-analysis", "/relative-strength", "/signals/performance", "/algo", "/fundamental"].includes(n.href)) },
 
-  { key: "tools", label: "Tools", items: NAV.filter((n) => ["/watchlist", "/paper-trading", "/ipo", "/portfolio"].includes(n.href)) },
+  { key: "tools", label: "Tools", items: NAV.filter((n) => ["/watchlist", "/paper-trading", "/ipo", "/portfolio", "/profile"].includes(n.href)) },
 
 ];
 
@@ -328,9 +330,9 @@ export default function AppHeader() {
 
     const liveData = live.data?.data ?? [];
 
-    const totalVolume = liveData.reduce((sum, s) => sum + (s.lastTradedVolume ?? 0), 0);
+    const totalVolume = liveData.reduce((sum, s) => sum + (s.totalTradeQuantity ?? s.lastTradedVolume ?? 0), 0);
 
-    const totalValue = liveData.reduce((sum, s) => sum + (s.totalTradeValue ?? 0), 0);
+    const totalValue = liveData.reduce((sum, s) => sum + (s.totalTradeValue ?? (s.totalTradeQuantity ?? 0) * (s.lastTradedPrice ?? 0)), 0);
 
     // Format turnover in Crores
 
@@ -503,6 +505,20 @@ export default function AppHeader() {
             {/* Search Button */}
 
             <StockSearchPopup />
+
+            {/* Fullscreen toggle (hides browser URL bar) */}
+            <IconBtn
+              d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"
+              size={16}
+              onClick={() => {
+                try {
+                  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+                  else document.exitFullscreen?.();
+                } catch { /* ignore */ }
+              }}
+              cls="hover:bg-surface-2 text-muted"
+              label="Fullscreen"
+            />
 
             {/* Notification Bell */}
 

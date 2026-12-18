@@ -12,10 +12,28 @@ type State<T> = {
 export { isNepseMarketOpen } from "@/lib/market-hours";
 import { isNepseMarketOpen } from "@/lib/market-hours";
 
+// Returns true when a payload has no real content (empty arrays / null).
+// Such a payload must never replace already-shown data.
+function isEmptyPayload(j: unknown): boolean {
+  if (j == null) return true;
+  if (Array.isArray(j)) return j.length === 0;
+  if (typeof j === "object") {
+    for (const v of Object.values(j as Record<string, unknown>)) {
+      if (Array.isArray(v) && v.length > 0) return false;
+      if (v && typeof v === "object" && Object.keys(v as object).length > 0) return false;
+      if (typeof v === "string" && v.length > 0) return false;
+      if (typeof v === "number" && v !== 0) return false;
+      if (typeof v === "boolean" && v === true) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
 // Polls a JSON endpoint on an interval. Used for live market data — fast while
 // the NEPSE market is open, slower when closed.
 // Now hydrates from localStorage so data never disappears on refresh/navigation,
-// and keeps old data on fetch failure.
+// and keeps old data on fetch failure or an empty response.
 export function usePoll<T>(url: string, intervalMs: number): State<T> & { refresh: () => void } {
   const storageKey = `upoll:${url}`;
   const [state, setState] = useState<State<T>>({
@@ -28,6 +46,7 @@ export function usePoll<T>(url: string, intervalMs: number): State<T> & { refres
   const alive = useRef(true);
   const loadGen = useRef(0);
   const hydrated = useRef(false);
+  const dataRef = useRef<T | null>(null);
 
   // Hydrate from localStorage on client only — prevents hydration mismatch
   useEffect(() => {
@@ -37,6 +56,7 @@ export function usePoll<T>(url: string, intervalMs: number): State<T> & { refres
       const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
+        dataRef.current = parsed.data as T;
         setState({ data: parsed.data as T, error: null, loading: false, updatedAt: parsed.updatedAt as number });
       }
     } catch { /* ignore */ }
@@ -53,8 +73,12 @@ export function usePoll<T>(url: string, intervalMs: number): State<T> & { refres
       if (!res.ok) {
         // Keep old data on failure
         setState((s) => ({ ...s, error: json?.error ?? `HTTP ${res.status}`, loading: false }));
+      } else if (isEmptyPayload(json) && dataRef.current != null) {
+        // Empty response must not wipe the data already on screen.
+        setState((s) => ({ ...s, error: null, loading: false }));
       } else {
         const now = Date.now();
+        dataRef.current = json as T;
         try { localStorage.setItem(storageKey, JSON.stringify({ data: json, updatedAt: now })); } catch { /* quota */ }
         setState({ data: json as T, error: null, loading: false, updatedAt: now });
       }
@@ -120,6 +144,9 @@ export function usePersistentPoll<T>(
       if (!alive.current) return;
       if (!res.ok) {
         setState((s) => ({ ...s, error: json?.error ?? `HTTP ${res.status}`, loading: false }));
+      } else if (isEmptyPayload(json)) {
+        // Empty response must not wipe the data already on screen.
+        setState((s) => ({ ...s, error: null, loading: false }));
       } else {
         const newData = json as T;
         const now = Date.now();

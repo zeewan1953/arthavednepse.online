@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { readCache, writeCache } from "@/lib/clientCache";
 import Link from "next/link";
 
 type Side = "accumulation" | "distribution";
@@ -77,7 +78,8 @@ function pctBar(pct: number | null, side: Side) {
 export default function BrokerAccumulation({ compact = false }: { compact?: boolean }) {
   const [side, setSide] = useState<Side>("accumulation");
   const [range, setRange] = useState<(typeof RANGES)[number]["key"]>("1D");
-  const [data, setData] = useState<Resp | null>(null);
+  const cacheKey = `ba:acc:${range}`;
+  const [data, setData] = useState<Resp | null>(() => readCache<Resp>(cacheKey));
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
@@ -90,6 +92,9 @@ export default function BrokerAccumulation({ compact = false }: { compact?: bool
   useEffect(() => {
     let alive = true;
     let ctrl: AbortController | null = null;
+    const key = `ba:acc:${range}`;
+    const cached = readCache<Resp>(key);
+    if (cached) setData(cached);
     setLoading(true);
     setErr(null);
     (async () => {
@@ -107,6 +112,7 @@ export default function BrokerAccumulation({ compact = false }: { compact?: bool
           if (!alive) return;
           if (!res.ok || j.s === "error") throw new Error(j.error ?? `HTTP ${res.status}`);
           setData(j);
+          writeCache(key, j);
           return;
         } catch {
           clearTimeout(timer);
@@ -115,7 +121,7 @@ export default function BrokerAccumulation({ compact = false }: { compact?: bool
             await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
             continue;
           }
-          setErr("Could not load data. Check your connection and tap Retry.");
+          if (!cached) setErr("Could not load data. Check your connection and tap Retry.");
         }
       }
     })();

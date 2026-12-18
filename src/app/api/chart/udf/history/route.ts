@@ -1,6 +1,6 @@
 import { clientKey, rateLimit } from "@/lib/charting/rate-limit";
 
-import { buildHistory, cachedJson, normalizeResolution } from "@/lib/charting/udf";
+import { buildHistory, cachedJson, normalizeResolution, isIntraday } from "@/lib/charting/udf";
 
 import { getDataVersion } from "@/lib/charting/store";
 
@@ -11,6 +11,10 @@ import { nptDayKey, isNepseSessionMinute } from "@/lib/charting/intraday-calenda
 export const runtime = "nodejs";
 
 export const dynamic = "force-dynamic";
+
+// Small-frame (intraday) response cache: same (symbol,res) within TTL returns instantly.
+const SMALL_CACHE = new Map<string, { data: unknown; ts: number }>();
+const SMALL_TTL = 2_000;
 
 /**
 
@@ -54,7 +58,7 @@ export async function GET(req: Request) {
 
   const countback = parseInt(url.searchParams.get("countback") ?? "0", 10) || undefined;
 
-  const adjustRaw = (url.searchParams.get("adjust") ?? "adj").toLowerCase();
+  const adjustRaw = (url.searchParams.get("adjust") ?? "unadj").toLowerCase();
 
   const adjust: "adj" | "unadj" = adjustRaw === "unadj" ? "unadj" : "adj";
 
@@ -99,6 +103,12 @@ export async function GET(req: Request) {
 
     if (smallMinutes > 0) {
 
+      const smallKey = `small:${symbol.toUpperCase()}:${smallMinutes}:${countback ?? 1500}`;
+      const sh = SMALL_CACHE.get(smallKey);
+      if (sh && Date.now() - sh.ts < SMALL_TTL) {
+        return Response.json(sh.data, { headers: { "x-atharv": "gateway-cache" } });
+      }
+
       try {
 
         const gw = await requestData({
@@ -135,25 +145,28 @@ export async function GET(req: Request) {
 
             const hasVolume = clean.every((b) => b.v != null && b.v > 0);
 
+            const payload = {
+
+              s: "ok",
+
+              t: clean.map((b) => b.t),
+
+              o: clean.map((b) => b.o),
+
+              h: clean.map((b) => b.h),
+
+              l: clean.map((b) => b.l),
+
+              c: clean.map((b) => b.c),
+
+              ...(hasVolume ? { v: clean.map((b) => b.v as number) } : { no_volume: true }),
+
+            };
+            SMALL_CACHE.set(smallKey, { data: payload, ts: Date.now() });
+
             return Response.json(
 
-              {
-
-                s: "ok",
-
-                t: clean.map((b) => b.t),
-
-                o: clean.map((b) => b.o),
-
-                h: clean.map((b) => b.h),
-
-                l: clean.map((b) => b.l),
-
-                c: clean.map((b) => b.c),
-
-                ...(hasVolume ? { v: clean.map((b) => b.v as number) } : { no_volume: true }),
-
-              },
+              payload,
 
               { headers: { "x-atharv": "gateway" } },
 
@@ -171,7 +184,8 @@ export async function GET(req: Request) {
 
     const key = `hist:${symbol.toUpperCase()}:${resolutionRaw}:${from}:${to}:${countback ?? 0}:${adjust}:${version}`;
 
-    const payload = await cachedJson(key, 5_000, () => buildHistory(symbol, resolutionRaw, from, to, countback, adjust));
+    const ttlMs = normalizeResolution(resolutionRaw) && !isIntraday(normalizeResolution(resolutionRaw)!) ? 60_000 : 5_000;
+    const payload = await cachedJson(key, ttlMs, () => buildHistory(symbol, resolutionRaw, from, to, countback, adjust));
 
     const status = payload.s === "error" ? 400 : 200;
 

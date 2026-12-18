@@ -14,6 +14,8 @@ import UpperPanel, { type ReplayState } from "./chart/UpperPanel";
 import LowerPane from "./chart/LowerPane";
 import { Icon } from "./chart/icons";
 import { loadJson, saveJson, LS } from "./chart/storage";
+import { isNepseRegularSession } from "@/lib/market-hours";
+import { chartCacheKey, readChartCache, writeChartCache, purgeOldCacheVersions } from "@/lib/chart-cache";
 import type { SymRow } from "./chart/SymbolSearch";
 import {
   DEFAULT_SETTINGS, COMPARE_COLORS,
@@ -56,6 +58,55 @@ function readUrl(): { symbol: string; resolution: string } {
   return { symbol: raw ? canonical(raw) : DEFAULT_SYMBOL, resolution: okRes ? (res as string) : "1D" };
 }
 const isIntradayRes = (r: string) => r !== "1D" && r !== "1W" && r !== "1M";
+
+/* ───────── client-side history cache + in-flight dedup ─────────
+ * L1 in-memory cache so a repeat chart load / symbol switch back is instant.
+ * In-flight requests for the same URL are shared (no duplicate fetches).
+ */
+function histTtlMs(url: string): number {
+  // Daily/weekly/monthly bars change rarely; intraday bars change often.
+  // Longer TTL = faster repeat loads; SWR still revalidates in background.
+  return /resolution=(1D|1W|1M|D|W|M)/.test(url) ? 5 * 60_000 : 2_000;
+}
+const HIST_CACHE = new Map<string, { data: UdfResp; ts: number }>();
+const HIST_INFLIGHT = new Map<string, Promise<UdfResp>>();
+function mapPayload(j: UdfResp | null | undefined): Bar[] | null {
+  if (!j || j.s !== "ok" || !j.t?.length) return null;
+  const byTime = new Map<number, Bar>();
+  for (let i = 0; i < j.t.length; i++) {
+    const t = Number(j.t[i]);
+    const o = Number(j.o?.[i]), h = Number(j.h?.[i]), l = Number(j.l?.[i]), c = Number(j.c?.[i]);
+    if (!Number.isFinite(t) || t <= 0) continue;
+    if (![o, h, l, c].every((n) => Number.isFinite(n) && n > 0)) continue;
+    if (h < Math.max(o, c) || l > Math.min(o, c) || h < l) continue;
+    const vRaw = j.no_volume ? null : (j.v?.[i] ?? null);
+    const v = vRaw == null || !Number.isFinite(Number(vRaw)) ? null : Number(vRaw);
+    byTime.set(t, { t, o, h, l, c, v });
+  }
+  if (!byTime.size) return null;
+  return [...byTime.values()].sort((a, b) => a.t - b.t);
+}
+
+// Drop legacy cache versions once when the chart module loads.
+if (typeof window !== "undefined") { void purgeOldCacheVersions().catch(() => undefined); }
+async function fetchHistoryCached(url: string, signal?: AbortSignal): Promise<UdfResp> {
+  const cached = HIST_CACHE.get(url);
+  const now = Date.now();
+  if (cached && now - cached.ts < histTtlMs(url)) return cached.data;
+  const existing = HIST_INFLIGHT.get(url);
+  if (existing) return existing;
+  const p = (async () => {
+    const r = await fetch(url, { cache: "no-store", signal });
+    const j = (await r.json()) as UdfResp;
+    if (r.ok && j && j.s === "ok" && j.t?.length) {
+      HIST_CACHE.set(url, { data: j, ts: Date.now() });
+    }
+    return j;
+  })();
+  HIST_INFLIGHT.set(url, p);
+  try { await p; } finally { HIST_INFLIGHT.delete(url); }
+  return p;
+}
 
 function heikinAshi(list: Bar[]): Bar[] {
   const out: Bar[] = [];
@@ -151,6 +202,7 @@ export default function TradingChart() {
   const areaRef = useRef<ISeriesApi<"Area"> | null>(null);
   const baseRef = useRef<ISeriesApi<"Baseline"> | null>(null);
   const volRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const volPaneRef = useRef<ReturnType<IChartApi["addPane"]> | null>(null);
   const overlayRefs = useRef<ISeriesApi<"Line">[]>([]);
   const compareRefs = useRef<ISeriesApi<"Line">[]>([]);
   const priceLinesRef = useRef<Array<ReturnType<ISeriesApi<"Candlestick">["createPriceLine"]>>>([]);
@@ -162,7 +214,7 @@ export default function TradingChart() {
   const [urlReady, setUrlReady] = useState(false);
   const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
   const [resolution, setResolution] = useState("1D");
-  const [adjust, setAdjust] = useState<"adj" | "unadj">("adj");
+  const [adjust, setAdjust] = useState<"adj" | "unadj">("unadj");
   const [chartType, setChartType] = useState<ChartType>("candles");
   const [lineWidth, setLineWidth] = useState<1 | 2 | 3>(2);
   const [indicators, setIndicators] = useState<IndicatorConfig[]>([]);
@@ -273,7 +325,8 @@ export default function TradingChart() {
   useEffect(() => {
     if (!wrapRef.current) return;
     const chart = createChart(wrapRef.current, {
-      autoSize: true,
+      width: wrapRef.current.clientWidth || 320,
+      height: wrapRef.current.clientHeight || 320,
       layout: { background: { color: "#ffffff" }, textColor: "#374151", fontSize: 11, attributionLogo: false },
       grid: { vertLines: { color: "#f0f3f6" }, horzLines: { color: "#f0f3f6" } },
       rightPriceScale: { borderColor: "#e5e7eb", minimumWidth: 68 },
@@ -287,8 +340,11 @@ export default function TradingChart() {
     const line = chart.addSeries(LineSeries, { color: "#2962ff", lineWidth: 2, visible: false });
     const area = chart.addSeries(AreaSeries, { lineColor: "#2962ff", topColor: "rgba(41,98,255,0.25)", bottomColor: "rgba(41,98,255,0.02)", lineWidth: 2, visible: false });
     const base = chart.addSeries(BaselineSeries, { baseValue: { type: "price", price: 0 }, topLineColor: "#00b33c", topFillColor1: "rgba(0,179,60,0.25)", topFillColor2: "rgba(0,179,60,0.02)", bottomLineColor: "#e60000", bottomFillColor1: "rgba(230,0,0,0.02)", bottomFillColor2: "rgba(230,0,0,0.25)", lineWidth: 2, visible: false });
-    const vol = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "volume", lastValueVisible: false, priceLineVisible: false });
-    vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0.02 } });
+    // Volume lives in its own pane below the candles, so it never overlaps them.
+    const volPane = chart.addPane();
+    volPane.setHeight(Math.round((wrapRef.current?.clientHeight || 320) * 0.22));
+    const vol = volPane.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+    volPaneRef.current = volPane;
 
     candleRef.current = candle;
     barRef.current = bar;
@@ -341,8 +397,18 @@ export default function TradingChart() {
     chart.timeScale().subscribeVisibleTimeRangeChange(redraw);
     chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { setLogicalRange(r); setDrawTick((n) => n + 1); });
     chart.timeScale().subscribeSizeChange(redraw);
-    const ro = new ResizeObserver(redraw);
+    const resizeChart = () => {
+      if (!wrapRef.current) return;
+      const w = wrapRef.current.clientWidth;
+      const h = wrapRef.current.clientHeight;
+      if (w > 0 && h > 0) chart.resize(w, h);
+      const vp = volPaneRef.current;
+      if (vp && h > 0) { try { vp.setHeight(Math.round(h * 0.22)); } catch { /* gone */ } }
+      setDrawTick((n) => n + 1);
+    };
+    const ro = new ResizeObserver(resizeChart);
     ro.observe(wrapRef.current);
+    resizeChart();
 
     return () => {
       ro.disconnect();
@@ -350,7 +416,8 @@ export default function TradingChart() {
       chart.unsubscribeClick(onClick);
       chart.remove();
       chartRef.current = null;
-      candleRef.current = null; barRef.current = null; lineRef.current = null; areaRef.current = null; baseRef.current = null; volRef.current = null;
+      candleRef.current = null; barRef.current = null; lineRef.current = null; areaRef.current = null; baseRef.current = null;       volRef.current = null;
+      volPaneRef.current = null;
       overlayRefs.current = []; compareRefs.current = []; priceLinesRef.current = [];
     };
   }, []);
@@ -372,9 +439,22 @@ export default function TradingChart() {
   }, [symbol, resolution, urlReady]);
 
   useEffect(() => {
-    const id = setInterval(() => { if (document.visibilityState === "visible") setTick((n) => n + 1); }, 60_000);
-    return () => clearInterval(id);
-  }, []);
+    const delay = isIntraday ? 5_000 : 60_000;
+    const id = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      setTick((n) => n + 1);
+    }, delay);
+    // Reconnect / tab return: run one light sync (cached data stays visible).
+    const onOnline = () => setTick((n) => n + 1);
+    const onVisible = () => { if (document.visibilityState === "visible" && isNepseRegularSession()) setTick((n) => n + 1); };
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [isIntraday]);
 
   useEffect(() => {
     if (!urlReady) return;
@@ -386,35 +466,78 @@ export default function TradingChart() {
     return () => { alive = false; };
   }, [symbol, urlReady]);
 
-  /* ───────────── load history ───────────── */
+  /* ───────────── load history (local-first: memory -> IndexedDB -> network) ───────────── */
   useEffect(() => {
     if (!urlReady) return;
     let alive = true;
     const ctrl = new AbortController();
-    setLoading(true);
-    setEmpty(false);
-    (async () => {
-      try {
-        const now = Math.floor(Date.now() / 1000);
-        const from = isIntraday ? now - 60 * 86400 : 0;
-        const url = `/api/chart/udf/history?symbol=${encodeURIComponent(symbol)}&resolution=${resolution}&from=${from}&to=${now + 86400}&adjust=${adjust}`;
-        const r = await fetch(url, { cache: "no-store", signal: ctrl.signal });
-        const j = (await r.json()) as UdfResp;
-        if (!alive) return;
-        if (!r.ok || j.s !== "ok" || !j.t?.length) {
-          barsRef.current = [];
-          setBars([]); setLegend(null); setEmpty(true); setLoading(false);
-          return;
-        }
-        const list: Bar[] = j.t.map((t, i) => ({ t, o: j.o![i], h: j.h![i], l: j.l![i], c: j.c![i], v: j.no_volume ? null : (j.v?.[i] ?? null) }));
+    const now = Math.floor(Date.now() / 1000);
+    const from = isIntraday ? now - 60 * 86400 : 0;
+    const cb = isIntraday ? "" : "&countback=1500";
+    const url = `/api/chart/udf/history?symbol=${encodeURIComponent(symbol)}&resolution=${resolution}&from=${from}&to=${now + 86400}&adjust=${adjust}${cb}`;
+    const idbKey = chartCacheKey(symbol, resolution, adjust);
+
+    const apply = (j: UdfResp) => {
+      const list = mapPayload(j);
+      if (!list || !list.length) return false;
+      // Skip state update if data identical (avoids re-render / flicker).
+      const prev = barsRef.current;
+      const same = prev.length === list.length && prev.length > 0
+        && prev[0].t === list[0].t && prev[0].c === list[0].c
+        && prev[prev.length - 1].t === list[list.length - 1].t && prev[prev.length - 1].c === list[list.length - 1].c;
+      if (!same) {
         barsRef.current = list;
         setBars(list);
         setLegend({ ...list[list.length - 1], prev: list.length > 1 ? list[list.length - 2].c : null });
-        setLoading(false);
-      } catch {
-        if (alive) { setLoading(false); setEmpty(true); }
       }
+      setEmpty(false);
+      return true;
+    };
+
+    // Background sync: fetch fresh data, merge/apply, persist to IndexedDB.
+    // Never clears valid data on failure.
+    const syncFromNetwork = async () => {
+      try {
+        const j = await fetchHistoryCached(url, ctrl.signal);
+        if (!alive) return;
+        if (j && j.s === "ok" && j.t?.length) {
+          if (apply(j)) void writeChartCache(idbKey, j);
+        } else if (!barsRef.current.length) {
+          setBars([]); setLegend(null); setEmpty(true);
+        }
+      } catch {
+        if (alive && !barsRef.current.length) setEmpty(true);
+      }
+      if (alive) setLoading(false);
+    };
+
+    (async () => {
+      // STEP 1: fresh in-memory cache -> instant render.
+      const mem = HIST_CACHE.get(url);
+      if (mem && Date.now() - mem.ts < histTtlMs(url) && mem.data.t?.length) {
+        apply(mem.data);
+        setLoading(false);
+        void syncFromNetwork();
+        return;
+      }
+
+      // STEP 2: IndexedDB -> instant render before the backend answers.
+      let local: UdfResp | null = null;
+      try { local = await readChartCache(idbKey); } catch { local = null; }
+      if (!alive) return;
+      if (local && local.t?.length) {
+        apply(local);
+        setLoading(false);
+        void syncFromNetwork();
+        return;
+      }
+
+      // STEP 3: no local data -> show loading and fetch.
+      setLoading(true);
+      setEmpty(false);
+      await syncFromNetwork();
     })();
+
     return () => { alive = false; ctrl.abort(); };
   }, [symbol, resolution, adjust, tick, urlReady]);
 
@@ -481,7 +604,16 @@ export default function TradingChart() {
     const key = `${symbol}|${resolution}`;
     if (fittedKeyRef.current !== key) {
       fittedKeyRef.current = key;
-      chart.timeScale().fitContent();
+      // Default view: show only the last ~7 months (≈150 trading bars) so the
+      // chart is not cramped; the rest is reachable by panning left.
+      if (!isIntraday && list.length > 150) {
+        const fromIdx = Math.max(0, list.length - 150);
+        try {
+          chart.timeScale().setVisibleRange({ from: list[fromIdx].t as UTCTimestamp, to: list[list.length - 1].t as UTCTimestamp });
+        } catch { chart.timeScale().fitContent(); }
+      } else {
+        chart.timeScale().fitContent();
+      }
     }
 
     // Remove old overlays, compare lines and price lines
@@ -640,7 +772,7 @@ export default function TradingChart() {
     } catch { /* skip */ }
 
     setDrawTick((n) => n + 1);
-  }, [displayBars, chartType, lineWidth, indicators, compareSeries, compareNormalized, symbol, resolution, isIntraday, loading]);
+  }, [displayBars, chartType, lineWidth, indicators, compareSeries, compareNormalized, symbol, resolution, isIntraday]);
 
 
   /* ───────────── settings application ───────────── */
@@ -805,7 +937,7 @@ export default function TradingChart() {
   const showLegend = settings.showSymbolInfo || settings.showOHLC;
 
   return (
-    <section ref={rootRef} className="mb-4 overflow-hidden rounded-xl border border-border bg-surface" aria-label="NEPSE Trading Chart">
+    <section ref={rootRef} className="mb-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface" aria-label="NEPSE Trading Chart">
       <UpperPanel
         symbol={symbol}
         meta={meta ? { description: meta.description, type: meta.type, sector: meta.sector } : null}
@@ -860,7 +992,7 @@ export default function TradingChart() {
       />
 
       {/* Drawing toolbar + chart + lower panes */}
-      <div className="flex flex-col sm:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
         <div className={`chart-toolbar flex shrink-0 flex-row flex-wrap items-center gap-0.5 border-b px-1.5 py-1 sm:flex-col sm:flex-nowrap sm:border-b-0 sm:border-r sm:px-1 sm:py-2 ${settings.theme === "dark" ? "border-slate-700 bg-[#111827]" : "border-border bg-[#f8f9fb]"}`}>
           <IconBtn name="cursor" title="Cursor / Pan" active={tool === "cursor"} onClick={() => { setTool("cursor"); setPending(null); }} />
           <IconBtn name="trendLine" title="Trend line (2 clicks)" active={tool === "trend"} disabled={settings.lockDrawings || !settings.showDrawings} onClick={() => { setTool("trend"); setPending(null); }} />
@@ -885,9 +1017,9 @@ export default function TradingChart() {
             <button type="button" onClick={() => setAdjust("adj")} className={`rounded px-2 py-0.5 font-bold ${adjust === "adj" ? "bg-[#2962ff] text-white" : "text-foreground hover:bg-black/5"}`}>Adjusted</button>
             <button type="button" onClick={() => setAdjust("unadj")} className={`rounded px-2 py-0.5 font-bold ${adjust === "unadj" ? "bg-[#2962ff] text-white" : "text-foreground hover:bg-black/5"}`}>Unadjusted</button>
           </div>
-          {/* Mobile legend sits above the chart so it never covers candles */}
+          {/* Legend sits above the chart so it never covers candles */}
           {showLegend && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border px-2 py-1 text-[10px] sm:hidden" style={{ color: settings.textColor }}>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border px-2 py-1 text-[10px] sm:text-[11px]" style={{ color: settings.textColor }}>
               <LegendContent
                 symbol={symbol} description={meta?.description} resolution={resolution} legend={legend}
                 showSymbolInfo={settings.showSymbolInfo} showOHLC={settings.showOHLC} showVolumeValue={settings.showVolumeValue}
@@ -896,7 +1028,7 @@ export default function TradingChart() {
               />
             </div>
           )}
-          <div className="relative h-[calc(100vh-260px)] min-h-[420px] w-full">
+          <div className="relative flex-1 min-h-[320px] w-full">
             <div ref={wrapRef} className="h-full w-full" />
 
             {settings.watermark && (
@@ -952,19 +1084,8 @@ export default function TradingChart() {
               </svg>
             )}
 
-            {/* Legend / status line (desktop overlay) */}
-            {showLegend && (
-              <div className="pointer-events-none absolute left-2 top-2 z-20 hidden max-w-[calc(100%-84px)] flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:flex" style={{ color: settings.textColor }}>
-                <LegendContent
-                  symbol={symbol} description={meta?.description} resolution={resolution} legend={legend}
-                  showSymbolInfo={settings.showSymbolInfo} showOHLC={settings.showOHLC} showVolumeValue={settings.showVolumeValue}
-                  showIndicatorLegend={settings.showIndicatorLegend} indicators={indicators} compareSeries={compareSeries} compareNormalized={compareNormalized}
-                  change={change} changePct={changePct} up={up}
-                />
-              </div>
-            )}
 
-            {loading && <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center text-xs text-muted">चार्ट लोड हुँदैछ…</div>}
+            {loading && !bars.length && <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center text-xs text-muted">चार्ट लोड हुँदैछ…</div>}
             {!loading && empty && <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center text-xs text-muted">No data</div>}
             {tool !== "cursor" && !settings.lockDrawings && (
               <div className="pointer-events-none absolute bottom-2 left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-[10px] text-white">

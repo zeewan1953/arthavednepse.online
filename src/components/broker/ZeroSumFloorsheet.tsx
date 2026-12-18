@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { readCache, writeCache } from "@/lib/clientCache";
 import Link from "next/link";
 
 const PERIODS = [
@@ -57,7 +58,8 @@ export default function ZeroSumFloorsheet({ compact = false }: { compact?: boole
   const [symbol, setSymbol] = useState("ADBL");
   const [input, setInput] = useState("ADBL");
   const [period, setPeriod] = useState<PeriodKey>("1D");
-  const [data, setData] = useState<Resp | null>(null);
+  const cacheKey = `ba:zerosum:${symbol}:${period}`;
+  const [data, setData] = useState<Resp | null>(() => readCache<Resp>(cacheKey));
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
@@ -65,6 +67,9 @@ export default function ZeroSumFloorsheet({ compact = false }: { compact?: boole
   useEffect(() => {
     let alive = true;
     let ctrl: AbortController | null = null;
+    const key = `ba:zerosum:${symbol}:${period}`;
+    const cached = readCache<Resp>(key);
+    if (cached) setData(cached);
     setLoading(true);
     setErr(null);
     (async () => {
@@ -82,6 +87,7 @@ export default function ZeroSumFloorsheet({ compact = false }: { compact?: boole
           if (!alive) return;
           if (!res.ok || j.s === "error") throw new Error(j.error ?? `HTTP ${res.status}`);
           setData(j);
+          writeCache(key, j);
           return;
         } catch (e) {
           clearTimeout(timer);
@@ -90,7 +96,7 @@ export default function ZeroSumFloorsheet({ compact = false }: { compact?: boole
             await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
             continue;
           }
-          setErr("Could not load data. Check your connection and tap Retry.");
+          if (!cached) setErr("Could not load data. Check your connection and tap Retry.");
         }
       }
     })();

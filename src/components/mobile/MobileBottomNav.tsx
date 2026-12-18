@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const Icon = ({ d, size = 22 }: { d: string; size?: number }) => (
+const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={d} />
   </svg>
@@ -23,7 +23,7 @@ const NAV_ITEMS = [
   { href: "/broker-analysis", label: "Broker", icon: icons.broker },
   { href: "/portfolio", label: "Portfolio", icon: icons.portfolio },
   { href: "/signals/performance", label: "Signals", icon: icons.signals },
-  { href: "/watchlist", label: "More", icon: icons.more },
+  { href: "/profile", label: "Profile", icon: icons.more },
 ];
 
 export default function MobileBottomNav() {
@@ -32,31 +32,30 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile"
-      className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-surface shadow-lg md:hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      className="fixed bottom-0 left-0 right-0 z-50 flex flex-row items-center justify-around border-t border-border bg-surface shadow-lg md:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", minHeight: "56px" }}
     >
-      <div className="grid h-16 grid-cols-6">
-        {NAV_ITEMS.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(item.href + "/");
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 px-1 py-1.5 transition-colors"
-              style={{ color: active ? "var(--primary)" : "var(--muted)" }}
-            >
-              <Icon d={item.icon} />
-              <span className="w-full truncate text-center text-[10px] font-semibold leading-none">
-                {item.label}
-              </span>
-              {active ? (
-                <span aria-hidden="true" className="h-0.5 w-6 rounded-full" style={{ background: "var(--primary)" }} />
-              ) : null}
-            </Link>
-          );
-        })}
-      </div>
+      {NAV_ITEMS.map((item) => {
+        const active = pathname === item.href || pathname.startsWith(item.href + "/");
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            prefetch={false}
+            aria-current={active ? "page" : undefined}
+            className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 transition-colors active:opacity-70"
+            style={{ color: active ? "var(--primary)" : "var(--muted)", WebkitTapHighlightColor: "transparent" }}
+          >
+            {active ? (
+              <span aria-hidden="true" className="absolute top-0 h-0.5 w-8 rounded-full" style={{ background: "var(--primary)" }} />
+            ) : null}
+            <Icon d={item.icon} size={18} />
+            <span className="truncate text-center text-[8px] font-semibold leading-none">
+              {item.label}
+            </span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

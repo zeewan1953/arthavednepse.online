@@ -1,4 +1,4 @@
-import { searchChartSymbols, listIndexSymbols } from "@/lib/charting/store";
+import { searchChartSymbols, listIndexSymbols, listChartSymbols } from "@/lib/charting/store";
 import { clientKey, rateLimit } from "@/lib/charting/rate-limit";
 import { cachedJson } from "@/lib/charting/udf";
 import { getDataVersion } from "@/lib/charting/store";
@@ -26,17 +26,18 @@ export async function GET(req: Request) {
   const limit = Math.min(Math.max(parseInt(url.searchParams.get("limit") ?? "30", 10) || 30, 1), 100);
 
   if (!query) {
-    // Empty search opens with every index first (NEPSE first), then stocks.
-    const idx = await listIndexSymbols().catch(() => []);
+    // Empty search: list every chartable symbol (indices, stocks, mutual
+    // funds, debentures) so each category in the search dropdown has data.
+    const rows = await listChartSymbols(5000).catch(() => []);
     return Response.json(
-      idx.map((r) => ({
+      rows.map((r) => ({
         symbol: r.symbol,
         full_name: `NEPSE:${r.symbol}`,
         description: r.name,
         exchange: "NEPSE",
         ticker: r.symbol,
         type: TYPE[r.kind] ?? "stock",
-        sector: r.sector ?? null,
+        sector: null,
         kind: r.kind,
       })),
     );

@@ -92,8 +92,10 @@ async function rowsFromDb(): Promise<LiveMarketData[]> {
         lastTradedPrice: s.lastTradedPrice,
         percentageChange: s.percentageChange,
         lastUpdatedDateTime: "",
-        lastTradedVolume: 0,
-        previousClose: 0,
+        lastTradedVolume: s.totalTradeQuantity,
+        previousClose: Number.isFinite(s.percentageChange) && s.percentageChange !== -100 && s.lastTradedPrice > 0
+          ? s.lastTradedPrice / (1 + s.percentageChange / 100)
+          : 0,
         averageTradedPrice: o?.averageTradedPrice ?? 0,
       } satisfies LiveMarketData;
     });
@@ -187,7 +189,7 @@ async function loadAll(): Promise<{ rows: LiveMarketData[]; source: string }> {
           lastTradedPrice: ltp,
           percentageChange: st?.percentageChange ?? 0,
           lastUpdatedDateTime: "",
-          lastTradedVolume: 0,
+          lastTradedVolume: st?.totalTradeQuantity ?? 0,
           previousClose: st?.previousClose ?? 0,
           averageTradedPrice: o?.averageTradedPrice ?? 0,
         };
@@ -210,7 +212,7 @@ async function loadAll(): Promise<{ rows: LiveMarketData[]; source: string }> {
 
 export async function GET() {
   try {
-    const { rows, source } = await cached("live", 10_000, loadAll);
+    const { rows, source } = await cached("live", 2_000, loadAll);
     return Response.json({ data: rows, count: rows.length, source });
   } catch (e) {
     return Response.json(

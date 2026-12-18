@@ -66,6 +66,17 @@ async function migrateSchema(): Promise<void> {
   } catch {
     // already exists
   }
+  // Profile fields live on the users row so every login path links to one profile.
+  try {
+    await db.execute("ALTER TABLE users ADD COLUMN profilePicture TEXT");
+  } catch {
+    // already exists
+  }
+  try {
+    await db.execute("ALTER TABLE users ADD COLUMN uniqueId TEXT");
+  } catch {
+    // already exists
+  }
   await db.execute(`
     CREATE TABLE IF NOT EXISTS otps (
       email TEXT NOT NULL,
@@ -297,9 +308,17 @@ async function migrateSchema(): Promise<void> {
   } catch {
     // already exists
   }
-  // Add unique index on otps email for upsert safety
+  // Pending signup payload (JSON) stored until the OTP is verified.
   try {
-    await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_otps_email ON otps(email)");
+    await db.execute("ALTER TABLE otps ADD COLUMN payload TEXT");
+  } catch {
+    // already exists
+  }
+  // A user can have a login code and a reset code at the same time, so the
+  // unique key must include purpose. Drop the old email-only index.
+  try {
+    await db.execute("DROP INDEX IF EXISTS idx_otps_email");
+    await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_otps_email_purpose ON otps(email, purpose)");
   } catch {
     // index may already exist or table was created differently
   }
@@ -695,6 +714,24 @@ async function migrateSchema(): Promise<void> {
   } catch {
     // best effort; never block startup
   }
+  // ─── Terms & Conditions acceptance ──────────────────────────────────────
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS user_terms_acceptance (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      terms_version TEXT NOT NULL,
+      accepted INTEGER NOT NULL DEFAULT 0,
+      accepted_at INTEGER,
+      consent_text_version TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      UNIQUE (user_id, terms_version),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+  try {
+    await db.execute("CREATE INDEX IF NOT EXISTS idx_terms_user ON user_terms_acceptance(user_id)");
+  } catch { /* index may exist */ }
 }
 migrateSchema().catch(console.error);
 // ─── Query helpers ───────────────────────────────────────────────────────

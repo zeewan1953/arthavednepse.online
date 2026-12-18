@@ -6,9 +6,9 @@ import {
   findUserByMobile,
   isEmail,
   issueOtp,
-  maskedMobile,
+  maskedEmail,
   normalizeMobile,
-  sendOtpSms,
+  sendOtpEmail,
 } from "@/lib/auth-server";
 
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ export const runtime = "nodejs";
 /**
  * POST /api/auth/signup { name, email, mobile, password }
  * Creates the account but does NOT sign in. The account is only usable after
- * POST /api/auth/otp/verify succeeds on the mobile number.
+ * POST /api/auth/otp/verify succeeds with the code sent to the email.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -45,19 +45,26 @@ export async function POST(req: NextRequest) {
 
     await createUser({ email, password, name, mobile, verified: false });
 
-    const issued = await issueOtp(mobile, AUTH_OTP_PURPOSE);
+    const issued = await issueOtp(email, AUTH_OTP_PURPOSE);
     if (!issued.ok) {
       return NextResponse.json({ ok: false, error: issued.error, retryAfter: issued.retryAfter }, { status: 429 });
     }
 
-    const sent = await sendOtpSms(mobile, issued.code);
+    const sent = await sendOtpEmail(email, issued.code, { subject: "Verify your Arthaved Nepse email" });
+    if (!sent.delivered) {
+      return NextResponse.json(
+        { ok: false, error: sent.note ?? "Could not send the code to your email. Please try again." },
+        { status: 503 }
+      );
+    }
+
     return NextResponse.json({
       ok: true,
       step: "otp",
-      mobile,
-      maskedMobile: maskedMobile(mobile),
-      delivered: sent.delivered,
-      note: sent.note ?? null,
+      channel: "email",
+      email,
+      maskedEmail: maskedEmail(email),
+      delivered: true,
     });
   } catch (err) {
     console.error("signup error", err);

@@ -2,8 +2,12 @@
 import { Suspense, useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import AccumulationPanel from "@/components/accumulation/AccumulationPanel";
+import InstallAppPrompt from "@/components/InstallAppPrompt";
+import NepaliDateWidget from "@/components/NepaliDateWidget";
+import CollapsibleSection from "@/components/CollapsibleSection";
 import { useSearchParams } from "next/navigation";
 import { usePoll } from "@/lib/useLive";
+import { getMarketSession } from "@/lib/market-hours";
 import type { LiveMarketData } from "@/lib/types";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -27,6 +31,7 @@ type Summary = {
   sentiment: string; recommendation: string; confidence: number; points: string[];
   rsi: number | null;
   macd: Macd | null;
+  atr: number | null;
   pivot: Pivot | null;
   trend: string;
   marketStatus: string;
@@ -119,6 +124,19 @@ function Sparkline({ values, className = "h-10 w-full", color }: { values: numbe
   );
 }
 
+function IndTile({ label, value, sub, from, to }: { label: string; value: string; sub?: string; from: string; to: string }) {
+  return (
+    <div className="px-2.5 py-1.5">
+      <div className="text-[8px] font-semibold uppercase tracking-wider text-muted">{label}</div>
+      <div className="mt-0.5 flex items-baseline gap-1.5">
+        <span className="text-xs font-extrabold tabular-nums" style={{ color: from }}>{value}</span>
+        {sub && <span className="truncate text-[8px] font-semibold text-muted">{sub}</span>}
+      </div>
+      <div className="mt-1 h-1 w-full rounded-full" style={{ background: `linear-gradient(90deg, ${from}, ${to})` }} />
+    </div>
+  );
+}
+
 function RsiBar({ value }: { value: number }) {
   const pos = Math.max(0, Math.min(100, value));
   return (
@@ -131,21 +149,29 @@ function RsiBar({ value }: { value: number }) {
 function FearGreedGauge({ value, label }: { value: number | null; label: string }) {
   const v = value ?? 50;
   const angle = -90 + (Math.max(0, Math.min(100, v)) / 100) * 180;
-  // One soft tone per band, shared with the legend chips and breadth bars,
-  // so the whole panel uses the same light palette everywhere.
-  const color = value === null ? "#E2E8F0" : v <= 24 ? "#F87171" : v <= 44 ? "#FCA5A5" : v <= 55 ? "#CBD5E1" : v <= 74 ? "#86EFAC" : "#22C55E";
+  // Orange (fear) -> neutral -> green (greed) gradient arc.
+  const color = value === null ? "#94A3B8" : v <= 44 ? "#F59E0B" : v <= 55 ? "#94A3B8" : "#22C55E";
   return (
-    <div className="flex items-center gap-3">
-      <svg viewBox="0 0 100 58" className="h-14 w-24 shrink-0" aria-hidden="true">
+    <div className="flex items-center gap-2">
+      <svg viewBox="0 0 100 58" className="h-8 w-14 shrink-0" aria-hidden="true">
+        <defs>
+          <linearGradient id="fgGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#F59E0B" />
+            <stop offset="35%" stopColor="#FBBF24" />
+            <stop offset="50%" stopColor="#E2E8F0" />
+            <stop offset="65%" stopColor="#86EFAC" />
+            <stop offset="100%" stopColor="#22C55E" />
+          </linearGradient>
+        </defs>
         <path d="M10 52 A42 42 0 0 1 90 52" fill="none" stroke="#EDF0F3" strokeWidth="10" strokeLinecap="round" />
-        <path d="M10 52 A42 42 0 0 1 90 52" fill="none" stroke={color} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(v / 100) * 132} 132`} />
+        <path d="M10 52 A42 42 0 0 1 90 52" fill="none" stroke="url(#fgGrad)" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(v / 100) * 132} 132`} />
         <line x1="50" y1="52" x2={50 + 34 * Math.cos((angle * Math.PI) / 180)} y2={52 + 34 * Math.sin((angle * Math.PI) / 180)} stroke="#172033" strokeWidth="2.5" strokeLinecap="round" />
         <circle cx="50" cy="52" r="4" fill="#172033" />
       </svg>
       <div className="min-w-0">
-        <div className="font-bold tabular-nums" style={{ color }}>{value === null ? "—" : value}</div>
-        <div className="truncate text-[10px] font-semibold text-foreground">{label}</div>
-        <div className="text-[9px] text-muted">Fear &amp; Greed · 0–100</div>
+        <div className="text-[11px] font-bold tabular-nums" style={{ color }}>{value === null ? "—" : value}</div>
+        <div className="truncate text-[9px] font-semibold text-foreground">{label}</div>
+        <div className="text-[8px] text-muted">Fear &amp; Greed · 0–100</div>
       </div>
     </div>
   );
@@ -210,19 +236,51 @@ function KpiCard({
 }
 
 // ─── Mini candle chart for the third KPI box (real UDF bars only) ───────────
+type MiniBar = { o: number; h: number; l: number; c: number };
+const miniKey = (sym: string) => `ax-mini-bars:${sym.toUpperCase()}:v1`;
+function parseMiniBars(j: any): MiniBar[] {
+  if (!j || j.s !== "ok" || !Array.isArray(j.t) || !Array.isArray(j.c) || !Array.isArray(j.o)) return [];
+  const out: MiniBar[] = [];
+  for (let i = 0; i < j.t.length; i++) {
+    const o = Number(j.o[i]), h = Number(j.h?.[i]), l = Number(j.l?.[i]), c = Number(j.c[i]);
+    if (![o, h, l, c].every((n) => Number.isFinite(n) && n > 0)) continue;
+    if (h < Math.max(o, c) || l > Math.min(o, c) || h < l) continue;
+    out.push({ o, h, l, c });
+  }
+  return out;
+}
 function MiniCandles({ symbol }: { symbol: string }) {
-  const [bars, setBars] = useState<Array<{ o: number; h: number; l: number; c: number }> | null>(null);
+  const [bars, setBars] = useState<MiniBar[] | null>(() => {
+    // Instant render from the last saved bars (client only).
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = localStorage.getItem(miniKey(symbol));
+      const parsed = raw ? (JSON.parse(raw) as MiniBar[]) : null;
+      return Array.isArray(parsed) && parsed.length ? parsed : null;
+    } catch { return null; }
+  });
   useEffect(() => {
     let alive = true;
+    // Read saved bars for this symbol immediately (covers symbol change).
+    try {
+      const raw = localStorage.getItem(miniKey(symbol));
+      const parsed = raw ? (JSON.parse(raw) as MiniBar[]) : null;
+      if (Array.isArray(parsed) && parsed.length) setBars(parsed);
+    } catch { /* ignore */ }
+    // Background refresh; keep old bars on failure.
     fetch(`/api/chart/udf/history?symbol=${encodeURIComponent(symbol)}&resolution=1D&countback=90`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (!alive) return;
-        if (j?.s === "ok" && Array.isArray(j.c) && Array.isArray(j.o)) {
-          setBars(j.c.map((c: number, i: number) => ({ o: j.o[i], h: j.h[i], l: j.l[i], c })));
-        } else setBars([]);
+        const next = parseMiniBars(j);
+        if (next.length) {
+          setBars(next);
+          try { localStorage.setItem(miniKey(symbol), JSON.stringify(next)); } catch { /* quota */ }
+        } else {
+          setBars((prev) => prev ?? []);
+        }
       })
-      .catch(() => { if (alive) setBars([]); });
+      .catch(() => { if (alive) setBars((prev) => prev ?? []); });
     return () => { alive = false; };
   }, [symbol]);
 
@@ -236,7 +294,7 @@ function MiniCandles({ symbol }: { symbol: string }) {
   const max = Math.max(...shown.map((b) => b.h));
   const span = max - min || 1;
   const W = 260;
-  const H = 52;
+  const H = 36;
   const step = W / shown.length;
   const y = (v: number) => H - 2 - ((v - min) / span) * (H - 4);
   return (
@@ -270,8 +328,8 @@ function MoversPanel({ movers }: { movers: MoversResp | null }) {
 
   return (
     <Panel>
-      <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
-        <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">Market Movers</h3>
+      <div className="flex items-center justify-between gap-2 border-b border-border/70 px-2.5 py-1.5">
+        <h3 className="text-[10px] font-bold uppercase tracking-wider text-foreground">Market Movers</h3>
         <div className="flex gap-1 rounded-lg bg-surface-2 p-0.5">
           {tabs.map((t) => (
             <button
@@ -287,32 +345,32 @@ function MoversPanel({ movers }: { movers: MoversResp | null }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 px-3 py-1 text-[9px] font-semibold uppercase tracking-wider text-muted">
+      <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 border-b border-border/40 px-2.5 py-0.5 text-[8px] font-semibold uppercase tracking-wider text-muted">
         <span>Symbol</span>
         <span className="text-right">LTP</span>
         <span className="text-right">Change</span>
         <span className="text-right">% Chg</span>
       </div>
 
-      <div className="max-h-[224px] overflow-y-auto">
+      <div className="max-h-[190px] overflow-y-auto">
         {rows.length === 0 ? (
-          <div className="px-3 py-6 text-center text-xs text-muted">No data available</div>
+          <div className="px-3 py-5 text-center text-[11px] text-muted">No data available</div>
         ) : (
           rows.slice(0, 12).map((s) => (
             <Link
               href={`/stock/${s.symbol}`}
               key={s.symbol}
-              className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 border-b border-border/40 px-3 py-1.5 transition last:border-0 hover:bg-surface-2"
+              className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 border-b border-border/40 px-2.5 py-1 transition last:border-0 hover:bg-surface-2"
             >
               <div className="min-w-0">
-                <span className="truncate text-xs font-bold text-foreground">{s.symbol}</span>
-                {s.category && <span className="ml-1.5 hidden truncate text-[9px] text-muted sm:inline">{s.category}</span>}
+                <span className="truncate text-[11px] font-bold text-foreground">{s.symbol}</span>
+                {s.category && <span className="ml-1.5 hidden truncate text-[8px] text-muted sm:inline">{s.category}</span>}
               </div>
-              <span className="text-right text-xs font-semibold tabular-nums text-foreground">{fmt(s.ltp, 2)}</span>
-              <span className={`text-right text-xs tabular-nums ${chgCls(mPt(s))}`}>
+              <span className="text-right text-[10px] font-semibold tabular-nums text-foreground">{fmt(s.ltp, 2)}</span>
+              <span className={`text-right text-[10px] tabular-nums ${chgCls(mPt(s))}`}>
                 {mPt(s) > 0 ? "+" : ""}{fmt(mPt(s), 2)}
               </span>
-              <span className={`w-14 rounded px-1 py-0.5 text-right text-[11px] font-bold tabular-nums ${mPct(s) >= 0 ? "bg-[#DCFCE7] text-[#22C55E]" : "bg-[#FEE2E2] text-[#F87171]"}`}>
+              <span className={`w-12 rounded px-1 py-0.5 text-right text-[10px] font-bold tabular-nums ${mPct(s) >= 0 ? "bg-[#DCFCE7] text-[#22C55E]" : "bg-[#FEE2E2] text-[#F87171]"}`}>
                 {mPct(s) > 0 ? "+" : ""}{fmt(mPct(s), 2)}%
               </span>
             </Link>
@@ -338,7 +396,14 @@ function DashboardInner() {
   const params = useSearchParams();
   const urlSymbol = (params.get("symbol") ?? "").trim().toUpperCase();
   const [movers, setMovers] = useState<MoversResp | null>(null);
-  const [prob, setProb] = useState<{ regime: string; counts: { high: number; moderate: number; early: number }; nextSessionDate: string | null } | null>(null);
+  const [session, setSession] = useState<"open" | "pre-open" | "closed">("closed");
+  const heat = usePoll<{ rows: Array<{ symbol: string; name?: string; sector?: string | null; close?: number; changePct: number }> }>("/api/stock-heatmap", 120_000);
+  useEffect(() => {
+    const upd = () => setSession(getMarketSession());
+    upd();
+    const id = setInterval(upd, 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   const live = usePoll<{ data: LiveMarketData[]; count: number }>("/api/live", 30_000);
   // Keep the last good summary in browser storage. A short network or
@@ -358,21 +423,19 @@ function DashboardInner() {
     }
   }, [summary.data]);
   const indices = usePoll<{ index: IndexRow[]; subIndices: IndexRow[] }>("/api/indices", 60_000);
-  const archive = usePoll<{ indexDays: number; stockDays: number; lastIndexDate: string | null }>("/api/archive/status", 300_000);
+  // Keep the last known sub-indices on screen when a refresh returns none, so
+  // the Sub-Indices panel never empties out between polls.
+  const [stickySubs, setStickySubs] = useState<IndexRow[]>([]);
+  useEffect(() => {
+    if (indices.data?.subIndices?.length) setStickySubs(indices.data.subIndices);
+  }, [indices.data]);
+  const subIndicesToShow = indices.data?.subIndices?.length ? indices.data.subIndices : stickySubs;
 
   useEffect(() => {
-    const load = () => fetch("/api/movers").then((r) => (r.ok ? r.json() : null)).then(setMovers).catch(() => {});
+    const load = () => fetch("/api/movers").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && (d.gainers?.length || d.losers?.length || d.volume?.length)) setMovers(d); }).catch(() => {});
     load();
     const id = setInterval(load, 60_000);
     return () => clearInterval(id);
-  }, []);
-
-  // Probability Watchlist summary (one light fetch; the scan itself is cached server-side).
-  useEffect(() => {
-    fetch("/api/probability/overview", { cache: "force-cache" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (j?.counts) setProb(j); })
-      .catch(() => {});
   }, []);
 
   const s = summary.data ?? savedSummary;
@@ -382,32 +445,6 @@ function DashboardInner() {
     [tickerStocks],
   );
 
-  // Leaderboard uses measured values only: % change, traded volume and turnover.
-  const signalLeaderboard = useMemo(() => {
-    const rows = tickerStocks.filter((s) => {
-      const symbol = s.symbol ?? "";
-      return /\D/.test(symbol) && symbol.length <= 12 && !/^\d/.test(symbol) && !symbol.toUpperCase().includes("MF");
-    });
-    if (!rows.length) return [];
-    const avgVolume = rows.reduce((sum, s) => sum + (s.totalTradeQuantity ?? 0), 0) / rows.length;
-    return rows
-      .map((s) => {
-        const pct = s.percentageChange ?? 0;
-        const volume = s.totalTradeQuantity ?? 0;
-        return {
-          symbol: s.symbol,
-          ltp: s.lastTradedPrice ?? 0,
-          changePercent: pct,
-          volume,
-          volRatio: avgVolume > 0 ? volume / avgVolume : 0,
-          turnover: s.totalTradeValue ?? (s.lastTradedPrice ?? 0) * volume,
-          flow: pct >= 2 ? "Buy" : pct <= -2 ? "Sell" : "Neutral",
-        };
-      })
-      .sort((a, b) => b.changePercent - a.changePercent)
-      .slice(0, 12);
-  }, [tickerStocks]);
-
   const action = (s?.recommendation ?? "HOLD").split("(")[0].trim().toUpperCase();
   const actionCls =
     action.includes("SELL")
@@ -415,13 +452,10 @@ function DashboardInner() {
       : action.includes("BUY")
         ? "border-[#86EFAC] bg-[#DCFCE7] text-[#22C55E]"
         : "border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B]";
-  const updatedAt = s?.generatedAt
-    ? new Date(s.generatedAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
-    : null;
 
   const summaryText = useMemo(() => {
     if (!s?.points?.length) return [];
-    return s.points.slice(0, 4);
+    return s.points.slice(0, 2);
   }, [s]);
 
   // Scan the whole live list (not just the top 10) with fixed, stated rules.
@@ -440,71 +474,15 @@ function DashboardInner() {
   }, [s, tickerStocks]);
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-2.5">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col space-y-2.5">
       {/* ── Stat grid: 3 KPI boxes ── */}
-      <section className="grid grid-cols-3 gap-3">
-        <Link
-          href="/probability"
-          title="Probability Watchlist"
-          aria-label="Probability Watchlist"
-          className={`relative flex h-full flex-col overflow-hidden rounded-xl border bg-surface p-3 shadow-sm transition duration-200 hover:shadow-md ${
-            prob?.regime === "bullish" ? "border-up/30" : prob?.regime === "bearish" ? "border-down/30" : "border-primary/25"
-          }`}
-        >
-          <style>{`@keyframes probUp{from{transform:translateY(1px)}to{transform:translateY(-3px)}}@keyframes probDown{from{transform:translateY(-1px)}to{transform:translateY(3px)}}@keyframes probSide{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2px)}}@media (prefers-reduced-motion: reduce){.prob-arrow{animation:none!important}}`}</style>
-          <span className={`absolute inset-x-0 top-0 h-0.5 ${prob?.regime === "bullish" ? "bg-up" : prob?.regime === "bearish" ? "bg-down" : "bg-primary"}`} />
-          <div className="flex items-start justify-between gap-2">
-            <span className="truncate text-[9px] font-semibold uppercase tracking-wider text-muted">🎯 Probability Watchlist</span>
-            <span
-              className={`grid h-6 w-6 shrink-0 place-items-center rounded-md text-[11px] ${
-                prob?.regime === "bullish" ? "bg-up-bg text-up" : prob?.regime === "bearish" ? "bg-down-bg text-down" : "bg-primary/10 text-primary"
-              }`}
-              aria-hidden="true"
-            >
-              {prob?.regime === "bullish" ? "↗" : prob?.regime === "bearish" ? "↘" : "→"}
-            </span>
-          </div>
-          <div className="mt-1.5 flex flex-1 flex-col justify-center">
-            <div
-              className={`truncate text-lg font-extrabold ${
-                prob?.regime === "bullish" ? "text-up" : prob?.regime === "bearish" ? "text-down" : prob?.regime === "sideways" ? "text-warning" : "text-foreground"
-              }`}
-            >
-              {prob ? (
-                <>
-                  <span
-                    className="prob-arrow mr-1 inline-block align-[-2px] text-[15px] leading-none"
-                    style={{
-                      animation:
-                        prob.regime === "bullish"
-                          ? "probUp 1.4s ease-in-out infinite alternate"
-                          : prob.regime === "bearish"
-                            ? "probDown 1.4s ease-in-out infinite alternate"
-                            : prob.regime === "sideways"
-                              ? "probSide 1.8s ease-in-out infinite"
-                              : undefined,
-                    }}
-                    aria-hidden="true"
-                  >
-                    {prob.regime === "bullish" ? "▲" : prob.regime === "bearish" ? "▼" : prob.regime === "sideways" ? "↔" : ""}
-                  </span>
-                  {prob.regime.toUpperCase()}
-                </>
-              ) : (
-                "—"
-              )}
-              {prob?.nextSessionDate ? <span className="ml-1 text-[10px] font-semibold text-muted">· next {prob.nextSessionDate.slice(5)}</span> : null}
-            </div>
-            <div className="truncate text-[9px] text-muted">
-              {prob ? <>High <span className="font-bold text-up">{prob.counts.high}</span> · Moderate {prob.counts.moderate} · Early {prob.counts.early}</> : "Loading…"}
-            </div>
-          </div>
-        </Link>
+      <section className="order-[-1] grid grid-cols-3 gap-2">
+        <NepaliDateWidget />
         <Link
           href="/ai-analysis"
           title="AI Stock Analysis"
           aria-label="AI Stock Analysis"
-          className="relative flex h-full flex-col overflow-hidden rounded-xl border border-accent/25 bg-surface p-3 shadow-sm transition duration-200 hover:shadow-md"
+          className="relative flex h-full flex-col overflow-hidden rounded-xl border border-accent/25 bg-surface p-2 shadow-sm transition duration-200 hover:shadow-md"
         >
           <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
           <div className="flex items-start justify-between gap-2">
@@ -512,7 +490,7 @@ function DashboardInner() {
             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-accent/10 text-[11px] text-accent" aria-hidden="true">🤖</span>
           </div>
           <div className="mt-1.5 flex flex-1 flex-col justify-center">
-            <div className="truncate text-lg font-extrabold text-foreground">आजको विश्लेषण</div>
+            <div className="truncate text-sm font-extrabold text-foreground">आजको विश्लेषण</div>
             <div className="text-[9px] text-muted">हेर्नुहोस् → · यो विश्लेषण मात्र हो, लगानी सल्लाह होइन।</div>
           </div>
         </Link>
@@ -520,7 +498,7 @@ function DashboardInner() {
           href={`/chart?symbol=${encodeURIComponent(urlSymbol || "NEPSE INDEX")}`}
           title="Open full chart"
           aria-label="Open full chart"
-          className="relative flex h-full flex-col overflow-hidden rounded-xl border border-gold/30 bg-surface p-3 shadow-sm transition duration-200 hover:shadow-md"
+          className="relative flex h-full flex-col overflow-hidden rounded-xl border border-gold/30 bg-surface p-2 shadow-sm transition duration-200 hover:shadow-md"
         >
           <span className="absolute inset-x-0 top-0 h-0.5 bg-gold" />
           <div className="flex items-start justify-between gap-2">
@@ -539,32 +517,67 @@ function DashboardInner() {
         </div>
       </section>
 
-      {/* ── Market summary (full chart is on /chart only) ── */}
+      {/* ── Market summary (moved to top) ── */}
       <section className="space-y-3">
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <Panel className="lg:col-span-2">
           <PanelHead
             icon="🧠"
             title="Market Summary"
-            hint={`${updatedAt ? `Updated ${updatedAt}` : "Analysis"}${archive.data?.indexDays ? ` · ${archive.data.indexDays}d saved` : ""}`}
           />
 
-          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-4">
+          {/* RSI / MACD / ATR strip — inside the panel */}
+          <div className="grid grid-cols-3 divide-x divide-border/60 border-b border-border/60" aria-label="Market indicators">
+            <IndTile
+              label="RSI (14)"
+              value={s?.rsi != null ? s.rsi.toFixed(2) : "—"}
+              sub={s?.rsi != null ? (s.rsi >= 70 ? "Overbought" : s.rsi <= 30 ? "Oversold" : "Neutral") : undefined}
+              from="#b45309"
+              to="#fde68a"
+            />
+            <IndTile
+              label="MACD"
+              value={s?.macd ? `${s.macd.histogram >= 0 ? "+" : ""}${s.macd.histogram.toFixed(2)}` : "—"}
+              sub={s?.macd ? (s.macd.histogram >= 0 ? "Bullish" : "Bearish") : undefined}
+              from={s?.macd && s.macd.histogram < 0 ? "#b91c1c" : "#15803d"}
+              to={s?.macd && s.macd.histogram < 0 ? "#fecaca" : "#bbf7d0"}
+            />
+            <IndTile
+              label="ATR (14)"
+              value={s?.atr != null ? s.atr.toFixed(2) : "—"}
+              sub={s?.atr != null ? "Volatility" : undefined}
+              from="#1d4ed8"
+              to="#bfdbfe"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-1.5 p-1.5 sm:grid-cols-4">
             {/* NEPSE live index + chart link */}
             <div className="min-w-0">
               <div className="flex items-baseline gap-2">
-                <span className="text-lg font-extrabold tabular-nums text-foreground">{s ? fmt(s.nepseIndex, 2) : "—"}</span>
+                <span className="text-sm font-extrabold tabular-nums text-foreground">{s ? fmt(s.nepseIndex, 2) : "—"}</span>
                 <span className={`text-[11px] font-bold tabular-nums ${chgCls(s?.changePct)}`}>{s ? `${s.changePct > 0 ? "+" : ""}${fmt(s.changePct, 2)}%` : "—"}</span>
               </div>
-              <div className="text-[9px] text-muted">NEPSE Index{s ? ` · prev ${fmt(s.previousClose, 2)}` : ""}{s?.marketStatus ? ` · ${s.marketStatus}` : ""}</div>
+              <div className="flex flex-wrap items-center gap-x-1 text-[9px] text-muted">
+                <span className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[8px] font-bold uppercase tracking-wide" style={{
+                  background: session === "open" ? "#DCFCE7" : session === "pre-open" ? "#FEF3C7" : "#F1F5F9",
+                  color: session === "open" ? "#15803D" : session === "pre-open" ? "#B45309" : "#64748B",
+                }}>
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: session === "open" ? "#22C55E" : session === "pre-open" ? "#F59E0B" : "#94A3B8" }} />
+                  {session === "open" ? "Market Open" : session === "pre-open" ? "Pre-Open" : "Market Closed"}
+                </span>
+                <span>NEPSE Index{s ? ` · prev ${fmt(s.previousClose, 2)}` : ""}{s?.marketStatus ? ` · ${s.marketStatus}` : ""}</span>
+              </div>
               <Link href="/chart" className="mt-1 inline-block text-[10px] font-bold text-primary hover:underline">Open NEPSE chart →</Link>
             </div>
 
             {/* Verdict + confidence ring */}
             <div className="flex items-center gap-3">
               <SegDonut
+                size={34}
+                stroke={5}
                 parts={[{ v: s?.confidence ?? 0, color: "var(--gold)" }]}
-                center={<span className="text-sm font-extrabold text-foreground">{s ? `${s.confidence}%` : "—"}</span>}
+                center={<span className="text-[11px] font-extrabold text-foreground">{s ? `${s.confidence}%` : "—"}</span>}
               />
               <div className="min-w-0">
                 <span className="inline-block rounded-md border border-border bg-surface-2 px-2.5 py-0.5 text-[11px] font-bold text-foreground">{action}</span>
@@ -576,12 +589,14 @@ function DashboardInner() {
             {/* Breadth donut */}
             <div className="flex items-center gap-3">
               <SegDonut
+                size={34}
+                stroke={5}
                 parts={[
                   { v: breadth.up, color: "var(--up)" },
                   { v: breadth.dn, color: "var(--down)" },
                   { v: breadth.nc, color: "var(--muted-light)" },
                 ]}
-                center={<span className="text-[11px] font-bold tabular-nums text-foreground">{breadth.up}/{breadth.dn}</span>}
+                center={<span className="text-[10px] font-bold tabular-nums text-foreground">{breadth.up}/{breadth.dn}</span>}
               />
               <div className="min-w-0 space-y-0.5 text-[10px]">
                 <div className="font-semibold text-foreground">Market breadth</div>
@@ -592,7 +607,7 @@ function DashboardInner() {
             </div>
 
             {/* Measured signals only */}
-            <div className="space-y-2.5">
+            <div className="space-y-1">
               <div>
                 <div className="flex items-center justify-between text-[9px] text-muted">
                   <span>RSI (14)</span>
@@ -615,6 +630,10 @@ function DashboardInner() {
                 )}
               </div>
               <div className="flex items-center justify-between text-[9px]">
+                <span className="text-muted">ATR (14)</span>
+                <span className="font-bold tabular-nums text-foreground">{s?.atr != null ? fmt(s.atr, 2) : "—"}</span>
+              </div>
+              <div className="flex items-center justify-between text-[9px]">
                 <span className="text-muted">Day range</span>
                 <span className="font-semibold tabular-nums text-foreground">{s ? `${fmt(s.dayLow, 1)} – ${fmt(s.dayHigh, 1)}` : "—"}</span>
               </div>
@@ -629,7 +648,7 @@ function DashboardInner() {
           </div>
 
           {/* Sparkline + turnover row */}
-          <div className="grid grid-cols-3 items-center gap-3 border-t border-border/60 px-4 py-3 sm:grid-cols-[1.5fr_1fr_1fr_1fr]">
+          <div className="grid grid-cols-3 items-center gap-2 border-t border-border/60 px-2.5 py-1.5 sm:grid-cols-[1.5fr_1fr_1fr_1fr]">
             <div className="col-span-3 min-w-0 sm:col-span-1">
               <Link href="/chart" className="block">
                 <div className="flex items-center justify-between text-[9px] text-muted">
@@ -637,7 +656,7 @@ function DashboardInner() {
                   <span className="font-bold text-primary">Full chart →</span>
                 </div>
                 {s?.sparkline && s.sparkline.length > 1 ? (
-                  <Sparkline values={s.sparkline} className="h-10 w-full" />
+                  <Sparkline values={s.sparkline} className="h-5 w-full" />
                 ) : (
                   <div className="mt-1 text-[9px] text-muted-light">Chart data not available</div>
                 )}
@@ -659,7 +678,7 @@ function DashboardInner() {
 
           {/* Daily levels — shown only when a real day range exists */}
           {s?.pivot && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 px-4 py-2 text-[10px]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-border/60 px-2.5 py-1 text-[8px]">
               <span className="font-semibold text-muted">दैनिक स्तर:</span>
               {([["S2", s.pivot.s2], ["S1", s.pivot.s1], ["P", s.pivot.p], ["R1", s.pivot.r1], ["R2", s.pivot.r2]] as Array<[string, number]>).map(([label, v]) => (
                 <span
@@ -673,7 +692,7 @@ function DashboardInner() {
           )}
 
           {/* Short, measured points */}
-          <ul className="space-y-1 border-t border-border/60 px-4 py-2.5 text-[11px] leading-relaxed text-foreground-secondary">
+          <ul className="space-y-0.5 border-t border-border/60 px-2.5 py-1 text-[9px] leading-snug text-foreground-secondary">
             {summaryText.length ? (
               summaryText.map((p, i) => (
                 <li key={i} className="flex gap-2">
@@ -687,7 +706,7 @@ function DashboardInner() {
           </ul>
 
           {s?.recommendation && (
-            <div className="flex items-center gap-2 border-t border-border/60 px-4 py-2 text-[11px]">
+            <div className="flex items-center gap-2 border-t border-border/60 px-2.5 py-1 text-[9px]">
               <span className="font-semibold text-muted">सिफारिस:</span>
               <span className="font-bold text-foreground">{s.recommendation}</span>
             </div>
@@ -696,19 +715,19 @@ function DashboardInner() {
 
         <Panel>
           <PanelHead icon="📑" title="Sub-Indices" hint="by sector" />
-          <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-3 px-4 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted">
+          <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 px-2.5 py-1 text-[8px] font-semibold uppercase tracking-wider text-muted">
             <span>Index</span><span className="text-right">Current</span><span className="text-right">Chng</span><span className="text-right">%</span>
           </div>
-          <div className="max-h-[248px] overflow-y-auto">
-            {(indices.data?.subIndices ?? []).length === 0 ? (
+          <div className="max-h-[196px] overflow-y-auto">
+            {subIndicesToShow.length === 0 ? (
               <div className="px-4 py-8 text-center text-xs text-muted">No data available</div>
             ) : (
-              (indices.data?.subIndices ?? []).map((r) => {
+              (subIndicesToShow).map((r) => {
                 const val = r.currentValue ?? r.close ?? 0;
                 const ch = r.change ?? 0;
                 const pc = r.perChange ?? 0;
                 return (
-                  <div key={r.index} className="grid grid-cols-[1fr_auto_auto] sm:grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 border-b border-border/40 px-3 py-1.5 text-[11px] last:border-0">
+                  <div key={r.index} className="grid grid-cols-[1fr_auto_auto] sm:grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 border-b border-border/40 px-2.5 py-1 text-[10px] last:border-0">
                     <span className="truncate font-semibold text-foreground">{r.index}</span>
                     <span className="text-right tabular-nums text-foreground">{fmt(val, 2)}</span>
                     <span className={`hidden text-right tabular-nums sm:block ${chgCls(ch)}`}>{ch > 0 ? "+" : ""}{fmt(ch, 2)}</span>
@@ -722,56 +741,71 @@ function DashboardInner() {
         </div>
       </section>
 
-      <AccumulationPanel />
-
-      {/* ── Signal leaderboard + movers ── */}
-      <section className="grid grid-cols-1 gap-2 xl:grid-cols-2">
-        {signalLeaderboard.length > 0 && (
-          <Panel>
-            <PanelHead icon="📊" title="Top Movers (measured)" hint={`Top ${signalLeaderboard.length} by % change`} />
-            <div className="grid grid-cols-12 gap-1 border-b border-border/40 bg-surface-2/60 px-4 py-1.5 text-[8px] font-bold uppercase tracking-wide text-muted">
-              <div className="col-span-3">Symbol</div>
-              <div className="col-span-2 text-right">LTP</div>
-              <div className="col-span-2 text-right">% Chg</div>
-              <div className="col-span-2 text-right">Vol × avg</div>
-              <div className="col-span-1 text-right">Turnover</div>
-              <div className="col-span-2 text-center">Flow</div>
-            </div>
-            <div className="max-h-[224px] space-y-0.5 overflow-y-auto p-1.5">
-              {signalLeaderboard.map((signal) => {
-                const flowColor = signal.flow === "Buy" ? "text-up" : signal.flow === "Sell" ? "text-down" : "text-muted";
-                const flowBg = signal.flow === "Buy" ? "bg-up-bg" : signal.flow === "Sell" ? "bg-down-bg" : "bg-surface-2";
-                return (
-                  <Link
-                    key={signal.symbol}
-                    href={`/stock/${signal.symbol}`}
-                    className="grid grid-cols-12 items-center gap-1 rounded-md border border-transparent px-2 py-1.5 transition hover:border-border hover:bg-surface-2"
-                  >
-                    <div className="col-span-3 truncate text-[10px] font-bold text-foreground">{signal.symbol}</div>
-                    <div className="col-span-2 text-right text-[10px] font-semibold tabular-nums text-foreground">{fmt(signal.ltp, 1)}</div>
-                    <div className={`col-span-2 text-right text-[10px] font-bold tabular-nums ${chgCls(signal.changePercent)}`}>
-                      {signal.changePercent > 0 ? "+" : ""}{fmt(signal.changePercent, 2)}%
-                    </div>
-                    <div className={`col-span-2 text-right text-[10px] font-semibold tabular-nums ${signal.volRatio >= 2 ? "text-up" : "text-muted"}`}>
-                      {signal.volRatio.toFixed(1)}×
-                    </div>
-                    <div className="col-span-1 text-right text-[9px] tabular-nums text-muted">{cr(signal.turnover).replace("Rs. ", "")}</div>
-                    <div className="col-span-2 flex justify-center">
-                      <span className={`rounded px-1.5 py-0.5 text-[8px] font-bold ${flowBg} ${flowColor}`}>{signal.flow}</span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-            <div className="truncate border-t border-border/50 bg-warning-bg px-3 py-1 text-[9px] text-warning">
-              Flow: ±2% move · Not investment advice
-            </div>
-          </Panel>
-        )}
-
+      {/* ── Market Movers (left) + Accumulation/Distribution (right) ── */}
+      <section className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
         <MoversPanel movers={movers} />
+        <CollapsibleSection title="Accumulation / Distribution" summary="Tap to expand">
+          <AccumulationPanel />
+        </CollapsibleSection>
       </section>
 
+      {/* ── Stock Heatmap (Daily Change %) — compact responsive mosaic ── */}
+      <CollapsibleSection title="Stock Heatmap (Daily Change %)" summary={`${heat.data?.rows?.length ?? 0} stocks`}>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <span className="text-[9px] text-muted">{heat.data?.rows?.length ?? 0} stocks</span>
+        </div>
+        {heat.loading && !heat.data ? (
+          <div className="flex items-center justify-center py-4">
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary" />
+            <span className="ml-2 text-[10px] text-muted">Loading heatmap...</span>
+          </div>
+        ) : (heat.data?.rows?.length ?? 0) === 0 ? (
+          <div className="py-4 text-center text-[10px] text-muted">No heatmap data.</div>
+        ) : (
+          <div className="max-h-[230px] overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:max-h-[270px] lg:max-h-[310px]">
+            <div className="heatmap-tiles grid grid-cols-4 gap-[2px] sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 2xl:grid-cols-14" style={{ gridAutoRows: "30px" }}>
+              {[...(heat.data?.rows ?? [])]
+                .sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct) || a.symbol.localeCompare(b.symbol))
+                .map((r) => {
+                  const pct = Number(r.changePct);
+                  const bg =
+                    pct === 0
+                      ? "#616161"
+                      : pct > 0
+                        ? pct <= 3
+                          ? "#00A83B"
+                          : pct <= 7
+                            ? "#00C853"
+                            : "#00E676"
+                        : Math.abs(pct) <= 3
+                          ? "#E53935"
+                          : Math.abs(pct) <= 7
+                            ? "#D50000"
+                            : "#B71C1C";
+                  const label = `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
+                  return (
+                    <Link
+                      key={r.symbol}
+                      href={`/stock/${encodeURIComponent(r.symbol)}`}
+                      title={`${r.symbol} ${label}`}
+                      aria-label={`${r.symbol} ${label}`}
+                      className="no-min-touch flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-[3px] px-0.5 text-center text-white transition hover:brightness-110 focus:outline-none focus:ring-1 focus:ring-white/70 active:brightness-90"
+                      style={{ backgroundColor: bg }}
+                    >
+                      <span className="max-w-full truncate text-[9px] font-bold leading-none sm:text-[10px] lg:text-[11px]">
+                        {r.symbol}
+                      </span>
+                      <span className="max-w-full truncate text-[8px] font-bold leading-none sm:text-[9px]">
+                        {label}
+                      </span>
+                    </Link>
+                  );
+                })}
+            </div>
+          </div>
+        )}
+      </CollapsibleSection>
+      <InstallAppPrompt />
     </div>
   );
 }

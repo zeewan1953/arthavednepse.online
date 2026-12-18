@@ -9,17 +9,29 @@ type ThemeContextType = {
 const ThemeContext = createContext<ThemeContextType>({ dark: false, toggle: () => {} });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [dark, setDark] = useState(() => {
-    if (typeof window === "undefined") return false;
-    try { return localStorage.getItem("dari-sir-theme") === "dark"; } catch { return false; }
-  });
+  const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("dari-sir-theme", dark ? "dark" : "light");
-  }, [dark]);
+    let isDark = false;
+    try {
+      isDark = localStorage.getItem("dari-sir-theme") === "dark";
+    } catch {
+      isDark = false;
+    }
+    setDark(isDark);
+    if (isDark) document.documentElement.classList.add("dark");
+    else document.documentElement.classList.remove("dark");
+  }, []);
 
-  const toggle = () => setDark((d) => !d);
+  const toggle = () => {
+    setDark((prev) => {
+      const next = !prev;
+      if (next) document.documentElement.classList.add("dark");
+      else document.documentElement.classList.remove("dark");
+      try { localStorage.setItem("dari-sir-theme", next ? "dark" : "light"); } catch { /* ignore */ }
+      return next;
+    });
+  };
 
   return <ThemeContext.Provider value={{ dark, toggle }}>{children}</ThemeContext.Provider>;
 }

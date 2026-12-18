@@ -7,6 +7,7 @@ import { BrokerStockDetail } from "./BrokerStockDetail";
 import FloorsheetLiveToday from "@/components/floorsheet/FloorsheetLiveToday";
 import ZeroSumFloorsheet from "@/components/broker/ZeroSumFloorsheet";
 import BrokerAccumulation from "@/components/broker/BrokerAccumulation";
+import { readCache, writeCache } from "@/lib/clientCache";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -123,22 +124,26 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 // ─── Stock Wise Table ──────────────────────────────────────────────────────
 
 function StockWiseTab({ range }: { range: TimeRange }) {
-  const [data, setData] = useState<StockWiseResp | null>(null);
-  const [loading, setLoading] = useState(true);
   const [sort, setSort] = useState<SortKey>("turnover");
+  const cacheKey = `ba:stockwise:${range}:${sort}`;
+  const [data, setData] = useState<StockWiseResp | null>(() => readCache<StockWiseResp>(cacheKey));
+  const [loading, setLoading] = useState(() => !readCache<StockWiseResp>(cacheKey));
   const [query, setQuery] = useState("");
   const [lastFetched, setLastFetched] = useState<number | null>(null);
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 50;
 
   const fetchWithRange = useCallback(async () => {
+    const key = `ba:stockwise:${range}:${sort}`;
+    const cached = readCache<StockWiseResp>(key);
+    if (cached) setData(cached);
     setLoading(true);
     try {
       const bust = Date.now();
       const res = await fetch(`/api/stock-wise?range=${range}&sort=${sort}&_t=${bust}`, { cache: "no-store" });
       const d: any = await res.json();
-      if (d.stocks && d.stocks.length > 0) {
-        setData({
+      if (d && !d.error && d.stocks && d.stocks.length > 0) {
+        const next: StockWiseResp = {
           date: d.date,
           from: d.from,
           to: d.to,
@@ -161,17 +166,18 @@ function StockWiseTab({ range }: { range: TimeRange }) {
           })),
           source: d.source,
           priceSnapshotNote: d.priceSnapshotNote,
-        });
+        };
+        setData(next);
+        writeCache(key, next);
         setLastFetched(Date.now());
-      } else {
-        setData({
-          date: d.date || range,
+      } else if (!cached) {
+        setData((prev) => prev ?? {
+          date: d?.date || range,
           stocks: [],
-          source: d.source || "database",
+          source: d?.source || "database",
         });
-        setLastFetched(Date.now());
       }
-    } catch { setData(null); }
+    } catch { /* keep old data */ }
     setLoading(false);
   }, [sort, range]);
 
@@ -192,7 +198,7 @@ function StockWiseTab({ range }: { range: TimeRange }) {
   const safePage = Math.min(page, totalPages - 1);
   const visible = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <div className="flex items-center justify-center py-16">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
@@ -415,8 +421,9 @@ function BrokerWiseTab({ range }: { range: TimeRange }) {
     const saved = localStorage.getItem("axion_selectedBroker");
     return saved ? JSON.parse(saved) : { broker: "1", name: "" };
   });
-  const [data, setData] = useState<BrokerWiseResp | null>(null);
-  const [loading, setLoading] = useState(false);
+  const bwKey = `ba:brokerwise:${selected?.broker ?? "1"}:${range}`;
+  const [data, setData] = useState<BrokerWiseResp | null>(() => readCache<BrokerWiseResp>(bwKey));
+  const [loading, setLoading] = useState(() => !readCache<BrokerWiseResp>(bwKey));
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [favs, setFavs] = useState<string[]>([]);
@@ -436,10 +443,12 @@ function BrokerWiseTab({ range }: { range: TimeRange }) {
 
   // Load brokers on mount — sort: #1 first, then numeric 2-100, then A-Z by name
   useEffect(() => {
+    const cachedList = readCache<BrokerOption[]>("ba:brokers");
+    if (cachedList?.length) setBrokers(cachedList);
     fetch("/api/merolagani-broker")
       .then((r) => r.json())
       .then((d) => {
-        if (d.brokers) {
+        if (d.brokers && d.brokers.length) {
           const list = d.brokers.map((b: { broker: string; name: string }) => ({ broker: b.broker, name: b.name }));
           list.sort((a: { broker: string; name: string }, b: { broker: string; name: string }) => {
             const aNum = parseInt(a.broker, 10);
@@ -450,6 +459,7 @@ function BrokerWiseTab({ range }: { range: TimeRange }) {
             return a.name.localeCompare(b.name);
           });
           setBrokers(list);
+          writeCache("ba:brokers", list);
           // Fill in broker 1 name if selected but name is empty
           setSelected((prev) => {
             if (prev?.broker === "1" && !prev.name) {
@@ -463,13 +473,19 @@ function BrokerWiseTab({ range }: { range: TimeRange }) {
       .catch(() => {});
   }, []);
 
-  // Fetch broker-wise data when selection or range changes (auto-refresh 5s)
+  // Fetch broker-wise data when selection or range changes; keep cached/last data
   useEffect(() => {
     if (!selected) { setData(null); return; }
+    const key = `ba:brokerwise:${selected.broker}:${range}`;
+    const cached = readCache<BrokerWiseResp>(key);
+    if (cached) setData(cached);
     const fetchData = () => {
       fetch(`/api/broker-wise/${selected.broker}?range=${range}`)
-        .then((r) => r.json())
-        .then((d) => { setData(d); setLoading(false); })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && !d.error && (d.history || d.totals)) { setData(d); writeCache(key, d); }
+          setLoading(false);
+        })
         .catch(() => setLoading(false));
     };
     setLoading(true);
@@ -550,14 +566,14 @@ function BrokerWiseTab({ range }: { range: TimeRange }) {
         </div>
       )}
 
-      {loading && (
+      {loading && !data && (
         <div className="flex items-center justify-center py-12">
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
           <span className="ml-3 text-sm text-muted">Loading broker data...</span>
         </div>
       )}
 
-      {selected && !loading && data && (
+      {selected && data && (
         <div className="rounded-lg border border-border bg-surface p-3">
           {/* Compact header + inline stats */}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
@@ -604,17 +620,25 @@ function BrokerWiseTab({ range }: { range: TimeRange }) {
 // ─── Summary Tab ───────────────────────────────────────────────────────────
 
 function SummaryTab({ range }: { range: TimeRange }) {
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `ba:summary:${range}`;
+  const [data, setData] = useState<any>(() => readCache<any>(cacheKey));
+  const [loading, setLoading] = useState(() => !readCache<any>(cacheKey));
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 50;
 
   useEffect(() => {
     setPage(0);
+    const key = `ba:summary:${range}`;
+    const cached = readCache<any>(key);
+    if (cached) setData(cached);
     const fetchData = () => {
       fetch(`/api/stock-summary?range=${range}`)
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { setData(d); setLoading(false); })
+        .then((d) => {
+          if (d && !d.error && (d.stocks?.length || cached)) { setData(d); if (d.stocks?.length) writeCache(key, d); }
+          else if (d && !d.error && !cached) setData(d);
+          setLoading(false);
+        })
         .catch(() => setLoading(false));
     };
     setLoading(true);
@@ -622,7 +646,7 @@ function SummaryTab({ range }: { range: TimeRange }) {
     // No polling: stored daily snapshot, refetch on range change.
   }, [range]);
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <div className="flex items-center justify-center py-16">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
@@ -780,6 +804,9 @@ function BrokerFavoriteTab({ brokers, range }: { brokers: BrokerOption[]; range:
       setStocks({});
       return;
     }
+    const cacheKey = `ba:fav:${favs.join(",")}:${range}`;
+    const cached = readCache<{ cards: Record<string, any>; stocks: Record<string, any[]> }>(cacheKey);
+    if (cached) { setCards(cached.cards || {}); setStocks(cached.stocks || {}); }
     const fetchData = () => {
       Promise.all(
         favs.map((code) =>
@@ -793,27 +820,34 @@ function BrokerFavoriteTab({ brokers, range }: { brokers: BrokerOption[]; range:
           ])
         )
       ).then((results) => {
-        const brokerCards: Record<string, any> = {};
-        const brokerStocks: Record<string, any[]> = {};
+        const brokerCards: Record<string, any> = { ...(cached?.cards || {}) };
+        const brokerStocks: Record<string, any[]> = { ...(cached?.stocks || {}) };
         favs.forEach((code, i) => {
-          brokerCards[code] = results[i][0];
+          const card = results[i][0];
+          if (card && !card.error) brokerCards[code] = card;
+          else if (!(code in brokerCards)) brokerCards[code] = null;
           const apiStocks = results[i][1]?.stocks || [];
-          brokerStocks[code] = apiStocks
-            .map((stock: any) => ({
-              symbol: stock.symbol || stock.name || 'UNKNOWN',
-              buyAmt: stock.buyAmt || 0,
-              sellAmt: stock.sellAmt || 0,
-              buyQty: stock.buyQty || 0,
-              sellQty: stock.sellQty || 0,
-              netAmt: stock.netAmt || 0,
-            }))
-            .sort((a: any, b: any) => (b.netAmt || 0) - (a.netAmt || 0))
-            .slice(0, 25);
+          if (apiStocks.length) {
+            brokerStocks[code] = apiStocks
+              .map((stock: any) => ({
+                symbol: stock.symbol || stock.name || 'UNKNOWN',
+                buyAmt: stock.buyAmt || 0,
+                sellAmt: stock.sellAmt || 0,
+                buyQty: stock.buyQty || 0,
+                sellQty: stock.sellQty || 0,
+                netAmt: stock.netAmt || 0,
+              }))
+              .sort((a: any, b: any) => (b.netAmt || 0) - (a.netAmt || 0))
+              .slice(0, 25);
+          } else if (!brokerStocks[code]) {
+            brokerStocks[code] = [];
+          }
         });
         setCards(brokerCards);
         setStocks(brokerStocks);
+        writeCache(cacheKey, { cards: brokerCards, stocks: brokerStocks });
         setLoading(false);
-      });
+      }).catch(() => setLoading(false));
     };
     setLoading(true);
     fetchData();
@@ -1012,8 +1046,8 @@ export default function BrokerAnalysisPage() {
   const [tab, setTab] = useState<"stock" | "broker" | "flow" | "summary" | "accumulation" | "floorsheet-live" | "zero-sum" | "favorite" | "performance">("stock");
   const [range, setRange] = useState<TimeRange>("1D");
   const [mounted, setMounted] = useState(false);
-  const [brokers, setBrokers] = useState<BrokerOption[]>([]);
-  const [coverage, setCoverage] = useState<{ days: number; firstDate: string | null; lastDate: string | null; targetDays: number } | null>(null);
+  const [brokers, setBrokers] = useState<BrokerOption[]>(() => readCache<BrokerOption[]>("ba:brokers") ?? []);
+  const [coverage, setCoverage] = useState<{ days: number; firstDate: string | null; lastDate: string | null; targetDays: number } | null>(() => readCache("ba:coverage"));
   // Broker data saves automatically at 3:10 PM NPT. No manual sync button.
   // No 5s polling: broker data is a daily snapshot saved at 3:10 PM NPT.
   // Tabs refetch from the DB when the range or selection changes.
@@ -1023,7 +1057,7 @@ export default function BrokerAnalysisPage() {
   useEffect(() => {
     fetch("/api/broker-coverage")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d && !d.error) setCoverage(d); })
+      .then((d) => { if (d && !d.error) { setCoverage(d); writeCache("ba:coverage", d); } })
       .catch(() => {});
   }, []);
 
@@ -1031,8 +1065,10 @@ export default function BrokerAnalysisPage() {
     fetch("/api/merolagani-broker")
       .then((r) => r.json())
       .then((d) => {
-        if (d.brokers) {
-          setBrokers(d.brokers.map((b: { broker: string; name: string }) => ({ broker: b.broker, name: b.name })));
+        if (d.brokers && d.brokers.length) {
+          const list = d.brokers.map((b: { broker: string; name: string }) => ({ broker: b.broker, name: b.name }));
+          setBrokers(list);
+          writeCache("ba:brokers", list);
         }
       })
       .catch(() => {});

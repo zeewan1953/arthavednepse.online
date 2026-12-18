@@ -16,6 +16,8 @@ export type DbUser = {
   name: string | null;
   verified: number;
   createdAt: number;
+  profilePicture?: string | null;
+  uniqueId?: string | null;
 };
 
 /** Placeholder domain used when a person signs up with a mobile number only. */
@@ -49,7 +51,7 @@ export function verifyPassword(password: string, stored: string | null | undefin
 
 /* ───────────────────────── Users ───────────────────────── */
 
-const USER_COLS = "id, email, mobile, name, verified, createdAt";
+const USER_COLS = "id, email, mobile, name, verified, createdAt, profilePicture, uniqueId";
 
 export async function findUserByEmail(email: string): Promise<(DbUser & { passwordHash: string }) | null> {
   const r = await db.execute({
@@ -162,6 +164,7 @@ export async function emailExists(email: string): Promise<boolean> {
 /* ───────────────────────── Sessions ───────────────────────── */
 
 export async function startSession(user: DbUser): Promise<string> {
+  await ensureUserProfile(user);
   const expiresAt = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
   // Signed token: the middleware can verify it without a database call.
   const token = await signSessionToken({ uid: user.id, exp: expiresAt });
@@ -213,12 +216,31 @@ export async function getSessionUser(): Promise<DbUser | null> {
   return user ? (user as unknown as DbUser) : null;
 }
 
+/** Every account gets one profile row keyed by the same user id. */
+export function makeUniqueId(userId: string): string {
+  return "U" + String(userId).replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+}
+
+export async function ensureUserProfile(user: DbUser): Promise<DbUser> {
+  let uniqueId = user.uniqueId ?? null;
+  if (!uniqueId) {
+    uniqueId = makeUniqueId(user.id);
+    try {
+      await db.execute({ sql: "UPDATE users SET uniqueId = ? WHERE id = ? AND (uniqueId IS NULL OR uniqueId = '')", args: [uniqueId, user.id] });
+    } catch { /* column is added by the schema migration */ }
+    user.uniqueId = uniqueId;
+  }
+  return user;
+}
+
 /** Turns a user row into the shape the browser may see. */
 export function publicUser(user: DbUser) {
   return {
     name: user.name ?? (displayEmail(user.email)?.split("@")[0] ?? user.mobile ?? "User"),
     email: displayEmail(user.email),
     mobile: user.mobile,
+    uniqueId: user.uniqueId ?? null,
+    profilePicture: user.profilePicture ?? null,
   };
 }
 
@@ -272,6 +294,14 @@ export function verifyResetToken(token: string, email: string): boolean {
 export function maskedMobile(mobile: string): string {
   if (mobile.length !== 10) return mobile;
   return `${mobile.slice(0, 2)}******${mobile.slice(-2)}`;
+}
+
+/** ram@example.com -> r*m@example.com */
+export function maskedEmail(email: string): string {
+  const [name, domain] = email.split("@");
+  if (!domain) return email;
+  const shown = name.length <= 2 ? name[0] + "*" : `${name[0]}${"*".repeat(Math.min(name.length - 2, 6))}${name.slice(-1)}`;
+  return `${shown}@${domain}`;
 }
 
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -379,8 +409,13 @@ export async function sendOtpSms(mobile: string, code: string): Promise<{ delive
   };
 }
 
+/** True when at least one email sender is configured. */
+export function isEmailServiceConfigured(): boolean {
+  return Boolean((process.env.BREVO_API_KEY && (process.env.EMAIL_FROM ?? process.env.BREVO_FROM)) || process.env.RESEND_API_KEY);
+}
+
 /**
- * Sends the reset code by email.
+ * Sends the OTP code by email.
  * Brevo (BREVO_API_KEY + EMAIL_FROM) is first choice: free plan sends
  * 300 emails/day and the sender is your own verified email, no domain needed.
  * Resend (RESEND_API_KEY) is the fallback; without a verified domain it can
@@ -389,9 +424,9 @@ export async function sendOtpSms(mobile: string, code: string): Promise<{ delive
  * returned to the browser screen.
  */
 export async function sendOtpEmail(email: string, code: string, opts?: { subject?: string }): Promise<{ delivered: boolean; devCode?: string; note?: string }> {
-  const subject = opts?.subject ?? "Your Arthaved Nepse password reset code";
+  const subject = opts?.subject ?? "Your Arthaved Nepse verification code";
   const text = `${code} is your Arthaved Nepse code. It expires in 5 minutes. Do not share it with anyone.`;
-  const html = `<p style="font-family:Arial,sans-serif;font-size:15px">Your Arthaved Nepse code is:</p><p style="font-family:Arial,sans-serif;font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p><p style="font-family:Arial,sans-serif;font-size:14px">It expires in 5 minutes. Do not share it with anyone.</p>`;
+  const html = `<div style="font-family:Arial,sans-serif;text-align:center;padding:12px 0"><img src="https://axtionnepse.vercel.app/arthaved-nepse-mark.webp" alt="Arthaved Nepse" height="44" style="height:44px;width:auto" /></div><p style="font-family:Arial,sans-serif;font-size:15px">Your Arthaved Nepse code is:</p><p style="font-family:Arial,sans-serif;font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p><p style="font-family:Arial,sans-serif;font-size:14px">It expires in 5 minutes. Do not share it with anyone.</p>`;
 
   const brevoKey = process.env.BREVO_API_KEY;
   const brevoFrom = process.env.EMAIL_FROM ?? process.env.BREVO_FROM;
@@ -434,7 +469,7 @@ export async function sendOtpEmail(email: string, code: string, opts?: { subject
   }
 
   console.log(`[reset-otp] ${email} -> ${code}`);
-  return { delivered: false, devCode: code, note: "Email service is not set up yet, so the code is only in the server log." };
+  return { delivered: false, devCode: code, note: "Could not send the code to your email. Please try again later." };
 }
 
 /** "Name <a@b.c>" or "a@b.c" -> { name, email } for Brevo. */

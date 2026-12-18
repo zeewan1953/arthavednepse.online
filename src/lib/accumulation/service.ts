@@ -43,6 +43,7 @@ import {
   type SessionFlow,
 } from "./engine";
 import { latestBacktestVerdict } from "./backtest";
+import { queryRows } from "@/lib/charting/store";
 
 export const AD_DATASET = "broker-stock-flow";
 
@@ -197,13 +198,16 @@ export async function analyseStock(
   latestDate: string | null;
   isStale: boolean;
   rows: BrokerRow[];
+  longSessions: SessionFlow[];
+  longRows: BrokerRow[];
 }> {
   const n = periodSessions(period);
   const dates = await getBrokerAggDates(120).catch(() => [] as string[]);
   const ascending = [...dates].sort();
   const windowDates = lastSessions(ascending, Math.max(n, 1));
+  const longDates = lastSessions(ascending, 60);
   const latest = ascending[ascending.length - 1] ?? null;
-  const fromDate = windowDates[0] ?? latest ?? nptToday();
+  const fromDate = longDates[0] ?? windowDates[0] ?? latest ?? nptToday();
   const rowsRes = await requestData({
     dataset: AD_DATASET,
     symbol,
@@ -217,6 +221,9 @@ export async function analyseStock(
   const win = new Set(windowDates);
   const scoped = rows.filter((r) => win.has(r.tradeDate));
   const sessions = aggregateBySession(scoped, symbol.toUpperCase());
+  const longSet = new Set(longDates);
+  const longScoped = rows.filter((r) => longSet.has(r.tradeDate));
+  const longSessions = aggregateBySession(longScoped, symbol.toUpperCase());
   const bars = await fetchBars(symbol).catch(() => [] as OhlcBar[]);
   // Stock netQty is ~0 by market construction (floorsheet identity:
   // every buy has a seller), so its sign is meaningless here. The
@@ -243,7 +250,7 @@ export async function analyseStock(
         latestIsStale: isStale,
       })
     : null;
-  return { analysis, sessions, bars, latestDate: latest, isStale, rows: scoped };
+  return { analysis, sessions, bars, latestDate: latest, isStale, rows: scoped, longSessions, longRows: longScoped };
 }
 
 /** Persist one daily decision for a stock, only for a new verified
@@ -331,28 +338,59 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
   // every symbol and the slice(0, limit*6) cut was effectively
   // arbitrary order — strong candidates often never reached scoring,
   // which is why lists came back short or empty.
-  const ranked = directionalBalanceBySymbol(scoped, params.direction)
-    .slice(0, Math.max(limit * 8, 40))
-    .map((x) => ({ sym: x.symbol }));
+  const rankedAll = directionalBalanceBySymbol(scoped, params.direction);
+  const wantCandidates = Math.max(limit * 3, 12);
+  // Only ordinary stocks are analysed: mutual funds, debentures and bonds are
+  // different instruments and were polluting both lists (e.g. ADBLD83,
+  // NICFC, RBBF40, MMF1). Instrument type comes from the chart DB symbols
+  // table (kind = stock | mutual_fund | debenture | index ...).
+  const kindMap = new Map<string, string>();
+  const nameMap = new Map<string, string>();
+  try {
+    const allSyms = [...new Set(scoped.map((r) => r.stockSymbol.toUpperCase()))];
+    for (let i = 0; i < allSyms.length; i += 400) {
+      const part = allSyms.slice(i, i + 400);
+      const ph = part.map(() => "?").join(",");
+      const rows = await queryRows(`SELECT symbol, kind, name FROM symbols WHERE symbol IN (${ph})`, part);
+      for (const r of rows) {
+        const sy = String(r.symbol).toUpperCase();
+        kindMap.set(sy, String(r.kind ?? ""));
+        if (r.name) nameMap.set(sy, String(r.name));
+      }
+    }
+  } catch { /* symbols table unavailable: keep all candidates */ }
+  const ordinary = rankedAll.filter((x) => {
+    const k = kindMap.get(x.symbol.toUpperCase());
+    if (!k) return true; // unknown kind: do not drop data
+    return k === "stock";
+  });
+  const ranked = ordinary.slice(0, wantCandidates).map((x) => ({ sym: x.symbol }));
   const hasBacktest = await latestBacktestVerdict().then((v) => v?.verdict === "validated").catch(() => false);
   const mkt = await marketChangePct().catch(() => null);
 
   const scored: Array<{ a: StockAnalysis; spark: TopItem["spark"] }> = [];
-  for (const { sym } of ranked) {
-    const sessions = aggregateBySession(scoped, sym);
-    if (!sessions.length) continue;
-    const bars = await fetchBars(sym).catch(() => [] as OhlcBar[]);
-    const pv = priceVolumeConfirm(bars, params.direction, windowDates);
-    const sectorRow = await getStockSector(sym).catch(() => null);
-    const sector = sectorConfirmFor(sectorRow?.sector ?? null, pv.priceChangePct, null);
-    const a = scoreStock({
-      symbol: sym, sessions, direction: params.direction, pv, sector,
-      participation: participationBalance(sessions),
-      marketChangePct: mkt, hasBacktest, latestIsStale: false,
-    });
-    const closeByDate = new Map(bars.map((b) => [b.tradeDate, b.close]));
-    const spark = sessions.map((s) => ({ date: s.date, close: closeByDate.get(s.date) ?? null, netQty: s.netQty }));
-    scored.push({ a, spark });
+  // Run the per-symbol lookups in small parallel batches (was sequential →
+  // ~9-11s cold). Order of results is kept by collecting each batch in order.
+  const BATCH = 8;
+  for (let i = 0; i < ranked.length; i += BATCH) {
+    const chunk = ranked.slice(i, i + BATCH);
+    const part = await Promise.all(chunk.map(async ({ sym }): Promise<{ a: StockAnalysis; spark: TopItem["spark"] } | null> => {
+      const sessions = aggregateBySession(scoped, sym);
+      if (!sessions.length) return null;
+      const bars = await fetchBars(sym).catch(() => [] as OhlcBar[]);
+      const pv = priceVolumeConfirm(bars, params.direction, windowDates);
+      const sectorRow = await getStockSector(sym).catch(() => null);
+      const sector = sectorConfirmFor(sectorRow?.sector ?? null, pv.priceChangePct, null);
+      const a = scoreStock({
+        symbol: sym, sessions, direction: params.direction, pv, sector,
+        participation: participationBalance(sessions),
+        marketChangePct: mkt, hasBacktest, latestIsStale: false,
+      });
+      const closeByDate = new Map(bars.map((b) => [b.tradeDate, b.close]));
+      const spark = sessions.map((s) => ({ date: s.date, close: closeByDate.get(s.date) ?? null, netQty: s.netQty }));
+      return { a, spark };
+    }));
+    for (const x of part) if (x) scored.push(x);
   }
 
   const byScore = (x: { a: StockAnalysis }, y: { a: StockAnalysis }) => y.a.score.total - x.a.score.total;
@@ -364,7 +402,7 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
     const sectorRow = await getStockSector(a.symbol).catch(() => null);
     return {
       symbol: a.symbol,
-      companyName: name,
+      companyName: name ?? nameMap.get(a.symbol.toUpperCase()) ?? null,
       sector: sectorRow?.sector ?? null,
       score: a.score.total,
       scoreBand: a.scoreBand,
@@ -387,10 +425,10 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
     };
   };
 
-  const items: TopItem[] = [];
-  for (const q of qualified) items.push(await toItem(q));
-  const nearMiss: TopItem[] = [];
-  for (const q of nearMissScored) nearMiss.push(await toItem(q));
+  const [items, nearMiss] = await Promise.all([
+    Promise.all(qualified.map((q) => toItem(q))),
+    Promise.all(nearMissScored.map((q) => toItem(q))),
+  ]);
 
   const watchlist = scored
     .filter((x) => !x.a.qualified && x.a.phase.oneDaySpike)
@@ -398,7 +436,7 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
     .slice(0, 5)
     .map((x) => ({ symbol: x.a.symbol, reason: "Sudden spike — not sustained", score: x.a.score.total, status: x.a.status }));
 
-  for (const { a } of qualified) {
+  await Promise.all(qualified.map(async ({ a }) => {
     const symRows = scoped.filter((r) => r.stockSymbol === a.symbol);
     const symSessions = aggregateBySession(symRows, a.symbol);
     await persistStockDecision(a.symbol, params.period, {
@@ -407,7 +445,7 @@ export async function getTopList(params: TopListParams): Promise<TopListResult> 
       rows: symRows,
       latestDate: latest,
     }).catch(() => false);
-  }
+  }));
 
   return {
     ok: true,

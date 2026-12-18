@@ -55,7 +55,7 @@ function positive(v: unknown): number | null {
 /** One stock's full daily history straight from NEPSE, oldest first. */
 export async function getStockDailyDirect(symbol: string): Promise<DirectBar[]> {
   const sym = symbol.toUpperCase();
-  return cached(`direct-stock-${sym}`, 60_000, async () => {
+  return cached(`direct-stock-${sym}`, 10 * 60_000, async () => {
     // Stored provider_id first: some traded symbols are missing from the
     // keymap/live feeds resolveSecurityId relies on, yet NEPSE still serves
     // their price history by the stored id. Fall back to the keymap only
@@ -108,7 +108,7 @@ export async function getStockDailyDirect(symbol: string): Promise<DirectBar[]> 
 /** One index's full daily history straight from NEPSE, oldest first. */
 export async function getIndexDailyDirect(symbol: string): Promise<DirectBar[]> {
   const sym = symbol.toUpperCase();
-  return cached(`direct-index-${sym}`, 60_000, async () => {
+  return cached(`direct-index-${sym}`, 10 * 60_000, async () => {
     const id = await getProviderId(sym).catch(() => null);
     if (!id) return [];
     const out: DirectBar[] = [];

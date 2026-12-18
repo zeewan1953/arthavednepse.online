@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { readCache, writeCache } from "@/lib/clientCache";
 import { BrokerStocksGrid } from "@/components/BrokerStocksGrid";
 import { BrokerStockActivityChart } from "@/components/BrokerStockActivityChart";
 import { RANGE_LABELS } from "@/lib/trading-constants";
@@ -32,8 +33,15 @@ type RangeData = {
 
 export function BrokerPerformanceSection() {
   const [selectedRange, setSelectedRange] = useState<TimeRange>("1D");
-  const [rangeData, setRangeData] = useState<Record<TimeRange, RangeData>>({} as any);
-  const [loading, setLoading] = useState(true);
+  const [rangeData, setRangeData] = useState<Record<TimeRange, RangeData>>(() => {
+    const init = {} as Record<TimeRange, RangeData>;
+    for (const r of ["1D", "3D", "1W", "1M", "3M"] as TimeRange[]) {
+      const c = readCache<RangeData>(`ba:perf:${r}`);
+      if (c) init[r] = c;
+    }
+    return init;
+  });
+  const [loading, setLoading] = useState(() => !readCache<RangeData>("ba:perf:1D"));
   const [sortBy, setSortBy] = useState<"buyAmt" | "sellAmt" | "netAmt" | "turnover">("netAmt");
   const [expandedBroker, setExpandedBroker] = useState<string | null>(null);
 
@@ -58,6 +66,7 @@ export function BrokerPerformanceSection() {
                   topBrokerSell: data.topBrokerSell,
                 };
                 setRangeData((prev) => ({ ...prev, [range]: entry }));
+                writeCache(`ba:perf:${range}`, entry);
                 setLoading(false);
               }
             } catch (error) {

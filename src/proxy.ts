@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken } from "@/lib/session-token";
+import { verifyTermsToken } from "@/lib/terms-cookie";
+import { CURRENT_TERMS_VERSION } from "@/lib/terms";
 
 const SESSION_COOKIE = "an_session";
 
@@ -50,6 +52,21 @@ export async function proxy(req: NextRequest) {
     url.search = "";
     if (pathname !== "/") url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
+  }
+
+  // Terms & Conditions gate: a signed-in user who has not accepted the current
+  // version is sent to /terms before any protected page opens.
+  const termsAllowed = pathname === "/terms" || pathname.startsWith("/terms/");
+  if (!termsAllowed) {
+    const termsToken = req.cookies.get("an_terms")?.value;
+    const terms = await verifyTermsToken(termsToken);
+    if (!terms || terms.uid !== session.uid || terms.version !== CURRENT_TERMS_VERSION) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/terms";
+      url.search = "";
+      if (pathname !== "/") url.searchParams.set("next", pathname + search);
+      return NextResponse.redirect(url);
+    }
   }
 
   return NextResponse.next();

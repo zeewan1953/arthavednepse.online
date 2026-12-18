@@ -3,7 +3,8 @@ import { fetchMeroLaganiSummary, calcMeroPercent } from "@/lib/merolagani";
 import { getNepse, safeNepseCall, cached, getDailyTradeStats } from "@/lib/nepse";
 import { getIndexDaily } from "@/lib/db";
 import { getDailyBars } from "@/lib/charting/store";
-import { rsi as chartRsi, macd as chartMacd } from "@/lib/charting/indicators";
+import { buildHistory } from "@/lib/charting/udf";
+import { rsi as chartRsi, macd as chartMacd, atr as chartAtr } from "@/lib/charting/indicators";
 import type { Bar as ChartBar } from "@/lib/charting/indicators";
 
 export const runtime = "nodejs";
@@ -61,6 +62,7 @@ type Summary = {
   trend: "Bullish" | "Bearish" | "Neutral";
   rsi: number | null;
   macd: Macd | null;
+  atr: number | null;
   pivot: Pivot | null;
   sparkline: number[];
   confidence: number;
@@ -125,9 +127,18 @@ async function fetchIndex(): Promise<IndexInfo | null> {
     const idx = list.find((i) => i.index === "NEPSE Index");
     if (idx) {
       const current = Number(idx.currentValue ?? idx.close ?? 0);
-      const previousClose = Number(idx.previousClose ?? current);
       if (current) {
-        const change = Number(idx.change ?? current - previousClose);
+        let rawPrev = Number(idx.previousClose ?? 0);
+        let change = Number(idx.change ?? 0);
+        // Some NEPSE responses return previousClose = current (or 0) while
+        // still giving a real change. Rebuild prev from current - change so
+        // the day-change % is accurate.
+        if (!Number.isFinite(rawPrev) || rawPrev <= 0 || Math.abs(rawPrev - current) < 0.01) {
+          if (Number.isFinite(change) && change !== 0) rawPrev = current - change;
+          else rawPrev = current;
+        }
+        if (!Number.isFinite(change) || change === 0) change = current - rawPrev;
+        const previousClose = rawPrev;
         return {
           currentValue: current,
           previousClose,
@@ -149,12 +160,19 @@ async function fetchIndex(): Promise<IndexInfo | null> {
     if (rows.length >= 2) {
       const last = rows[rows.length - 1];
       const prev = rows[rows.length - 2];
-      const change = Number(last.change) || round2(last.close - prev.close);
+      let change = Number(last.change) || round2(last.close - prev.close);
+      let prevClose = Number(prev.close);
+      // Guard against a stored prev row equal to the latest close while a
+      // real change value exists: rebuild prev = close - change.
+      if (!Number.isFinite(prevClose) || prevClose <= 0 || (Math.abs(prevClose - last.close) < 0.01 && change !== 0)) {
+        prevClose = last.close - change;
+      }
+      if (!change) change = last.close - prevClose;
       return {
         currentValue: last.close,
-        previousClose: prev.close,
+        previousClose: prevClose,
         change: round2(change),
-        changePct: prev.close ? round2((change / prev.close) * 100) : 0,
+        changePct: prevClose ? round2((change / prevClose) * 100) : 0,
         dayHigh: last.high || last.close,
         dayLow: last.low || last.close,
         week52High: Math.max(...rows.map((r) => r.high || r.close)),
@@ -257,7 +275,7 @@ const EMPTY_INDEX: IndexInfo = {
   dayHigh: 0, dayLow: 0, week52High: 0, week52Low: 0,
 };
 
-async function analyze(stocks: LiveStock[], idx: IndexInfo | null, history: Point[]): Promise<Summary> {
+async function analyze(stocks: LiveStock[], idx: IndexInfo | null, history: Point[], atrBars: ChartBar[] = []): Promise<Summary> {
   // Overall stats (transactions, scrips, market cap) from MeroLagani.
   let totalTransactions = 0;
   let totalScripsTraded = 0;
@@ -311,6 +329,9 @@ async function analyze(stocks: LiveStock[], idx: IndexInfo | null, history: Poin
     signal: macdPts.signal[macdPts.signal.length - 1]?.value ?? 0,
     histogram: macdPts.hist[macdPts.hist.length - 1]?.value ?? 0,
   } : null;
+  // ATR needs real high/low bars (daily index bars built above).
+  const atrPts = atrBars.length >= 15 ? chartAtr(atrBars, 14) : [];
+  const atr = atrPts.length ? round2(atrPts[atrPts.length - 1].value) : null;
   const pivot = idx ? calcPivot(idx) : null;
   const sparkline = closes.slice(-30);
 
@@ -458,6 +479,7 @@ async function analyze(stocks: LiveStock[], idx: IndexInfo | null, history: Poin
     trend,
     rsi,
     macd,
+    atr,
     pivot,
     sparkline,
     confidence,
@@ -496,13 +518,18 @@ export async function GET() {
       // first (ohlcv_daily via UDF has years). index_daily is thin (3 days),
       // so prefer the UDF daily series when it has enough bars.
       let history: Point[] = [];
+      let atrBars: ChartBar[] = [];
       try {
-        const base = process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3121";
-        const r = await fetch(`${base}/api/chart/udf/history?symbol=${encodeURIComponent("NEPSE INDEX")}&resolution=1D&countback=1200&adjust=adj`, { cache: "no-store" });
-        if (r.ok) {
-          const j: any = await r.json();
-          if (j?.s === "ok" && Array.isArray(j.c) && j.c.length >= 35) {
-            history = j.c.map((v: number, i: number) => [(j.t?.[i] ?? i) * 1000, v] as Point);
+        // Use the same builder the chart uses (no HTTP self-fetch, which breaks
+        // on serverless). Full daily series (ADJ) so the dashboard RSI/MACD/ATR
+        // match the chart's indicator values.
+        const payload: any = await buildHistory("NEPSE INDEX", "1D", 0, 0, 4000, "adj");
+        if (payload?.s === "ok" && Array.isArray(payload.c) && payload.c.length >= 35) {
+          history = payload.c.map((v: number, i: number) => [(payload.t?.[i] ?? i) * 1000, v] as Point);
+          if (Array.isArray(payload.o) && Array.isArray(payload.h) && Array.isArray(payload.l)) {
+            atrBars = payload.t.map((t: number, i: number) => ({
+              t: Number(t), o: Number(payload.o[i]), h: Number(payload.h[i]), l: Number(payload.l[i]), c: Number(payload.c[i]), v: 0,
+            })).filter((b: ChartBar) => [b.o, b.h, b.l, b.c].every((n) => Number.isFinite(n) && n > 0));
           }
         }
       } catch { /* fall through */ }
@@ -511,21 +538,27 @@ export async function GET() {
         // chart reads). Keeps RSI/MACD alive when the self-fetch times out
         // or returns a short series.
         try {
-          const rows = await getDailyBars("NEPSE INDEX", 0, 0, 1200);
+          const rows = await getDailyBars("NEPSE INDEX", 0, 0, 4000);
           if (rows.length >= 35) {
-            history = rows
-              .filter((r) => r.close != null && r.close > 0)
-              .map((r) => [Date.parse(`${r.tradeDate}T15:00:00+05:45`), Number(r.close)] as Point);
+            const valid = rows.filter((r) => r.close != null && r.close > 0);
+            history = valid.map((r) => [Date.parse(`${r.tradeDate}T15:00:00+05:45`), Number(r.close)] as Point);
+            atrBars = valid.map((r) => {
+              const c = Number(r.close);
+              return {
+                t: Math.floor(Date.parse(`${r.tradeDate}T00:00:00Z`) / 1000),
+                o: Number(r.open ?? c), h: Number(r.high ?? c), l: Number(r.low ?? c), c, v: 0,
+              };
+            });
           }
         } catch { /* fall through */ }
       }
       if (history.length < 2) {
-        const dbHistory = await getIndexDaily("NEPSE Index", 260).catch(() => []);
+        const dbHistory = await getIndexDaily("NEPSE Index", 2000).catch(() => []);
         history = dbHistory.map((r) => [Date.parse(`${r.tradeDate}T15:00:00+05:45`), r.close]);
       }
       if (history.length < 2) history = await fetchHistory();
       const [stocks, idx] = await Promise.all([fetchLive(), fetchIndex()]);
-      return analyze(stocks, idx, history);
+      return analyze(stocks, idx, history, atrBars);
     });
     return NextResponse.json(jsonSafe(summary));
   } catch (err) {

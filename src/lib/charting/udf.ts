@@ -402,13 +402,14 @@ function intradayPayload(bars: AggBar[]): HistoryPayload {
 
  *  NEPSE wins on any date both sides have. Nothing else is ever drawn. */
 
-async function mergedDaily(symbol: string, isIndex: boolean): Promise<BarRow[]> {
+async function mergedDaily(symbol: string, isIndex: boolean, countback?: number): Promise<BarRow[]> {
 
-  const [direct, stored] = await Promise.all([
+      const storedLimit = countback && countback > 0 ? Math.max(countback * 2, 500) : 8000;
+    const [direct, stored] = await Promise.all([
 
     (isIndex ? getIndexDailyDirect(symbol) : getStockDailyDirect(symbol)).catch(() => [] as BarRow[]),
 
-    getDailyBars(symbol.toUpperCase(), 0, 0, 8000).catch(() => [] as BarRow[]),
+    getDailyBars(symbol.toUpperCase(), 0, 0, storedLimit).catch(() => [] as BarRow[]),
 
   ]);
 
@@ -542,7 +543,7 @@ export async function buildHistory(
 
   countback?: number,
 
-  adjust: "adj" | "unadj" = "adj",
+  adjust: "adj" | "unadj" = "unadj",
 
 ): Promise<HistoryPayload> {
 
@@ -772,7 +773,7 @@ export async function buildHistory(
 
   const dailyCount = countback ? countback * factor : undefined;
 
-  let rows = await mergedDaily(info.symbol, false);
+  let rows = await mergedDaily(info.symbol, false, dailyCount);
 
   rows = rows.filter((r) => {
 

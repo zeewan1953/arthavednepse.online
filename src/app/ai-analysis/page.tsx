@@ -52,9 +52,8 @@ function AiAnalysisInner() {
       const raw = localStorage.getItem(RECENT_KEY);
       if (raw) setRecent((JSON.parse(raw) as string[]).filter(Boolean).slice(0, 5));
     } catch {}
-    // No autofocus and no default symbol: page opens empty. Analysis
-    // runs only when the user types or picks a real symbol.
-    setQuery("");
+    // Default to NEPSE index analysis on open (live data included).
+    setQuery("NEPSE INDEX");
   }, []);
 
   const remember = useCallback((sym: string) => {
@@ -147,6 +146,12 @@ function AiAnalysisInner() {
     },
     [router, remember],
   );
+
+  // Default to NEPSE index analysis on first open.
+  useEffect(() => {
+    runAnalysis("NEPSE INDEX");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Close dropdown on outside click.
   useEffect(() => {

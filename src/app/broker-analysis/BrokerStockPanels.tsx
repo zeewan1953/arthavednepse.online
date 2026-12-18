@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { readCache, writeCache } from "@/lib/clientCache";
 
 type BrokerRow = {
   id: string;
@@ -30,24 +31,33 @@ const MIN_KITTA = 500;
 const fmt = (n: number) => n.toLocaleString("en-IN");
 
 export function BrokerStockPanels({ onlyBrokers, range = "1D" }: { onlyBrokers?: string[]; range?: "1D" | "3D" | "1W" | "1M" | "3M" } = {}) {
-  const [resp, setResp] = useState<FsStockResp | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `ba:fsp:${range}`;
+  const [resp, setResp] = useState<FsStockResp | null>(() => readCache<FsStockResp>(cacheKey));
+  const [loading, setLoading] = useState(() => !readCache<FsStockResp>(cacheKey));
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
   useEffect(() => {
+    let alive = true;
+    const key = `ba:fsp:${range}`;
+    const cached = readCache<FsStockResp>(key);
+    if (cached) setResp(cached);
+    setError(null);
     setLoading(true);
     fetch(`/api/fs-stock?range=${range}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((d: FsStockResp) => {
+        if (!alive) return;
         if ((d as any).error) throw new Error((d as any).error);
-        setResp(d);
+        if (d && d.stocks) { setResp(d); writeCache(key, d); }
         setLoading(false);
       })
       .catch((e) => {
-        setError(e.message ?? "Failed to load");
+        if (!alive) return;
+        if (!cached) setError(e.message ?? "Failed to load");
         setLoading(false);
       });
+    return () => { alive = false; };
   }, [range]);
 
   const panels = useMemo<BrokerPanel[]>(() => {
@@ -109,7 +119,7 @@ export function BrokerStockPanels({ onlyBrokers, range = "1D" }: { onlyBrokers?:
 
   const [popup, setPopup] = useState<{ brokerId: string; side: "buy" | "sell"; items: StockPick[]; totalQty: number } | null>(null);
 
-  if (loading) {
+  if (loading && !resp) {
     return (
       <div className="flex items-center justify-center py-16">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />

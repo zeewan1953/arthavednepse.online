@@ -13,6 +13,8 @@
 html, body {
   max-width: 100vw;
   overflow-x: hidden;
+  overscroll-behavior-x: none;
+  touch-action: pan-x pan-y;
 }
 
 /* Mobile: stop auto-zoom and sideways page drift. Inputs stay at 16px on
@@ -21,7 +23,7 @@ html, body {
    the viewport meta, and wide content scrolls inside its own box only. */
 input, select, textarea { font-size: 16px; }
 @media (max-width: 768px) {
-  html, body { touch-action: manipulation; }
+  html, body { touch-action: pan-x pan-y; }
 }
 
 /* ── OFFICIAL ACTION NEPSE DESIGN TOKENS (Master Prompt) ──
@@ -1111,7 +1113,9 @@ button[title="remove" i] {
   img, canvas, svg, video { max-width: 100%; }
 
   /* Room for the fixed bottom nav */
-  body { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
+  :root { --safe-area-top: env(safe-area-inset-top, 0px); --safe-area-bottom: env(safe-area-inset-bottom, 0px); }
+  html, body { margin: 0; min-height: 100%; }
+  body { padding-top: var(--safe-area-top); padding-bottom: calc(4.5rem + var(--safe-area-bottom)); box-sizing: border-box; }
 
   /* Comfortable touch targets (44px) */
   button, a, input, select, textarea, [role="button"] { min-height: 44px; }
@@ -1140,6 +1144,29 @@ button[title="remove" i] {
 @media (max-width: 768px) {
   .flex > *, .grid > * { min-width: 0; }
   main * { min-width: 0; }
+  img, video, canvas, svg { max-width: 100%; height: auto; }
+  .overflow-x-auto { max-width: 100%; }
+  table { font-size: 12px; }
+}
+
+/* Global mobile grid adaptation (phones): keep desktop rules untouched. */
+@media (max-width: 640px) {
+  .grid-cols-3, .grid-cols-4, .grid-cols-5, .grid-cols-6,
+  .sm\:grid-cols-3, .sm\:grid-cols-4, .sm\:grid-cols-5, .sm\:grid-cols-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 400px) {
+  .grid-cols-2, .grid-cols-3, .grid-cols-4, .grid-cols-5, .grid-cols-6,
+  .sm\:grid-cols-2, .sm\:grid-cols-3, .sm\:grid-cols-4 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Prevent long unbroken text from forcing horizontal overflow on mobile. */
+@media (max-width: 768px) {
+  body { overflow-wrap: break-word; }
+  pre, code { white-space: pre-wrap; word-break: break-word; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1196,4 +1223,39 @@ button[title="remove" i] {
   .chart-toolbar button, .chart-toolbar a, .chart-toolbar [role="button"] { min-height: 0; min-width: 0; }
   .chart-toolbar input, .chart-toolbar select, .chart-toolbar textarea { font-size: 12px; }
   .chart-toolbar .chart-toolbar-btn { min-width: 30px; }
+}
+
+/* ============================================================
+   STOCK HEATMAP TILE SIZE LOCK — compact reference sizing.
+   Do not enlarge tiles; use extra space for more stocks.
+   ============================================================ */
+.heatmap-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  grid-auto-rows: 30px !important;
+  gap: 2px !important;
+}
+@media (min-width: 640px) {
+  .heatmap-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 768px) {
+  .heatmap-tiles { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 1024px) {
+  .heatmap-tiles { grid-template-columns: repeat(10, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 1280px) {
+  .heatmap-tiles { grid-template-columns: repeat(12, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 1536px) {
+  .heatmap-tiles { grid-template-columns: repeat(14, minmax(0, 1fr)) !important; }
+}
+.heatmap-tiles a.no-min-touch {
+  min-height: 0 !important;
+  min-width: 0 !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+}
+.heatmap-tiles .text-\[9px\],
+.heatmap-tiles .text-\[8px\] {
+  line-height: 1 !important;
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { readCache, writeCache } from "@/lib/clientCache";
 
 type StockRow = {
   symbol: string;
@@ -111,26 +112,30 @@ export function BrokerStockDetail({
   brokerName?: string;
   range?: "1D" | "3D" | "1W" | "1M" | "3M";
 }) {
-  const [resp, setResp] = useState<BrokerResp | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `ba:broker:${brokerCode}:${range}`;
+  const [resp, setResp] = useState<BrokerResp | null>(() => readCache<BrokerResp>(cacheKey));
+  const [loading, setLoading] = useState(() => !readCache<BrokerResp>(cacheKey));
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
+    const key = `ba:broker:${brokerCode}:${range}`;
+    const cached = readCache<BrokerResp>(key);
+    if (cached) setResp(cached);
     setError(null);
+    setLoading(true);
     fetch(`/api/broker/${brokerCode}?range=${range}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((d: BrokerResp & { error?: string }) => {
         if (!alive) return;
         if (d.error) throw new Error(d.error);
-        setResp(d);
+        if (d && d.stocks) { setResp(d); writeCache(key, d); }
         setLoading(false);
       })
       .catch((e) => {
         if (!alive) return;
-        setError(e.message ?? "Failed to load");
+        if (!cached) setError(e.message ?? "Failed to load");
         setLoading(false);
       });
     return () => {
@@ -166,7 +171,7 @@ export function BrokerStockDetail({
     [stocks],
   );
 
-  if (loading) {
+  if (loading && !resp) {
     return (
       <div className="flex items-center justify-center py-6">
         <div className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary" />
@@ -174,7 +179,7 @@ export function BrokerStockDetail({
       </div>
     );
   }
-  if (error) return <p className="py-4 text-center text-xs text-down">Stock data failed: {error}</p>;
+  if (error && !resp) return <p className="py-4 text-center text-xs text-down">Stock data failed: {error}</p>;
   if (!stocks.length) {
     return <p className="py-4 text-center text-xs text-muted">{resp?.message ?? "No stock data for this broker in this range."}</p>;
   }

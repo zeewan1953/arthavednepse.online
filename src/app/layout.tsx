@@ -31,6 +31,7 @@ export const metadata: Metadata = {
   title: "ARTHAVED NEPSE — Professional NEPSE Analytics",
   description:
     "Live Nepal Stock Exchange market watch, floorsheet, charts and portfolio tracking.",
+  manifest: "/manifest.json",
   openGraph: {
     title: "ARTHAVED NEPSE",
     description:
@@ -60,7 +61,8 @@ export const metadata: Metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 5,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
 };
 
@@ -75,11 +77,13 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} h-full antialiased`}
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('dari-sir-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}" }} />
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
         <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        <link rel="manifest" href="/manifest.json" />
       </head>
       <body className="min-h-full flex flex-col bg-background">
         <QueryProvider>

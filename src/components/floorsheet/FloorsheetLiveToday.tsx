@@ -62,7 +62,7 @@ export default function FloorsheetLiveToday({ compact = false }: { compact?: boo
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[11px] text-muted">
-            {poll.loading ? "Loading…" : `Total Quantity: ${data ? num(data.totalQuantity) : "-"}`}
+            {data ? `Total Quantity: ${num(data.totalQuantity)}` : poll.loading ? "Loading…" : "Total Quantity: -"}
           </span>
           <span className="text-[11px] text-muted">
             Total Amount: {data ? `Rs. ${npr(data.totalAmount)}` : "-"}
@@ -113,7 +113,7 @@ export default function FloorsheetLiveToday({ compact = false }: { compact?: boo
 
       {poll.error && !data ? (
         <p className="px-3 py-6 text-center text-sm text-loss">Failed to load floorsheet: {poll.error}</p>
-      ) : !data || poll.loading ? (
+      ) : !data ? (
         <p className="px-3 py-6 text-center text-sm text-muted">Loading floorsheet…</p>
       ) : rows.length === 0 ? (
         <p className="px-3 py-6 text-center text-sm text-muted">

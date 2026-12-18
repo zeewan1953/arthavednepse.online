@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState, useCallback } from "react";
+import { readCache, writeCache } from "@/lib/clientCache";
 
 type BrokerRow = {
   id: string;
@@ -40,22 +41,26 @@ type SortKey = "symbol" | "brokerCount" | "buyVol" | "sellVol" | "netVol" | "buy
 const TOP_N = 5;
 
 export function StockWiseTable({ range = "1D" }: { range?: "1D" | "3D" | "1W" | "1M" | "3M" }) {
-  const [resp, setResp] = useState<FsStockResp | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `ba:fswise:${range}`;
+  const [resp, setResp] = useState<FsStockResp | null>(() => readCache<FsStockResp>(cacheKey));
+  const [loading, setLoading] = useState(() => !readCache<FsStockResp>(cacheKey));
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("netVol");
   const [sortDesc, setSortDesc] = useState(true);
 
   const fetchData = useCallback(async () => {
+    const key = `ba:fswise:${range}`;
+    const cached = readCache<FsStockResp>(key);
+    if (cached) setResp(cached);
     try {
       const r = await fetch(`/api/fs-stock?range=${range}`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const d: FsStockResp = await r.json();
       if ((d as any).error) throw new Error((d as any).error);
-      setResp(d);
+      if (d && d.stocks) { setResp(d); writeCache(key, d); }
     } catch (e: any) {
-      setError(e.message ?? "Failed to load");
+      if (!cached) setError(e.message ?? "Failed to load");
     }
     setLoading(false);
   }, [range]);
@@ -115,7 +120,7 @@ export function StockWiseTable({ range = "1D" }: { range?: "1D" | "3D" | "1W" | 
 
   const sortArrow = (k: SortKey) => sortKey === k ? (sortDesc ? " ▼" : " ▲") : "";
 
-  if (loading) {
+  if (loading && !resp) {
     return (
       <div className="space-y-3">
         <div className="h-32 animate-pulse rounded-lg bg-surface-2" />

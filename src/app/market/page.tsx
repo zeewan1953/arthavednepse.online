@@ -21,7 +21,7 @@ export default function MarketPage() {
     setMounted(true);
   }, []);
 
-  const live = usePoll<{ data: LiveMarketData[]; count: number }>("/api/live", 30_000);
+  const live = usePoll<{ data: LiveMarketData[]; count: number }>("/api/live", 2_000);
   const all = usePoll<MarketAllResp>("/api/market-all", 60_000);
 
   const allData = all.data?.data;

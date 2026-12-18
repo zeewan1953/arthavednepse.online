@@ -1,4 +1,5 @@
 import { assemblePlanInput } from "@/lib/tradePlanServer";
+import { getNepse, safeNepseCall } from "@/lib/nepse";
 import { buildTradePlan, scenariosFor } from "@/lib/tradePlan";
 import { generateNepaliAnalysis } from "@/lib/nepaliAnalysis";
 import { recordPlan, recordVerdict } from "@/lib/tradePlanLedger";
@@ -23,7 +24,19 @@ export async function GET(_req: Request, ctx: { params: Promise<{ symbol: string
   const { symbol: raw } = await ctx.params;
   const symbol = decodeURIComponent(raw).toUpperCase();
   try {
-    const input = await assemblePlanInput(symbol);
+    // For the NEPSE index, prefer the live index value so the analysis
+    // reflects the current market instead of yesterday's close.
+    let liveLtp: number | null = null;
+    if (symbol === "NEPSE INDEX" || symbol === "NEPSE") {
+      try {
+        const nepse = getNepse();
+        const idx = await safeNepseCall(() => nepse.getNepseIndex(), "NEPSE Index");
+        const nepseIndex = Array.isArray(idx) ? idx.find((i: any) => i?.index === "NEPSE Index") : idx;
+        const v = nepseIndex?.currentValue ?? nepseIndex?.close;
+        if (typeof v === "number" && v > 0) liveLtp = v;
+      } catch { /* fall back to stored bars */ }
+    }
+    const input = await assemblePlanInput(symbol, liveLtp);
     const plan = buildTradePlan(input);
     // Track every OK plan live (losses included) in the ledger.
     await recordPlan(plan).catch(() => null);

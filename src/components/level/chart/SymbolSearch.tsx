@@ -245,7 +245,7 @@ export default function SymbolSearch({
               </div>
             )}
             {recents.length === 0 && favorites.length === 0 && (
-              <p className="px-1.5 text-[11px] text-muted">Type to search NEPSE stocks and indices. Empty search lists stored indices.</p>
+              <p className="px-1.5 text-[11px] text-muted">Type to search NEPSE stocks, indices, mutual funds and debentures. Empty search lists all.</p>
             )}
           </div>
         )}

@@ -10,6 +10,7 @@ import {
   Legend,
 } from "chart.js";
 import { Bar } from "react-chartjs-2";
+import { readCache, writeCache } from "@/lib/clientCache";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -52,8 +53,9 @@ function classifyMove(buyQty: number, sellQty: number): "BUY" | "SELL" | "HOLD" 
 }
 
 export function StockBrokerFlow({ range = "1D" }: { range?: "1D" | "3D" | "1W" | "1M" | "3M" } = {}) {
-  const [resp, setResp] = useState<FsStockResp | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `ba:fsp:${range}`;
+  const [resp, setResp] = useState<FsStockResp | null>(() => readCache<FsStockResp>(cacheKey));
+  const [loading, setLoading] = useState(() => !readCache<FsStockResp>(cacheKey));
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
@@ -62,24 +64,34 @@ export function StockBrokerFlow({ range = "1D" }: { range?: "1D" | "3D" | "1W" |
 
   // Load all stocks + broker breakdown for the range date set
   useEffect(() => {
+    let alive = true;
+    const key = `ba:fsp:${range}`;
+    const cached = readCache<FsStockResp>(key);
+    if (cached) setResp(cached);
+    setError(null);
     const fetchData = () => {
       fetch(`/api/fs-stock?range=${range}`)
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
         .then((d: FsStockResp) => {
+          if (!alive) return;
           if ((d as any).error) throw new Error((d as any).error);
+          if (d && d.stocks) writeCache(key, d);
           setResp((prev) => {
-            if (!prev && d.stocks?.length) setSelected(d.stocks[0].symbol);
-            return d;
+            const next = d && d.stocks ? d : prev;
+            if (!prev && next?.stocks?.length) setSelected(next.stocks[0].symbol);
+            return next;
           });
           setLoading(false);
         })
         .catch((e) => {
-          setError(e.message ?? "Failed to load");
+          if (!alive) return;
+          if (!cached) setError(e.message ?? "Failed to load");
           setLoading(false);
         });
     };
     setLoading(true);
     fetchData();
+    return () => { alive = false; };
     // No polling: stored daily data, refreshed on range change.
   }, [range]);
 
@@ -109,9 +121,15 @@ export function StockBrokerFlow({ range = "1D" }: { range?: "1D" | "3D" | "1W" |
   useEffect(() => {
     if (!selected) { setSymbolResp(null); return; }
     let alive = true;
+    const key = `ba:fsp:${range}:${selected}`;
+    setSymbolResp(readCache<FsStockResp>(key));
     fetch(`/api/fs-stock?range=${range}&symbol=${encodeURIComponent(selected)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (alive && d) setSymbolResp(d); })
+      .then((d) => {
+        if (!alive || !d || (d as any).error) return;
+        writeCache(key, d);
+        setSymbolResp(d);
+      })
       .catch(() => {});
     return () => { alive = false; };
   }, [selected, range]);
@@ -136,7 +154,7 @@ export function StockBrokerFlow({ range = "1D" }: { range?: "1D" | "3D" | "1W" |
 
   const selectedStock = resp?.stocks.find((s) => s.symbol === selected);
 
-  if (loading) {
+  if (loading && !resp) {
     return (
       <div className="flex items-center justify-center py-16">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />

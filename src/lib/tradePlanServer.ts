@@ -26,7 +26,7 @@ function toRealBars(rows: Array<{ tradeDate: string; open: number | null; high: 
     }));
 }
 
-export async function assemblePlanInput(symbolRaw: string): Promise<PlanInput> {
+export async function assemblePlanInput(symbolRaw: string, liveLtp?: number | null): Promise<PlanInput> {
   const symbol = symbolRaw.trim().toUpperCase();
   const nowSec = Math.floor(Date.now() / 1000);
 
@@ -89,7 +89,7 @@ export async function assemblePlanInput(symbolRaw: string): Promise<PlanInput> {
   return {
     symbol,
     securityName: info?.name ?? symbol,
-    ltp: last?.close ?? 0,
+    ltp: (liveLtp && liveLtp > 0 ? liveLtp : last?.close) ?? 0,
     prevClose: bars.length >= 2 ? bars[bars.length - 2].close : null,
     candles: bars,
     sector,

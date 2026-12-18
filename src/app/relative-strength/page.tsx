@@ -13,6 +13,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { isNepseRegularSession } from "@/lib/market-hours";
+
+const RS_CACHE_KEY = "ax-rs-cache-v1";
+const RS_CACHE_MAX_AGE = 60 * 60_000; // refresh at most once per hour
+type CachedRs = { at: number; data: RsResp };
 
 type RsRow = {
   symbol: string;
@@ -94,21 +99,51 @@ export default function RelativeStrengthPage() {
   const [sector, setSector] = useState<string>("all");
   const [page, setPage] = useState(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) { setLoading(true); setError(null); }
     try {
       const r = await fetch("/api/relative-strength", { cache: "no-store" });
       const d = (await r.json()) as RsResp;
       if (!r.ok || !d.success) throw new Error((d as any)?.error || `HTTP ${r.status}`);
       setResp(d);
+      setError(null);
+      try { localStorage.setItem(RS_CACHE_KEY, JSON.stringify({ at: Date.now(), data: d })); } catch { /* quota */ }
     } catch (e) {
-      setError((e as Error)?.message ?? "Load failed");
+      // Keep the last valid data on screen; only show an error if we have none.
+      let hasCached = false;
+      try { hasCached = Boolean(localStorage.getItem(RS_CACHE_KEY)); } catch { /* ignore */ }
+      if (!hasCached) setError((e as Error)?.message ?? "Load failed");
     }
     setLoading(false);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    // 1) Show cached data instantly.
+    let hadCache = false;
+    let fresh = false;
+    try {
+      const raw = localStorage.getItem(RS_CACHE_KEY);
+      const c = raw ? (JSON.parse(raw) as CachedRs) : null;
+      if (c?.data?.success && Array.isArray(c.data.data) && c.data.data.length) {
+        setResp(c.data);
+        setLoading(false);
+        hadCache = true;
+        fresh = Date.now() - c.at < RS_CACHE_MAX_AGE;
+      }
+    } catch { /* corrupt cache -> ignore */ }
+    // 2) Only fetch when the cache is older than one hour (or missing).
+    if (!fresh) load(hadCache);
+  }, [load]);
+
+  // Auto-refresh once per hour while the market is open.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      if (!isNepseRegularSession()) return;
+      load(true);
+    }, RS_CACHE_MAX_AGE);
+    return () => clearInterval(id);
+  }, [load]);
 
   const sectors = useMemo(() => {
     const s = new Set<string>();
@@ -213,7 +248,7 @@ export default function RelativeStrengthPage() {
             ))}
           </div>
           <button
-            onClick={load}
+            onClick={() => load()}
             className="ml-auto rounded border border-border px-2 py-1 text-[10px] font-semibold text-muted hover:text-foreground"
           >
             Refresh
@@ -232,7 +267,7 @@ export default function RelativeStrengthPage() {
         <div className="rounded-lg border border-down/40 bg-down-bg px-4 py-6 text-center">
           <div className="text-sm font-semibold text-down">Data load failed</div>
           <p className="mt-1 text-[11px] text-muted">{error}</p>
-          <button onClick={load} className="mt-3 rounded border border-border bg-surface px-3 py-1.5 text-[11px] font-semibold">
+          <button onClick={() => load()} className="mt-3 rounded border border-border bg-surface px-3 py-1.5 text-[11px] font-semibold">
             Try again
           </button>
         </div>

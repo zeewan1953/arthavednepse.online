@@ -25,6 +25,7 @@ import {
 } from "./store";
 import { ema, sma, rsiSeries, macdSeries, type Bar } from "@/lib/charting/indicators";
 import { latestBacktestVerdict } from "./backtest";
+import { brokerFirstAnalysis } from "./brokerLab";
 
 export type DetailPeriodKey = "today" | "3d" | "7d" | "15d" | "1m";
 
@@ -42,7 +43,7 @@ const toBars = (bars: OhlcBar[]): Bar[] =>
 
 export async function getStockDetail(symbol: string, period: DetailPeriodKey) {
   const sym = symbol.toUpperCase();
-  const { analysis, sessions, bars, latestDate, isStale, rows } = await analyseStock(sym, period);
+  const { analysis, sessions, bars, latestDate, isStale, rows, longSessions } = await analyseStock(sym, period);
   const allBars = await getDailyBarsList(sym, 365).catch(() => []);
   const chartBars: Bar[] = toBars(allBars.map((b) => ({ tradeDate: b.tradeDate, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume })));
 
@@ -110,6 +111,22 @@ export async function getStockDetail(symbol: string, period: DetailPeriodKey) {
 
   const backtest = await latestBacktestVerdict().catch(() => null);
   const dates = await getBrokerAggDates(120).catch(() => []);
+  const dirForLab: "ACCUMULATION" | "DISTRIBUTION" = analysis?.direction ?? "ACCUMULATION";
+  const brokerLab = brokerFirstAnalysis({
+    symbol: sym,
+    sessions60: longSessions,
+    periodSessions: sessions.length,
+    sessionKey: period,
+    bars: allBars.map((b) => ({ tradeDate: b.tradeDate, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume })),
+    direction: dirForLab,
+    pv: analysis?.pv ?? { price: "unavailable", volume: "unavailable", priceChangePct: null, volumeRatio: null, note: "" },
+    sector: analysis?.sector ?? { status: "unavailable", sector: sectorRow?.sector ?? null, sectorChangePct: null, relativeStrengthPct: null, note: "" },
+    technical: { rsi, macdHistogram: macd?.histogram ?? null },
+    isStale,
+    hasBacktest: backtest?.verdict === "validated",
+    backtestStatus: backtest?.verdict ?? "BACKTEST PENDING",
+    marketChangePct,
+  });
 
   return {
     symbol: sym,
@@ -182,6 +199,7 @@ export async function getStockDetail(symbol: string, period: DetailPeriodKey) {
       snapshotHash: p.snapshotHash,
     })),
     persistedByDate: [...persistedByDate.keys()],
+    brokerLab,
     availableSessions: dates.slice().sort(),
     backtestStatus: backtest?.verdict ?? "BACKTEST PENDING",
   };

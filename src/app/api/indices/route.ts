@@ -8,12 +8,20 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const nepse = getNepse();
-    const [indexData, subIndices] = await cached("nepse-index", 30_000, async () =>
-      Promise.all([
+    const [indexData, subIndices] = await cached("nepse-index", 30_000, async () => {
+      const res = await Promise.all([
         safeNepseCall(() => nepse.getNepseIndex(), "NEPSE Index"),
         safeNepseCall(() => nepse.getNepseSubIndices(), "Sub Indices"),
-      ]),
-    );
+      ]);
+      const ni = Array.isArray(res[0]) ? res[0].find((i: any) => i.index === "NEPSE Index") : res[0];
+      const validIndex = ni && typeof ni === "object" && ("close" in ni || "currentValue" in ni);
+      const validSubs = Array.isArray(res[1]) && res[1].length > 0;
+      // Only cache a complete payload. An incomplete one (missing sub-indices)
+      // must not be cached, so the next request retries instead of serving an
+      // empty Sub-Indices list.
+      if (!validIndex || !validSubs) throw new Error("incomplete indices payload");
+      return res;
+    });
 
     const nepseIndex = Array.isArray(indexData)
       ? indexData.find((i) => i.index === "NEPSE Index")

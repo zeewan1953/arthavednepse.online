@@ -46,7 +46,9 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
   const [maskedEmail, setMaskedEmail] = useState("");
   const [resetToken, setResetToken] = useState("");
 
-  const [maskedMobile, setMaskedMobile] = useState("");
+  const [otpChannel, setOtpChannel] = useState<"email" | "sms">("email");
+  const [otpEmail, setOtpEmail] = useState("");
+  const [maskedTarget, setMaskedTarget] = useState("");
   const [otp, setOtp] = useState("");
   const [resendIn, setResendIn] = useState(0);
 
@@ -67,7 +69,8 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     setResetToken("");
     resetMessages();
     setOtp("");
-    setMaskedMobile("");
+    setMaskedTarget("");
+    setOtpEmail("");
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", next === "signup" ? "/signup" : "/login");
     }
@@ -120,7 +123,8 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
 
   function finish(json: { user?: { name?: string; email?: string | null } }, fallbackName: string) {
     auth.login(json.user?.name ?? fallbackName, json.user?.email ?? null);
-    router.push("/");
+    // After the code check, go straight to the linked profile page.
+    router.push("/profile");
     router.refresh();
   }
 
@@ -176,16 +180,20 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
       if (!json.ok) return setError(json.error ?? "Something went wrong. Please try again.");
 
       if (json.step === "otp") {
-        if (json.mobile) setMobile(String(json.mobile));
-        setMaskedMobile(json.maskedMobile ?? "");
+        const channel = json.channel === "sms" ? "sms" : "email";
+        setOtpChannel(channel);
+        if (channel === "email") {
+          setOtpEmail(String(json.email ?? cleanEmail));
+          setMaskedTarget(json.maskedEmail ?? "");
+        } else {
+          if (json.mobile) setMobile(String(json.mobile));
+          setMaskedTarget(json.maskedMobile ?? "");
+        }
         setOtp("");
         setStep("otp");
         setResendIn(60);
-        setNotice(
-          json.delivered
-            ? `Code sent to ${json.maskedMobile}.`
-            : "SMS is not set up yet, so the code is shown below."
-        );
+        const shown = channel === "email" ? json.maskedEmail : json.maskedMobile;
+        setNotice(json.delivered ? `Code sent to ${shown}.` : json.note ?? "New code created.");
         return;
       }
 
@@ -208,11 +216,11 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
       const res = await fetch("/api/auth/otp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mobile, code: otp }),
+        body: JSON.stringify(otpChannel === "email" ? { email: otpEmail, code: otp } : { mobile, code: otp }),
       });
       const json = await res.json();
       if (!json.ok) return setError(json.error ?? "Could not verify the code.");
-      finish(json, email || mobile);
+      finish(json, email || otpEmail || mobile);
     } catch {
       setError("Could not reach the server. Please try again.");
     } finally {
@@ -227,13 +235,14 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
       const res = await fetch("/api/auth/otp/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mobile }),
+        body: JSON.stringify(otpChannel === "email" ? { email: otpEmail } : { mobile }),
       });
       const json = await res.json();
       if (!json.ok) return setError(json.error ?? "Could not send a new code.");
-      setMaskedMobile(json.maskedMobile ?? maskedMobile);
+      const shown = otpChannel === "email" ? json.maskedEmail : json.maskedMobile;
+      setMaskedTarget(shown ?? maskedTarget);
       setResendIn(60);
-      setNotice(json.delivered ? `New code sent to ${json.maskedMobile}.` : "New code created.");
+      setNotice(json.delivered ? `New code sent to ${shown}.` : json.note ?? "New code created.");
     } catch {
       setError("Could not reach the server. Please try again.");
     } finally {
@@ -524,8 +533,8 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
               </h1>
               <p className="mt-1 text-sm text-muted">
                 {mode === "login"
-                  ? "Enter your email and password. We then send a code to your mobile."
-                  : "Fill in your details. We then send a code to your mobile."}
+                  ? "Enter your email and password. We then send a code to your email."
+                  : "Fill in your details. We then send a code to your email."}
               </p>
 
               <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1">
@@ -626,7 +635,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
 
                 {mode === "signup" && (
                   <p className="text-[11px] leading-relaxed text-muted">
-                    Your account opens only after you enter the code we send to this mobile number.
+                    Your account opens only after you enter the code we send to this email address.
                   </p>
                 )}
 
@@ -682,8 +691,8 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
               </div>
               <h1 className="mt-4 text-xl font-bold tracking-tight text-foreground sm:text-2xl">Enter your code</h1>
               <p className="mt-1 text-sm text-muted">
-                We sent a 6 digit code to <span className="font-semibold text-foreground">{maskedMobile}</span>. Your
-                account opens only after this check.
+                We sent a 6 digit code to your {otpChannel === "email" ? "email" : "mobile"}{" "}
+                <span className="font-semibold text-foreground">{maskedTarget}</span>. Your account opens only after this check.
               </p>
 
               {error && (

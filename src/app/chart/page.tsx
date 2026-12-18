@@ -11,7 +11,7 @@ function ChartPageInner() {
   // in the repo but is no longer rendered here.
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-white text-foreground">
-      <div className="min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         <TradingChart />
       </div>
     </div>
