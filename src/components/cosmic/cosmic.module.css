@@ -23,7 +23,7 @@
     linear-gradient(180deg, #03040a 0%, #070d1b 55%, #050812 100%);
   color: var(--c-text);
   box-shadow: 0 20px 60px rgba(3, 4, 10, 0.35);
-  min-height: clamp(520px, 86vh, 760px);
+  min-height: clamp(640px, 95vh, 900px);
   display: flex;
   align-items: stretch;
   isolation: isolate;
@@ -158,29 +158,19 @@
   line-height: 1.45;
 }
 
-/* 2 × 2 square planet grid */
+/* 3 × 3 square planet grid (nine Solar System objects) */
 .grid {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, auto);
-  gap: clamp(8px, 1.8vw, 18px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, auto);
+  gap: clamp(4px, 1.2vw, 12px);
   justify-items: center;
   align-items: center;
-  max-width: 600px;
+  max-width: 740px;
   width: 100%;
   margin: 0 auto;
   padding: clamp(2px, 1vw, 8px);
-}
-
-.links {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-  overflow: visible;
 }
 
 .slot {
@@ -189,7 +179,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   width: 100%;
   transition: opacity 0.55s ease, transform 0.8s cubic-bezier(0.22, 0.75, 0.2, 1), filter 0.55s ease;
   transform: translate3d(calc(var(--mx, 0) * -5px * var(--depth, 1)), calc(var(--my, 0) * -4px * var(--depth, 1)), 0);
@@ -198,7 +188,7 @@
 .planetBtn {
   position: relative;
   display: block;
-  width: clamp(112px, 21vw, 200px);
+  width: clamp(84px, 12.8vw, 148px);
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   border: 0;
@@ -277,18 +267,18 @@
   align-items: center;
   gap: 2px;
   text-align: center;
-  min-height: 42px;
+  min-height: 36px;
 }
 .name {
   font-family: var(--font-space, "Space Grotesk", system-ui, sans-serif);
-  font-size: clamp(10px, 1.3vw, 12px);
+  font-size: clamp(9px, 1.1vw, 11px);
   font-weight: 700;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.22em;
   color: var(--c-text);
-  padding-left: 0.28em;
+  padding-left: 0.22em;
 }
 .dept {
-  font-size: clamp(10px, 1.3vw, 12px);
+  font-size: clamp(9px, 1.1vw, 11px);
   font-weight: 500;
   color: var(--c-muted);
   letter-spacing: 0.01em;
@@ -330,7 +320,7 @@
   transition: transform 0.85s cubic-bezier(0.22, 0.8, 0.2, 1), opacity 0.5s ease;
 }
 .zooming .slotSelected .planetBtn {
-  transform: scale(1.28);
+  transform: scale(1.22);
   transition: transform 0.85s cubic-bezier(0.22, 0.8, 0.2, 1);
 }
 .zooming .slotSelected .halo {
@@ -386,23 +376,41 @@
   background: rgba(16, 26, 53, 0.9);
 }
 
-/* Small screens */
+/* Small screens: keep the 3 × 3 grid, shrink planets and labels */
 @media (max-width: 640px) {
   .cosmic {
     min-height: 0;
   }
   .grid {
-    max-width: 420px;
-    gap: 6px;
+    max-width: 400px;
+    gap: 2px;
   }
   .planetBtn {
-    width: clamp(96px, 30vw, 148px);
+    width: clamp(72px, 24.5vw, 108px);
+  }
+  .slot {
+    gap: 3px;
   }
   .label {
-    min-height: 34px;
+    min-height: 30px;
+    gap: 1px;
+  }
+  .name {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    padding-left: 0.14em;
+  }
+  .dept {
+    font-size: 8.5px;
+    line-height: 1.15;
+  }
+  .enter {
+    margin-top: 2px;
+    padding: 2px 8px;
+    font-size: 9px;
   }
   .inner {
-    padding: 18px 10px 22px;
+    padding: 16px 6px 20px;
     gap: 10px;
   }
 }

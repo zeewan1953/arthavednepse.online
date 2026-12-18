@@ -16,8 +16,8 @@ const ZOOM_MS = 820;
 
 /**
  * Premium 2D-first cosmic universe portal.
- * Four planets (Earth, Jupiter, Saturn, Mars) open the matching app section
- * after a smooth 3D pop-out zoom. Starts as a clean 2D 2x2 grid.
+ * Nine Solar System objects (Mercury → Pluto) open the matching app section
+ * after a smooth 3D pop-out zoom. Starts as a clean 2D 3x3 grid.
  */
 export default function CosmicUniverse() {
   const router = useRouter();
@@ -133,21 +133,6 @@ export default function CosmicUniverse() {
           onPointerMove={onPointerMove}
           onPointerLeave={onPointerLeaveGrid}
         >
-          {/* Decorative, data-free connection lines between planets (never shown as live status). */}
-          <svg className={styles.links} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="cosmicLinkA" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#55ddf4" stopOpacity="0" />
-                <stop offset="50%" stopColor="#7654d6" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#55ddf4" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <line x1="26" y1="26" x2="74" y2="26" stroke="url(#cosmicLinkA)" strokeWidth="0.24" />
-            <line x1="26" y1="74" x2="74" y2="74" stroke="url(#cosmicLinkA)" strokeWidth="0.24" />
-            <line x1="26" y1="27" x2="26" y2="73" stroke="url(#cosmicLinkA)" strokeWidth="0.2" />
-            <line x1="74" y1="27" x2="74" y2="73" stroke="url(#cosmicLinkA)" strokeWidth="0.2" />
-          </svg>
-
           {COSMIC_PLANETS.map((p, i) => {
             const isArmed = armed === p.key;
             const isSelected = selected === p.key;

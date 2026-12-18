@@ -16,9 +16,36 @@ type TexSet = {
   spin: number;
   cloudSpin?: number;
   light: string;
+  atmo: string;
+  atmoStrength: number;
+  initialRot: number;
 };
 
 const SPEC: Record<PlanetKey, TexSet> = {
+  mercury: {
+    base: TEX + "2k_mercury.jpg",
+    fallback: "#9a948c",
+    radius: 0.88,
+    cameraZ: 4.6,
+    tiltZ: 0.02,
+    spin: 0.045,
+    light: "#f6f1ea",
+    atmo: "#c9c2b6",
+    atmoStrength: 0.22,
+    initialRot: 0.3,
+  },
+  venus: {
+    base: TEX + "2k_venus_atmosphere.jpg",
+    fallback: "#d9b77a",
+    radius: 0.98,
+    cameraZ: 4.4,
+    tiltZ: 0.05,
+    spin: 0.03,
+    light: "#fff2dc",
+    atmo: "#ffd9a0",
+    atmoStrength: 0.6,
+    initialRot: 0.5,
+  },
   earth: {
     base: TEX + "2k_earth_daymap.jpg",
     clouds: TEX + "2k_earth_clouds.jpg",
@@ -30,15 +57,34 @@ const SPEC: Record<PlanetKey, TexSet> = {
     spin: 0.075,
     cloudSpin: 0.095,
     light: "#fff6e8",
+    atmo: "#5fb6ff",
+    atmoStrength: 0.85,
+    initialRot: 0.2,
+  },
+  mars: {
+    base: TEX + "2k_mars.jpg",
+    fallback: "#b4532f",
+    radius: 0.92,
+    cameraZ: 4.5,
+    tiltZ: 0.24,
+    spin: 0.07,
+    light: "#ffe9d6",
+    atmo: "#ff9a73",
+    atmoStrength: 0.4,
+    initialRot: 0.2,
   },
   jupiter: {
     base: TEX + "2k_jupiter.jpg",
     fallback: "#c58b57",
-    radius: 1,
-    cameraZ: 4.35,
+    radius: 1.08,
+    cameraZ: 4.15,
     tiltZ: 0.06,
     spin: 0.1,
     light: "#fff1dd",
+    atmo: "#ffd6a3",
+    atmoStrength: 0.45,
+    // Shows the atmospheric bands and the Great Red Spot on first paint.
+    initialRot: -0.35,
   },
   saturn: {
     base: TEX + "2k_saturn.jpg",
@@ -49,15 +95,46 @@ const SPEC: Record<PlanetKey, TexSet> = {
     tiltZ: 0.47,
     spin: 0.09,
     light: "#fff3d9",
+    atmo: "#ffe9a8",
+    atmoStrength: 0.45,
+    initialRot: 0.4,
   },
-  mars: {
-    base: TEX + "2k_mars.jpg",
-    fallback: "#b4532f",
+  uranus: {
+    base: TEX + "2k_uranus.jpg",
+    fallback: "#9ad8e0",
     radius: 1,
-    cameraZ: 4.35,
-    tiltZ: 0.24,
+    cameraZ: 4.4,
+    tiltZ: 0.28,
+    spin: 0.065,
+    light: "#eafcff",
+    atmo: "#9be9f5",
+    atmoStrength: 0.65,
+    initialRot: 0.2,
+  },
+  neptune: {
+    base: TEX + "2k_neptune.jpg",
+    fallback: "#3556c9",
+    radius: 1,
+    cameraZ: 4.4,
+    tiltZ: 0.3,
     spin: 0.07,
-    light: "#ffe9d6",
+    light: "#e8f0ff",
+    atmo: "#5a86ff",
+    atmoStrength: 0.7,
+    initialRot: 0.35,
+  },
+  pluto: {
+    base: TEX + "2k_pluto.jpg",
+    fallback: "#b89a7f",
+    radius: 0.82,
+    cameraZ: 4.85,
+    tiltZ: 0.3,
+    spin: 0.032,
+    light: "#fff8ff",
+    atmo: "#d9b99a",
+    atmoStrength: 0.34,
+    // Show Pluto's bright icy heart (Tombaugh Regio).
+    initialRot: -1.9,
   },
 };
 
@@ -198,11 +275,10 @@ export default function PlanetCanvas({ planet, className = "" }: { planet: Plane
           });
         }
 
-        // Thin atmospheric rim (Earth) / soft glow for other planets.
-        const atmoColor = planet === "earth" ? "#5fb6ff" : planet === "mars" ? "#ff9a73" : planet === "jupiter" ? "#ffd6a3" : "#ffe9a8";
+        // Thin atmospheric rim / soft glow for each body.
         const atmoGeo = new THREE.SphereGeometry(spec.radius * (planet === "saturn" ? 1.06 : 1.07), 32, 24);
         const atmoMat = new THREE.ShaderMaterial({
-          uniforms: { uColor: { value: new THREE.Color(atmoColor) }, uStrength: { value: planet === "earth" ? 0.85 : 0.45 } },
+          uniforms: { uColor: { value: new THREE.Color(spec.atmo) }, uStrength: { value: spec.atmoStrength } },
           vertexShader: `varying vec3 vNormal; void main(){ vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
           fragmentShader: `uniform vec3 uColor; uniform float uStrength; varying vec3 vNormal; void main(){ float rim = pow(clamp(0.74 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0, 1.0), 2.6); gl_FragColor = vec4(uColor, 1.0) * clamp(rim * uStrength, 0.0, 1.0); }`,
           side: THREE.BackSide,
@@ -341,8 +417,8 @@ export default function PlanetCanvas({ planet, className = "" }: { planet: Plane
           raf = requestAnimationFrame(loop);
         };
 
-        // First frame at a pleasant angle.
-        body.rotation.y = planet === "jupiter" ? 0.6 : planet === "saturn" ? 0.4 : 0.2;
+        // First frame at a pleasant angle (Jupiter shows its Great Red Spot).
+        body.rotation.y = spec.initialRot;
         render(0);
         if (reduce) {
           // Static scene on reduced motion.
