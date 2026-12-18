@@ -4,7 +4,7 @@ import Link from "next/link";
 import AccumulationPanel from "@/components/accumulation/AccumulationPanel";
 import InstallAppPrompt from "@/components/InstallAppPrompt";
 import TermsBanner from "@/components/TermsBanner";
-import NepaliDateWidget from "@/components/NepaliDateWidget";
+import CosmicUniverse from "@/components/cosmic/CosmicUniverse";
 import CollapsibleSection from "@/components/CollapsibleSection";
 import { useSearchParams } from "next/navigation";
 import { usePoll } from "@/lib/useLive";
@@ -477,9 +477,11 @@ function DashboardInner() {
   return (
     <div className="mx-auto flex w-full max-w-[1600px] flex-col space-y-2.5">
       <TermsBanner />
-      {/* ── Stat grid: 3 KPI boxes ── */}
-      <section className="order-[-1] grid grid-cols-3 gap-2">
-        <NepaliDateWidget />
+      <div className="order-[-2]">
+        <CosmicUniverse />
+      </div>
+      {/* ── Stat grid: 2 KPI boxes ── */}
+      <section className="order-[-1] grid grid-cols-2 gap-2">
         <Link
           href="/ai-analysis"
           title="AI Stock Analysis"
