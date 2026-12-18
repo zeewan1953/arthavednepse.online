@@ -3,6 +3,7 @@ import { Suspense, useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import AccumulationPanel from "@/components/accumulation/AccumulationPanel";
 import InstallAppPrompt from "@/components/InstallAppPrompt";
+import TermsBanner from "@/components/TermsBanner";
 import NepaliDateWidget from "@/components/NepaliDateWidget";
 import CollapsibleSection from "@/components/CollapsibleSection";
 import { useSearchParams } from "next/navigation";
@@ -475,6 +476,7 @@ function DashboardInner() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1600px] flex-col space-y-2.5">
+      <TermsBanner />
       {/* ── Stat grid: 3 KPI boxes ── */}
       <section className="order-[-1] grid grid-cols-3 gap-2">
         <NepaliDateWidget />

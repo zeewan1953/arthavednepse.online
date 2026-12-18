@@ -6,7 +6,6 @@ import Image from "next/image";
 import {
   CURRENT_TERMS_VERSION,
   TERMS_TITLE,
-  TERMS_BRAND,
   TERMS_SUBTITLE,
   TERMS_WELCOME,
   TERMS_SECTIONS,
@@ -44,7 +43,7 @@ export default function TermsPage() {
   useEffect(() => {
     if (alreadyAccepted) {
       const next = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
-      router.replace(next && next.startsWith("/") ? next : "/");
+      router.replace(next && next.startsWith("/") ? next : "/dashboard");
     }
   }, [alreadyAccepted, router]);
 
@@ -64,7 +63,7 @@ export default function TermsPage() {
         return;
       }
       const next = new URLSearchParams(window.location.search).get("next");
-      router.replace(next && next.startsWith("/") ? next : "/");
+      router.replace(next && next.startsWith("/") ? next : "/dashboard");
       router.refresh();
     } catch {
       setError("Could not reach the server. Please try again.");
@@ -73,87 +72,75 @@ export default function TermsPage() {
     }
   }
 
-  // Block browser back / escape is handled by not providing any close control.
-  // Prevent accidental navigation away via beforeunload? Keep simple: no.
-
-  if (loading) {
+  if (loading || alreadyAccepted) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0b1220] text-white">
-        <span className="text-sm opacity-70">Loading…</span>
-      </div>
-    );
-  }
-
-  if (alreadyAccepted) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0b1220] text-white">
-        <span className="text-sm opacity-70">Redirecting…</span>
+      <div className="min-h-[60vh] flex items-center justify-center bg-white text-[#334155]">
+        <span className="text-xs opacity-70">{alreadyAccepted ? "Redirecting…" : "Loading…"}</span>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0b1220] text-white flex flex-col">
-      <header className="flex flex-col items-center gap-1 px-4 pt-6 pb-3 text-center">
-        <div className="relative h-12 w-12">
-          <Image src="/arthaved-nepse-mark.webp" alt="Arthaved Nepse" fill className="object-contain" priority />
-        </div>
-        <h1 className="text-lg font-black tracking-wide">ARTHAVED NEPSE</h1>
-        <p className="text-[10px] uppercase tracking-[0.25em] text-emerald-300/80">{TERMS_SUBTITLE}</p>
-        <h2 className="mt-3 text-xl font-bold">{TERMS_TITLE}</h2>
-        <p className="mt-1 max-w-xl text-xs text-white/70">{TERMS_WELCOME.split("\n\n")[0]}</p>
-      </header>
+    <div className="min-h-[60vh] flex items-start justify-center bg-white px-3 py-6 text-[#0F172A]">
+      <div className="w-full max-w-md">
+        <header className="mb-3 flex flex-col items-center gap-1 text-center">
+          <div className="relative h-8 w-8">
+            <Image src="/arthaved-nepse-mark.webp" alt="Arthaved Nepse" fill className="object-contain" priority />
+          </div>
+          <p className="text-[8px] uppercase tracking-[0.2em] text-emerald-700/80">{TERMS_SUBTITLE}</p>
+          <h1 className="text-sm font-bold">{TERMS_TITLE}</h1>
+        </header>
 
-      <main className="flex-1 px-4 pb-4">
-        <div className="mx-auto max-w-3xl rounded-2xl border border-white/10 bg-[#111a2e] shadow-2xl">
-          <div className="max-h-[52vh] overflow-y-auto px-5 py-5 text-sm leading-relaxed">
+        <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-md">
+          <div className="max-h-[42vh] overflow-y-auto px-3 py-2.5 text-[10px] leading-relaxed text-[#334155]">
+            <p className="mb-2 text-[10px]">{TERMS_WELCOME.split("\n\n")[0]}</p>
             {TERMS_WELCOME.split("\n\n").slice(1).map((p, i) => (
-              <p key={i} className="mb-3 text-white/80">{p}</p>
+              <p key={i} className="mb-2">{p}</p>
             ))}
             {TERMS_SECTIONS.map((s) => (
-              <section key={s.heading} className="mb-5">
-                <h3 className="mb-1.5 text-base font-bold text-emerald-300">{s.heading}</h3>
+              <section key={s.heading} className="mb-2.5">
+                <h2 className="mb-0.5 text-[11px] font-bold text-emerald-700">{s.heading}</h2>
                 {s.body.split("\n\n").map((para, i) => (
-                  <p key={i} className="mb-2 whitespace-pre-line text-white/85">{para}</p>
+                  <p key={i} className="mb-1 whitespace-pre-line">{para}</p>
                 ))}
               </section>
             ))}
-            <section className="mb-2 rounded-xl border border-amber-400/30 bg-amber-400/5 p-4">
-              <h3 className="mb-1.5 text-base font-bold text-amber-300">कानुनी आधारसम्बन्धी सूचना</h3>
+            <section className="rounded-lg border border-amber-300 bg-amber-50 p-2">
+              <h2 className="mb-0.5 text-[11px] font-bold text-amber-700">कानुनी आधारसम्बन्धी सूचना</h2>
               {TERMS_LEGAL_NOTICE.split("\n\n").map((para, i) => (
-                <p key={i} className="mb-2 text-white/85">{para}</p>
+                <p key={i} className="mb-1 whitespace-pre-line">{para}</p>
               ))}
             </section>
           </div>
 
-          <div className="border-t border-white/10 px-5 py-4">
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
+          <div className="border-t border-[#E2E8F0] px-3 py-2.5">
+            <label className="flex cursor-pointer items-start gap-2 text-[10px] leading-snug text-[#334155]">
               <input
                 type="checkbox"
                 checked={accepted}
                 onChange={(e) => setAccepted(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-emerald-500"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-emerald-600"
               />
-              <span className="text-white/90">{CONSENT_TEXT}</span>
+              <span>{CONSENT_TEXT}</span>
             </label>
 
-            {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+            {error && <p className="mt-1.5 text-[10px] text-red-600">{error}</p>}
 
             <button
               type="button"
               onClick={handleAccept}
               disabled={!accepted || submitting}
-              className="mt-4 w-full rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-2 w-full rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? "Saving…" : "स्वीकार गर्नुहोस् र अगाडि बढ्नुहोस्"}
+              {submitting ? "Saving…" : "स्वीकार गर्नुहोस्"}
             </button>
           </div>
         </div>
-      </main>
 
-      <footer className="px-4 py-3 text-center text-[10px] text-white/40">
-        Version {CURRENT_TERMS_VERSION} · © {new Date().getFullYear()} Arthaved Nepse
-      </footer>
+        <p className="mt-2 text-center text-[9px] text-[#94A3B8]">
+          Version {CURRENT_TERMS_VERSION} · © {new Date().getFullYear()} Arthaved Nepse
+        </p>
+      </div>
     </div>
   );
 }

@@ -123,8 +123,8 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
 
   function finish(json: { user?: { name?: string; email?: string | null } }, fallbackName: string) {
     auth.login(json.user?.name ?? fallbackName, json.user?.email ?? null);
-    // After the code check, go straight to the linked profile page.
-    router.push("/profile");
+    // After the code check, go straight to the dashboard.
+    router.push("/dashboard");
     router.refresh();
   }
 
