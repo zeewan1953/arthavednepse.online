@@ -164,7 +164,7 @@ export default function NewDashboard() {
                   <span className="text-2xl font-extrabold text-info">▲</span>
                 </div>
                 <div>
-                  <span className="text-lg font-extrabold tracking-tight">Action NEPSE</span>
+                  <span className="text-lg font-extrabold tracking-tight">ARTHAVED NEPSE</span>
                   <span className="text-[10px] text-muted uppercase tracking-wider">Smart Analytics · Better Decisions</span>
                 </div>
               </Link>

@@ -11,7 +11,7 @@
   "theme_color": "#ffffff",
   "icons": [
     {
-      "src": "https://axtionnepse.vercel.app/favicon.ico?603d046c9a6fdfbb",
+      "src": "https://arthavednepse.online/favicon.ico?603d046c9a6fdfbb",
       "type": "image/x-icon",
       "sizes": "16x16",
       "isSquare": true,
@@ -24,7 +24,7 @@
       "is192x192": false
     },
     {
-      "src": "https://axtionnepse.vercel.app/favicon-32.png",
+      "src": "https://arthavednepse.online/favicon-32.png",
       "type": "image/png",
       "sizes": "32x32",
       "isSquare": true,
@@ -37,7 +37,7 @@
       "is192x192": false
     },
     {
-      "src": "https://axtionnepse.vercel.app/favicon-64.png",
+      "src": "https://arthavednepse.online/favicon-64.png",
       "type": "image/png",
       "sizes": "64x64",
       "isSquare": true,
@@ -50,7 +50,7 @@
       "is192x192": false
     },
     {
-      "src": "https://axtionnepse.vercel.app/icon-192.png",
+      "src": "https://arthavednepse.online/icon-192.png",
       "type": "image/png",
       "sizes": "192x192",
       "isSquare": true,
@@ -63,7 +63,7 @@
       "is192x192": true
     },
     {
-      "src": "https://axtionnepse.vercel.app/icon-512.png",
+      "src": "https://arthavednepse.online/icon-512.png",
       "type": "image/png",
       "sizes": "512x512",
       "isSquare": true,
@@ -76,7 +76,7 @@
       "is192x192": false
     },
     {
-      "src": "https://axtionnepse.vercel.app/apple-touch-icon-180.png",
+      "src": "https://arthavednepse.online/apple-touch-icon-180.png",
       "type": "image/png",
       "sizes": "180x180",
       "isSquare": true,
@@ -89,7 +89,7 @@
       "is192x192": false
     },
     {
-      "src": "https://axtionnepse.vercel.app/favicon.ico",
+      "src": "https://arthavednepse.online/favicon.ico",
       "type": "image/x-icon",
       "sizes": "256x256",
       "isSquare": true,

@@ -426,7 +426,7 @@ export function isEmailServiceConfigured(): boolean {
 export async function sendOtpEmail(email: string, code: string, opts?: { subject?: string }): Promise<{ delivered: boolean; devCode?: string; note?: string }> {
   const subject = opts?.subject ?? "Your Arthaved Nepse verification code";
   const text = `${code} is your Arthaved Nepse code. It expires in 5 minutes. Do not share it with anyone.`;
-  const html = `<div style="font-family:Arial,sans-serif;text-align:center;padding:12px 0"><img src="https://axtionnepse.vercel.app/arthaved-nepse-mark.webp" alt="Arthaved Nepse" height="44" style="height:44px;width:auto" /></div><p style="font-family:Arial,sans-serif;font-size:15px">Your Arthaved Nepse code is:</p><p style="font-family:Arial,sans-serif;font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p><p style="font-family:Arial,sans-serif;font-size:14px">It expires in 5 minutes. Do not share it with anyone.</p>`;
+  const html = `<div style="font-family:Arial,sans-serif;text-align:center;padding:12px 0"><img src="https://arthavednepse.online/arthaved-nepse-mark.webp" alt="Arthaved Nepse" height="44" style="height:44px;width:auto" /></div><p style="font-family:Arial,sans-serif;font-size:15px">Your Arthaved Nepse code is:</p><p style="font-family:Arial,sans-serif;font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p><p style="font-family:Arial,sans-serif;font-size:14px">It expires in 5 minutes. Do not share it with anyone.</p>`;
 
   const brevoKey = process.env.BREVO_API_KEY;
   const brevoFrom = process.env.EMAIL_FROM ?? process.env.BREVO_FROM;

@@ -7,7 +7,7 @@
  *
  * Origins are driven by env so local and live sites work without code edits:
  *   NEXT_PUBLIC_AUTH_ORIGINS  comma list, e.g.
- *     "http://localhost:3121,https://axtionnepse.vercel.app"
+ *     "http://localhost:3121,https://arthavednepse.online"
  *   NEXT_PUBLIC_AUTH_ORIGIN   single fallback origin (optional)
  *   NEXT_PUBLIC_APP_URL       older single fallback (optional)
  */

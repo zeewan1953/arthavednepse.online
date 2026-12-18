@@ -27,7 +27,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://axtionnepse.vercel.app"),
+  metadataBase: new URL("https://arthavednepse.online"),
   title: "ARTHAVED NEPSE — Professional NEPSE Analytics",
   description:
     "Live Nepal Stock Exchange market watch, floorsheet, charts and portfolio tracking.",
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     title: "ARTHAVED NEPSE",
     description:
       "Live Nepal Stock Exchange market watch, floorsheet, charts and portfolio tracking.",
-    url: "https://axtionnepse.vercel.app",
+    url: "https://arthavednepse.online",
     siteName: "ARTHAVED NEPSE",
     type: "website",
   },

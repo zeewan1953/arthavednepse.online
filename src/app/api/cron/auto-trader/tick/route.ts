@@ -13,7 +13,7 @@ try {
 
 const SELF_URL = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
-  : "https://axtionnepse.vercel.app";
+  : "https://arthavednepse.online";
 
 async function selfRetry(delayMs = 180_000): Promise<void> {
   await new Promise((r) => setTimeout(r, delayMs));

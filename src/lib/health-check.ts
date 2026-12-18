@@ -27,7 +27,7 @@ const HEALTH_ENDPOINTS: Array<{ name: string; check: () => Promise<{ status: num
   {
     name: "live",
     check: async () => {
-      const r = await fetch(`https://axtionnepse.vercel.app/api/live`, { signal: AbortSignal.timeout(10000) });
+      const r = await fetch(`https://arthavednepse.online/api/live`, { signal: AbortSignal.timeout(10000) });
       return { status: r.status, body: await r.json() };
     },
   },
@@ -35,7 +35,7 @@ const HEALTH_ENDPOINTS: Array<{ name: string; check: () => Promise<{ status: num
     name: "fs-date",
     check: async () => {
       const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });
-      const r = await fetch(`https://axtionnepse.vercel.app/api/fs-date?date=${today}`, { signal: AbortSignal.timeout(10000) });
+      const r = await fetch(`https://arthavednepse.online/api/fs-date?date=${today}`, { signal: AbortSignal.timeout(10000) });
       return { status: r.status, body: await r.json() };
     },
   },
@@ -43,7 +43,7 @@ const HEALTH_ENDPOINTS: Array<{ name: string; check: () => Promise<{ status: num
     name: "accumulation",
     check: async () => {
       const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });
-      const r = await fetch(`https://axtionnepse.vercel.app/api/accumulation?date=${today}`, { signal: AbortSignal.timeout(10000) });
+      const r = await fetch(`https://arthavednepse.online/api/accumulation?date=${today}`, { signal: AbortSignal.timeout(10000) });
       return { status: r.status, body: await r.json() };
     },
   },
@@ -51,21 +51,21 @@ const HEALTH_ENDPOINTS: Array<{ name: string; check: () => Promise<{ status: num
     name: "broker-holding",
     check: async () => {
       const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });
-      const r = await fetch(`https://axtionnepse.vercel.app/api/broker-holding?date=${today}`, { signal: AbortSignal.timeout(10000) });
+      const r = await fetch(`https://arthavednepse.online/api/broker-holding?date=${today}`, { signal: AbortSignal.timeout(10000) });
       return { status: r.status, body: await r.json() };
     },
   },
   {
     name: "signals",
     check: async () => {
-      const r = await fetch(`https://axtionnepse.vercel.app/api/signals`, { signal: AbortSignal.timeout(10000) });
+      const r = await fetch(`https://arthavednepse.online/api/signals`, { signal: AbortSignal.timeout(10000) });
       return { status: r.status, body: await r.json() };
     },
   },
   {
     name: "broker-analysis",
     check: async () => {
-      const r = await fetch(`https://axtionnepse.vercel.app/api/broker-analysis`, { signal: AbortSignal.timeout(30000) });
+      const r = await fetch(`https://arthavednepse.online/api/broker-analysis`, { signal: AbortSignal.timeout(30000) });
       return { status: r.status, body: await r.json() };
     },
   },

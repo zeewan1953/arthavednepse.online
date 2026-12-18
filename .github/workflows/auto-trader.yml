@@ -15,7 +15,7 @@ jobs:
         run: |
           HTTP_CODE=$(curl -s -o /tmp/tick-response.json -w "%{http_code}" \
             --connect-timeout 10 --max-time 60 \
-            "https://axtionnepse.vercel.app/api/cron/auto-trader/tick")
+            "https://arthavednepse.online/api/cron/auto-trader/tick")
           echo "HTTP $HTTP_CODE"
           cat /tmp/tick-response.json
           if [ "$HTTP_CODE" != "200" ]; then exit 1; fi

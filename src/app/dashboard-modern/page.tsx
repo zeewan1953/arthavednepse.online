@@ -101,7 +101,7 @@ export default function ModernDashboard() {
                   <span className="text-xl font-black text-[#00ff87]">▲</span>
                 </div>
                 <div>
-                  <span className="text-lg font-black text-text-inverse tracking-tight">Action NEPSE</span>
+                  <span className="text-lg font-black text-text-inverse tracking-tight">ARTHAVED NEPSE</span>
                   <span className="text-[10px] text-[#64748b] uppercase tracking-wider">Smart Analytics · Better Decisions</span>
                 </div>
               </Link>
