@@ -45,8 +45,10 @@ export async function POST(req: Request) {
   const symbols: string[] = Array.isArray(body.symbols) ? body.symbols : [];
   const fromDate = body.fromDate ? String(body.fromDate) : undefined;
   const toDate = body.toDate ? String(body.toDate) : undefined;
+  const signalSource = body.signalSource ? String(body.signalSource) : undefined;
+  const direction = body.direction ? String(body.direction) : undefined;
   try {
-    const result = await runBacktest(symbols, fromDate, toDate);
+    const result = await runBacktest(symbols, fromDate, toDate, signalSource as any, direction as any);
     const now = Date.now();
     await execute(
       `INSERT INTO backtest_run (run_id, symbols, from_date, to_date, trade_count, metrics_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,

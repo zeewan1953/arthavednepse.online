@@ -2441,6 +2441,10 @@
   .inner {
     padding: 8px 8px 12px;
     max-width: 100%;
+    overflow-x: hidden;
+  }
+  .movers {
+    max-width: 100%;
   }
   .topRow > * {
     min-width: 0;
@@ -2465,6 +2469,7 @@
 
 @media (max-width: 640px) {
   .inner { display: flex; flex-direction: column; }
+  .movers { order: 0; }
   .topRow { order: 2; margin-top: 12px; }
   .mainRow { order: 1; }
 }

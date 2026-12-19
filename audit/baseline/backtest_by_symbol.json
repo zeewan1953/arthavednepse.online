@@ -1,0 +1,1402 @@
+[
+  {
+    "symbol": "ACLBSL",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 434.26,
+    "profitFactor": null,
+    "avgNet": 434.26
+  },
+  {
+    "symbol": "AHPC",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -2286.68,
+    "profitFactor": 0,
+    "avgNet": -1143.34
+  },
+  {
+    "symbol": "AKPL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1146.37,
+    "profitFactor": 0,
+    "avgNet": -1146.37
+  },
+  {
+    "symbol": "ALBSL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1091.29,
+    "profitFactor": 0,
+    "avgNet": -1091.29
+  },
+  {
+    "symbol": "ALICL",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1314.15,
+    "profitFactor": 0,
+    "avgNet": -657.08
+  },
+  {
+    "symbol": "API",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1137.43,
+    "profitFactor": 0,
+    "avgNet": -1137.43
+  },
+  {
+    "symbol": "BOKD86",
+    "trades": 3,
+    "wins": 0,
+    "losses": 3,
+    "winRatePct": 0,
+    "netPnl": -2591.57,
+    "profitFactor": 0,
+    "avgNet": -863.86
+  },
+  {
+    "symbol": "BPCL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -174.24,
+    "profitFactor": 0,
+    "avgNet": -174.24
+  },
+  {
+    "symbol": "CBBL",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 1698.18,
+    "profitFactor": null,
+    "avgNet": 1698.18
+  },
+  {
+    "symbol": "CBLD88",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1107.85,
+    "profitFactor": 0,
+    "avgNet": -1107.85
+  },
+  {
+    "symbol": "CCBD88",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1272.3,
+    "profitFactor": 0,
+    "avgNet": -636.15
+  },
+  {
+    "symbol": "CGH",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1476.63,
+    "profitFactor": 0,
+    "avgNet": -738.32
+  },
+  {
+    "symbol": "CITY",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1133.22,
+    "profitFactor": 0,
+    "avgNet": -1133.22
+  },
+  {
+    "symbol": "CIZBD86",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -867.98,
+    "profitFactor": 0,
+    "avgNet": -867.98
+  },
+  {
+    "symbol": "CIZBD90",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -2272.13,
+    "profitFactor": 0,
+    "avgNet": -1136.07
+  },
+  {
+    "symbol": "CLI",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -367.1,
+    "profitFactor": 0,
+    "avgNet": -367.1
+  },
+  {
+    "symbol": "CMF2",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1158.97,
+    "profitFactor": 0,
+    "avgNet": -1158.97
+  },
+  {
+    "symbol": "EBL",
+    "trades": 3,
+    "wins": 1,
+    "losses": 2,
+    "winRatePct": 33.33,
+    "netPnl": -2283.35,
+    "profitFactor": 0.0531,
+    "avgNet": -761.12
+  },
+  {
+    "symbol": "EBLD85",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1179.01,
+    "profitFactor": 0,
+    "avgNet": -1179.01
+  },
+  {
+    "symbol": "EBLD86",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": -1089.79,
+    "profitFactor": 0.134,
+    "avgNet": -544.89
+  },
+  {
+    "symbol": "EBLD91",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": 119.03,
+    "profitFactor": 1.6166,
+    "avgNet": 59.52
+  },
+  {
+    "symbol": "EBLEB89",
+    "trades": 4,
+    "wins": 0,
+    "losses": 4,
+    "winRatePct": 0,
+    "netPnl": -1720.92,
+    "profitFactor": 0,
+    "avgNet": -430.23
+  },
+  {
+    "symbol": "FMDBL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1144.17,
+    "profitFactor": 0,
+    "avgNet": -1144.17
+  },
+  {
+    "symbol": "FOWAD",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -295.89,
+    "profitFactor": 0,
+    "avgNet": -295.89
+  },
+  {
+    "symbol": "GBBD85",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1240.77,
+    "profitFactor": 0,
+    "avgNet": -1240.77
+  },
+  {
+    "symbol": "GBBL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -133.07,
+    "profitFactor": 0,
+    "avgNet": -133.07
+  },
+  {
+    "symbol": "GBILD86/87",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -2363.31,
+    "profitFactor": 0,
+    "avgNet": -1181.65
+  },
+  {
+    "symbol": "GBLBS",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -65.34,
+    "profitFactor": 0,
+    "avgNet": -65.34
+  },
+  {
+    "symbol": "GCIL",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 66.58,
+    "profitFactor": null,
+    "avgNet": 66.58
+  },
+  {
+    "symbol": "GIBF1",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 43.04,
+    "profitFactor": null,
+    "avgNet": 43.04
+  },
+  {
+    "symbol": "GMFBS",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1148.99,
+    "profitFactor": 0,
+    "avgNet": -1148.99
+  },
+  {
+    "symbol": "H8020",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1494.54,
+    "profitFactor": 0,
+    "avgNet": -747.27
+  },
+  {
+    "symbol": "HATHY",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1114.12,
+    "profitFactor": 0,
+    "avgNet": -1114.12
+  },
+  {
+    "symbol": "HBLD86",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1208.78,
+    "profitFactor": 0,
+    "avgNet": -1208.78
+  },
+  {
+    "symbol": "HDHPC",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1153.31,
+    "profitFactor": 0,
+    "avgNet": -1153.31
+  },
+  {
+    "symbol": "HDL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -472.71,
+    "profitFactor": 0,
+    "avgNet": -472.71
+  },
+  {
+    "symbol": "HEI",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -379.76,
+    "profitFactor": 0,
+    "avgNet": -379.76
+  },
+  {
+    "symbol": "HLI",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1160.69,
+    "profitFactor": 0,
+    "avgNet": -1160.69
+  },
+  {
+    "symbol": "HRL",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 1084.87,
+    "profitFactor": null,
+    "avgNet": 1084.87
+  },
+  {
+    "symbol": "ICFCD83",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -979.92,
+    "profitFactor": 0,
+    "avgNet": -979.92
+  },
+  {
+    "symbol": "ICFCD89",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1020.3,
+    "profitFactor": 0,
+    "avgNet": -510.15
+  },
+  {
+    "symbol": "IGI",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -218.41,
+    "profitFactor": 0,
+    "avgNet": -218.41
+  },
+  {
+    "symbol": "ILI",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1146,
+    "profitFactor": 0,
+    "avgNet": -1146
+  },
+  {
+    "symbol": "JBLB",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1064.34,
+    "profitFactor": 0,
+    "avgNet": -1064.34
+  },
+  {
+    "symbol": "KBLD86",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1104.55,
+    "profitFactor": 0,
+    "avgNet": -1104.55
+  },
+  {
+    "symbol": "KBLD90",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -819.47,
+    "profitFactor": 0,
+    "avgNet": -819.47
+  },
+  {
+    "symbol": "KDBY",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1663.73,
+    "profitFactor": 0,
+    "avgNet": -831.87
+  },
+  {
+    "symbol": "KEF",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -232.37,
+    "profitFactor": 0,
+    "avgNet": -232.37
+  },
+  {
+    "symbol": "KSBBL",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 2771.39,
+    "profitFactor": null,
+    "avgNet": 2771.39
+  },
+  {
+    "symbol": "LBLD86",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1111.8,
+    "profitFactor": 0,
+    "avgNet": -1111.8
+  },
+  {
+    "symbol": "LSL",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": -847.67,
+    "profitFactor": 0.2633,
+    "avgNet": -423.83
+  },
+  {
+    "symbol": "LUK",
+    "trades": 3,
+    "wins": 0,
+    "losses": 3,
+    "winRatePct": 0,
+    "netPnl": -1629.91,
+    "profitFactor": 0,
+    "avgNet": -543.3
+  },
+  {
+    "symbol": "LVF2",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -498.25,
+    "profitFactor": 0,
+    "avgNet": -249.13
+  },
+  {
+    "symbol": "MANDU",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -386.88,
+    "profitFactor": 0,
+    "avgNet": -386.88
+  },
+  {
+    "symbol": "MBLD87",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": -933.05,
+    "profitFactor": 0.2283,
+    "avgNet": -466.52
+  },
+  {
+    "symbol": "MBLEF",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1227.29,
+    "profitFactor": 0,
+    "avgNet": -1227.29
+  },
+  {
+    "symbol": "MFLD85",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -2322.59,
+    "profitFactor": 0,
+    "avgNet": -1161.3
+  },
+  {
+    "symbol": "MLBL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -420.77,
+    "profitFactor": 0,
+    "avgNet": -420.77
+  },
+  {
+    "symbol": "MLBLD89",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1064.42,
+    "profitFactor": 0,
+    "avgNet": -1064.42
+  },
+  {
+    "symbol": "MNBBL",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": 1590.95,
+    "profitFactor": 2.3406,
+    "avgNet": 795.47
+  },
+  {
+    "symbol": "MND84/85",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -228.86,
+    "profitFactor": 0,
+    "avgNet": -228.86
+  },
+  {
+    "symbol": "NABIL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -395.33,
+    "profitFactor": 0,
+    "avgNet": -395.33
+  },
+  {
+    "symbol": "NABILD2089",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -703.1,
+    "profitFactor": 0,
+    "avgNet": -703.1
+  },
+  {
+    "symbol": "NABILD87",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 422.75,
+    "profitFactor": null,
+    "avgNet": 422.75
+  },
+  {
+    "symbol": "NBF2",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -248.84,
+    "profitFactor": 0,
+    "avgNet": -248.84
+  },
+  {
+    "symbol": "NBF3",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1528.64,
+    "profitFactor": 0,
+    "avgNet": -764.32
+  },
+  {
+    "symbol": "NBL",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -387.89,
+    "profitFactor": 0,
+    "avgNet": -193.94
+  },
+  {
+    "symbol": "NBLD85",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": 474.26,
+    "profitFactor": 1.7332,
+    "avgNet": 237.13
+  },
+  {
+    "symbol": "NBLD87",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": -1039.18,
+    "profitFactor": 0.1064,
+    "avgNet": -519.59
+  },
+  {
+    "symbol": "NCCD86",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -81.18,
+    "profitFactor": 0,
+    "avgNet": -81.18
+  },
+  {
+    "symbol": "NESDO",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -171.55,
+    "profitFactor": 0,
+    "avgNet": -171.55
+  },
+  {
+    "symbol": "NIBD84",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1147.41,
+    "profitFactor": 0,
+    "avgNet": -1147.41
+  },
+  {
+    "symbol": "NIBLGF",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1157.53,
+    "profitFactor": 0,
+    "avgNet": -1157.53
+  },
+  {
+    "symbol": "NICBF",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 72.2,
+    "profitFactor": null,
+    "avgNet": 72.2
+  },
+  {
+    "symbol": "NICD88",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -2028.93,
+    "profitFactor": 0,
+    "avgNet": -1014.47
+  },
+  {
+    "symbol": "NICFC",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -2328.54,
+    "profitFactor": 0,
+    "avgNet": -1164.27
+  },
+  {
+    "symbol": "NICL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -855.5,
+    "profitFactor": 0,
+    "avgNet": -855.5
+  },
+  {
+    "symbol": "NICLBSL",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 9.53,
+    "profitFactor": null,
+    "avgNet": 9.53
+  },
+  {
+    "symbol": "NIFRAUR85/86",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": -554.75,
+    "profitFactor": 0.3246,
+    "avgNet": -277.38
+  },
+  {
+    "symbol": "NIMBD90",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": -401.74,
+    "profitFactor": 0.5299,
+    "avgNet": -200.87
+  },
+  {
+    "symbol": "NLICL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -159.66,
+    "profitFactor": 0,
+    "avgNet": -159.66
+  },
+  {
+    "symbol": "NMB",
+    "trades": 3,
+    "wins": 0,
+    "losses": 3,
+    "winRatePct": 0,
+    "netPnl": -2578.63,
+    "profitFactor": 0,
+    "avgNet": -859.54
+  },
+  {
+    "symbol": "NMBD2085",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": -352.65,
+    "profitFactor": 0.675,
+    "avgNet": -176.32
+  },
+  {
+    "symbol": "NMBD87/88",
+    "trades": 3,
+    "wins": 0,
+    "losses": 3,
+    "winRatePct": 0,
+    "netPnl": -2850.6,
+    "profitFactor": 0,
+    "avgNet": -950.2
+  },
+  {
+    "symbol": "NMBD89/90",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 502.14,
+    "profitFactor": null,
+    "avgNet": 502.14
+  },
+  {
+    "symbol": "NMLBBL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -550.4,
+    "profitFactor": 0,
+    "avgNet": -550.4
+  },
+  {
+    "symbol": "NRIC",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 2722.94,
+    "profitFactor": null,
+    "avgNet": 2722.94
+  },
+  {
+    "symbol": "NSIF2",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 104.42,
+    "profitFactor": null,
+    "avgNet": 104.42
+  },
+  {
+    "symbol": "NUBL",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1534.54,
+    "profitFactor": 0,
+    "avgNet": -767.27
+  },
+  {
+    "symbol": "PBD85",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1286.81,
+    "profitFactor": 0,
+    "avgNet": -643.4
+  },
+  {
+    "symbol": "PBD88",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1994.96,
+    "profitFactor": 0,
+    "avgNet": -997.48
+  },
+  {
+    "symbol": "PBLD86",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1098.23,
+    "profitFactor": 0,
+    "avgNet": -1098.23
+  },
+  {
+    "symbol": "PBLD87",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1637.32,
+    "profitFactor": 0,
+    "avgNet": -818.66
+  },
+  {
+    "symbol": "PPCL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -154.86,
+    "profitFactor": 0,
+    "avgNet": -154.86
+  },
+  {
+    "symbol": "PRIN",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1101.51,
+    "profitFactor": 0,
+    "avgNet": -1101.51
+  },
+  {
+    "symbol": "PRSF",
+    "trades": 2,
+    "wins": 2,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 1249.69,
+    "profitFactor": null,
+    "avgNet": 624.85
+  },
+  {
+    "symbol": "PSF",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": -276.85,
+    "profitFactor": 0.7686,
+    "avgNet": -138.42
+  },
+  {
+    "symbol": "RBBD83",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1249.51,
+    "profitFactor": 0,
+    "avgNet": -1249.51
+  },
+  {
+    "symbol": "RBCLPO",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -343.54,
+    "profitFactor": 0,
+    "avgNet": -343.54
+  },
+  {
+    "symbol": "RMF1",
+    "trades": 3,
+    "wins": 2,
+    "losses": 1,
+    "winRatePct": 66.67,
+    "netPnl": -984.87,
+    "profitFactor": 0.1477,
+    "avgNet": -328.29
+  },
+  {
+    "symbol": "RMF2",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 189.33,
+    "profitFactor": null,
+    "avgNet": 189.33
+  },
+  {
+    "symbol": "RNLI",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": -59.09,
+    "profitFactor": 0.9493,
+    "avgNet": -29.54
+  },
+  {
+    "symbol": "RSY",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -289.82,
+    "profitFactor": 0,
+    "avgNet": -289.82
+  },
+  {
+    "symbol": "RURU",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1142.2,
+    "profitFactor": 0,
+    "avgNet": -1142.2
+  },
+  {
+    "symbol": "SADBL",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1229.49,
+    "profitFactor": 0,
+    "avgNet": -614.75
+  },
+  {
+    "symbol": "SAHAS",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 547.61,
+    "profitFactor": null,
+    "avgNet": 547.61
+  },
+  {
+    "symbol": "SANIMA",
+    "trades": 3,
+    "wins": 2,
+    "losses": 1,
+    "winRatePct": 66.67,
+    "netPnl": 855.69,
+    "profitFactor": 1.7338,
+    "avgNet": 285.23
+  },
+  {
+    "symbol": "SARBTM",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -477.3,
+    "profitFactor": 0,
+    "avgNet": -477.3
+  },
+  {
+    "symbol": "SBCF",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 109.53,
+    "profitFactor": null,
+    "avgNet": 109.53
+  },
+  {
+    "symbol": "SBD87",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1525.16,
+    "profitFactor": 0,
+    "avgNet": -762.58
+  },
+  {
+    "symbol": "SBD89",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 237.88,
+    "profitFactor": null,
+    "avgNet": 237.88
+  },
+  {
+    "symbol": "SBIBD86",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 151.71,
+    "profitFactor": null,
+    "avgNet": 151.71
+  },
+  {
+    "symbol": "SBID83",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1034.99,
+    "profitFactor": 0,
+    "avgNet": -1034.99
+  },
+  {
+    "symbol": "SBID89",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 665.31,
+    "profitFactor": null,
+    "avgNet": 665.31
+  },
+  {
+    "symbol": "SBL",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRatePct": 50,
+    "netPnl": 1621.25,
+    "profitFactor": 2.4222,
+    "avgNet": 810.62
+  },
+  {
+    "symbol": "SBLD2091",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -578.67,
+    "profitFactor": 0,
+    "avgNet": -578.67
+  },
+  {
+    "symbol": "SBLD84",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1089.97,
+    "profitFactor": 0,
+    "avgNet": -1089.97
+  },
+  {
+    "symbol": "SBLD89",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1768.42,
+    "profitFactor": 0,
+    "avgNet": -884.21
+  },
+  {
+    "symbol": "SCBD",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1161.06,
+    "profitFactor": 0,
+    "avgNet": -580.53
+  },
+  {
+    "symbol": "SDBD87",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1302.34,
+    "profitFactor": 0,
+    "avgNet": -651.17
+  },
+  {
+    "symbol": "SEF",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1172.49,
+    "profitFactor": 0,
+    "avgNet": -1172.49
+  },
+  {
+    "symbol": "SFEF",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1152.16,
+    "profitFactor": 0,
+    "avgNet": -1152.16
+  },
+  {
+    "symbol": "SFMF",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -795.17,
+    "profitFactor": 0,
+    "avgNet": -795.17
+  },
+  {
+    "symbol": "SHEL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1118.71,
+    "profitFactor": 0,
+    "avgNet": -1118.71
+  },
+  {
+    "symbol": "SHINE",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -557.59,
+    "profitFactor": 0,
+    "avgNet": -557.59
+  },
+  {
+    "symbol": "SHIVM",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1328.12,
+    "profitFactor": 0,
+    "avgNet": -664.06
+  },
+  {
+    "symbol": "SHL",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -1198.1,
+    "profitFactor": 0,
+    "avgNet": -599.05
+  },
+  {
+    "symbol": "SICL",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -2311.94,
+    "profitFactor": 0,
+    "avgNet": -1155.97
+  },
+  {
+    "symbol": "SIGS2",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 1167.46,
+    "profitFactor": null,
+    "avgNet": 1167.46
+  },
+  {
+    "symbol": "SIGS3",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1172.11,
+    "profitFactor": 0,
+    "avgNet": -1172.11
+  },
+  {
+    "symbol": "SJLIC",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -2343.85,
+    "profitFactor": 0,
+    "avgNet": -1171.93
+  },
+  {
+    "symbol": "SLBBL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -178.53,
+    "profitFactor": 0,
+    "avgNet": -178.53
+  },
+  {
+    "symbol": "SLCF",
+    "trades": 2,
+    "wins": 0,
+    "losses": 2,
+    "winRatePct": 0,
+    "netPnl": -582.8,
+    "profitFactor": 0,
+    "avgNet": -291.4
+  },
+  {
+    "symbol": "SNLI",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRatePct": 100,
+    "netPnl": 1262,
+    "profitFactor": null,
+    "avgNet": 1262
+  },
+  {
+    "symbol": "SRLI",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1159.37,
+    "profitFactor": 0,
+    "avgNet": -1159.37
+  },
+  {
+    "symbol": "STC",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -610.11,
+    "profitFactor": 0,
+    "avgNet": -610.11
+  },
+  {
+    "symbol": "SWBBL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1101.54,
+    "profitFactor": 0,
+    "avgNet": -1101.54
+  },
+  {
+    "symbol": "UAIL",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1139.42,
+    "profitFactor": 0,
+    "avgNet": -1139.42
+  },
+  {
+    "symbol": "UMHL",
+    "trades": 3,
+    "wins": 1,
+    "losses": 2,
+    "winRatePct": 33.33,
+    "netPnl": 693.68,
+    "profitFactor": 3.0415,
+    "avgNet": 231.23
+  },
+  {
+    "symbol": "UPPER",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -1133.01,
+    "profitFactor": 0,
+    "avgNet": -1133.01
+  }
+]

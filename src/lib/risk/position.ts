@@ -17,6 +17,8 @@ export type PositionResult = {
   notes: string[];
 };
 
+import { VOLATILITY_CONFIG } from "./volatility";
+
 export function computePositionSize(input: PositionInput): PositionResult {
   const notes: string[] = [];
   const riskPerShare = Math.abs(input.entryPrice - input.stopLoss);
@@ -29,11 +31,11 @@ export function computePositionSize(input: PositionInput): PositionResult {
   let adjusted = false;
   if (input.atr && input.atr > 0) {
     const atrPct = (input.atr / input.entryPrice) * 100;
-    if (atrPct > 3) {
+    if (atrPct > VOLATILITY_CONFIG.highVolThresholdPct) {
       positionSize = Math.floor(positionSize * 0.7);
       adjusted = true;
       notes.push("high volatility: size reduced 30%");
-    } else if (atrPct < 1) {
+    } else if (atrPct < VOLATILITY_CONFIG.lowVolThresholdPct) {
       positionSize = Math.floor(positionSize * 1.1);
       adjusted = true;
       notes.push("low volatility: size increased 10%");

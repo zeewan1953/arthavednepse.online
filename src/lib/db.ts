@@ -151,6 +151,8 @@ async function migrateSchema(): Promise<void> {
       PRIMARY KEY (tradeDate, symbol)
     )
   `);
+  await db.execute("CREATE TABLE IF NOT EXISTS ohlcv_quarantine (run_id TEXT NOT NULL, symbol TEXT NOT NULL, tradeDate TEXT NOT NULL, open REAL, high REAL, low REAL, close REAL, volume REAL, value REAL, reason_codes TEXT NOT NULL, PRIMARY KEY (run_id, symbol, tradeDate))");
+  await db.execute("CREATE TABLE IF NOT EXISTS ohlcv_cleaned (symbol TEXT NOT NULL, tradeDate TEXT NOT NULL, open REAL, high REAL, low REAL, close REAL, volume REAL, value REAL, PRIMARY KEY (symbol, tradeDate))");
   // Real daily closes of the NEPSE index and its sub-indices
   await db.execute(`
     CREATE TABLE IF NOT EXISTS index_daily (

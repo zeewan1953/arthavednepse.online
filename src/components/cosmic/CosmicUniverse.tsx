@@ -203,6 +203,8 @@ export default function CosmicUniverse({ initialStats, movers }: { initialStats?
           {stats.earth && <div className={styles.index}>{stats.earth}</div>}
         </header>
 
+        <MoversPanel movers={movers} />
+
         <div className={styles.topRow}>
           <MarketIntelligenceHud />
           <ArthavedaFearGreed />
@@ -294,7 +296,6 @@ export default function CosmicUniverse({ initialStats, movers }: { initialStats?
           </div>
         </div>
 
-        <MoversPanel movers={movers} />
       </div>
       </LiveMarketProvider>
     </section>

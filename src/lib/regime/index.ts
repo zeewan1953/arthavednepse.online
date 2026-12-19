@@ -1,4 +1,5 @@
 import type { OhlcvCandle } from "@/lib/db";
+import { VOLATILITY_CONFIG } from "@/lib/risk/volatility";
 
 export type Regime = "BULLISH_TREND" | "BEARISH_TREND" | "SIDEWAYS" | "HIGH_VOLATILITY" | "LOW_VOLATILITY" | "BREAKOUT_TRANSITION";
 
@@ -35,7 +36,7 @@ export function classifyRegime(symbol: string, candles: OhlcvCandle[]): RegimeRe
     const tr = Math.max(highs[i] - lows[i], Math.abs(highs[i] - closes[i - 1]), Math.abs(lows[i] - closes[i - 1]));
     trs.push(tr);
   }
-  const atr = trs.length ? sma(trs, Math.min(14, trs.length)) : 0;
+  const atr = trs.length ? sma(trs, Math.min(VOLATILITY_CONFIG.atrWindow, trs.length)) : 0;
   const lastClose = closes[closes.length - 1];
   const atrPct = lastClose ? (atr / lastClose) * 100 : 0;
   // Bollinger
@@ -55,8 +56,8 @@ export function classifyRegime(symbol: string, candles: OhlcvCandle[]): RegimeRe
   const trendDown = sma5 < sma20 * 0.995;
 
   let regime: Regime = "SIDEWAYS";
-  if (atrPct > 3) regime = "HIGH_VOLATILITY";
-  else if (atrPct < 0.8) regime = "LOW_VOLATILITY";
+  if (atrPct > VOLATILITY_CONFIG.highVolThresholdPct) regime = "HIGH_VOLATILITY";
+  else if (atrPct < VOLATILITY_CONFIG.lowVolThresholdPct) regime = "LOW_VOLATILITY";
   else if (trendUp) regime = "BULLISH_TREND";
   else if (trendDown) regime = "BEARISH_TREND";
   else if (bbWidth > 4) regime = "BREAKOUT_TRANSITION";
