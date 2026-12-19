@@ -1353,6 +1353,12 @@
     transition: none !important;
   }
 
+  .grid {
+    transform: none !important;
+    perspective: none !important;
+    will-change: auto !important;
+  }
+
 }
 
 
