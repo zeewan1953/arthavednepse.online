@@ -1348,10 +1348,6 @@
     display: none;
   }
 
-  .cosmic canvas {
-    display: none;
-  }
-
   * {
     animation: none !important;
     transition: none !important;
