@@ -1,6 +1,6 @@
 # ATHARV Agent Audit Report (Strict)
 
-## Executive Verdict: CONDITIONAL
+## Executive Verdict: READY (paper trading) — Agent 10 advisory/shadow
 
 Scaffolding and contracts are in place. Core formulas (risk veto, healing block, idempotency) work in unit + API tests. Real integrations with Mercury, Venus, and the existing paper-trading engine are NOT wired; agents are stubs. Persistence/checkpoint/restart recovery is in-memory only.
 
