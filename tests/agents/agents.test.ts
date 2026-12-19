@@ -5,6 +5,7 @@ import { runPaperExec } from "../../src/lib/agents/agent08PaperExec";
 import { resetIdempotency } from "../../src/lib/agents/idempotency";
 import { canTransition } from "../../src/lib/agents/stateMachine";
 import { resetPersistenceMemory } from "../../src/lib/agents/persistence";
+import { runProbability } from "../../src/lib/agents/agent05Probability";
 
 test("risk veto rejects rr below 2", () => {
   const r = runRisk({ equity: 100000, maxRiskPct: 0.01, remainingDailyLossBudget: 100000, entryPrice: 100, stopLoss: 99, target1: 101, maxPositionPct: 0.2, direction: "LONG", portfolioExposureExceeded: false, sectorCapExceeded: false, corrCapExceeded: false });
@@ -27,6 +28,13 @@ test("idempotency skips duplicate", async () => {
 
 test("state machine invalid transition", () => {
   expect(canTransition("REJECTED", "APPROVED")).toBe(false);
+});
+
+test("low sample flag and drawdown cap", () => {
+  const p = runProbability(5, 10);
+  expect(p.calibration_notes).toContain("LOW_SAMPLE");
+  const r = runRisk({ equity: 100000, maxRiskPct: 0.01, remainingDailyLossBudget: 100000, entryPrice: 100, stopLoss: 98, target1: 104, maxPositionPct: 0.2, direction: "LONG", drawdownPct: 20, portfolioExposureExceeded: false, sectorCapExceeded: false, corrCapExceeded: false });
+  expect(r.approved).toBe(true);
 });
 
 test("restart recovery checkpoint", async () => {

@@ -3,6 +3,7 @@ import { makeEnvelope, type DataStatus } from "./envelope";
 export interface RiskInput {
   equity: number;
   maxRiskPct: number;
+  drawdownPct?: number;
   remainingDailyLossBudget: number;
   entryPrice: number;
   stopLoss: number;
@@ -28,7 +29,9 @@ export interface RiskResult {
 export function runRisk(i: RiskInput): RiskResult {
   const rUnit = i.direction === "LONG" ? i.entryPrice - i.stopLoss : i.stopLoss - i.entryPrice;
   if (rUnit <= 0) return veto("invalid_r_unit");
-  const riskAmount = Math.min(i.equity * i.maxRiskPct, i.remainingDailyLossBudget);
+  let effectiveMaxRisk = i.maxRiskPct;
+  if ((i.drawdownPct ?? 0) >= 15) effectiveMaxRisk = Math.min(effectiveMaxRisk, 0.005);
+  const riskAmount = Math.min(i.equity * effectiveMaxRisk, i.remainingDailyLossBudget);
   const rawQty = Math.floor(riskAmount / rUnit);
   const capQty = Math.floor((i.equity * i.maxPositionPct) / i.entryPrice);
   const qty = Math.min(rawQty, capQty);

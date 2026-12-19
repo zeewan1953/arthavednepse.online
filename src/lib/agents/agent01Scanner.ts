@@ -6,10 +6,10 @@ export interface ScanCandidate {
   volume_confirm: boolean; evidence: string[]; data_ts: string;
 }
 
-export function runScanner(symbols: string[], prices: Record<string, number>): ScanCandidate[] {
+export function runScanner(symbols: string[], prices: Record<string, number>, minTurnover: number = 0): ScanCandidate[] {
   // Lightweight: emit candidates for symbols with a price (Mercury integration point).
   return symbols
-    .filter((s) => typeof prices[s] === "number")
+    .filter((s) => typeof prices[s] === "number" && prices[s] >= minTurnover)
     .map((s) => ({
       symbol: s,
       verified_price: prices[s],

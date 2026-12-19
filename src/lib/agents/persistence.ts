@@ -10,6 +10,7 @@ async function ensureTables() {
   try {
     await db.execute(`CREATE TABLE IF NOT EXISTS agent_idempotency (key TEXT PRIMARY KEY, created_at INTEGER NOT NULL)`);
     await db.execute(`CREATE TABLE IF NOT EXISTS agent_journal (journal_entry_id TEXT PRIMARY KEY, lifecycle_state TEXT NOT NULL, audit_hash TEXT NOT NULL, report_refs TEXT, created_at INTEGER NOT NULL)`);
+    await db.execute(`CREATE TABLE IF NOT EXISTS agent_trade_telemetry (id TEXT PRIMARY KEY, run_id TEXT, idempotency_key TEXT, symbol TEXT, sector TEXT, timeframe_set TEXT, data_status TEXT, completeness_score REAL, source_ts TEXT, ingest_ts TEXT, outcome_class TEXT, exit_reason TEXT, engine_source TEXT, expected_price REAL, fill_price REAL, slippage_pct REAL, fees REAL, gross_pnl REAL, net_pnl REAL, rr_planned REAL, rr_realized REAL, mae REAL, mfe REAL, risk_veto_reason TEXT, audit_hash TEXT, created_at INTEGER NOT NULL)`);
     await db.execute(`CREATE TABLE IF NOT EXISTS agent_checkpoint (run_id TEXT NOT NULL, idempotency_key TEXT NOT NULL, state TEXT NOT NULL, data TEXT, created_at INTEGER NOT NULL, PRIMARY KEY(run_id, idempotency_key))`);
     tablesReady = true;
   } catch {
@@ -80,6 +81,30 @@ export async function checkpointLoad(runId: string, key: string): Promise<any | 
   } catch {}
   return null;
 }
+
+export interface TelemetryRow {
+  id: string; run_id?: string; idempotency_key?: string; symbol?: string; sector?: string;
+  timeframe_set?: string; data_status?: string; completeness_score?: number; source_ts?: string; ingest_ts?: string;
+  outcome_class?: string; exit_reason?: string; engine_source?: string; expected_price?: number; fill_price?: number;
+  slippage_pct?: number; fees?: number; gross_pnl?: number; net_pnl?: number; rr_planned?: number; rr_realized?: number;
+  mae?: number; mfe?: number; risk_veto_reason?: string; audit_hash?: string;
+}
+
+const memTelemetry: TelemetryRow[] = [];
+export async function telemetryAppend(row: TelemetryRow): Promise<void> {
+  memTelemetry.push(row);
+  const db = await getDb();
+  if (!db) return;
+  try {
+    await ensureTables();
+    await db.execute(
+      `INSERT INTO agent_trade_telemetry(id, run_id, idempotency_key, symbol, sector, timeframe_set, data_status, completeness_score, source_ts, ingest_ts, outcome_class, exit_reason, engine_source, expected_price, fill_price, slippage_pct, fees, gross_pnl, net_pnl, rr_planned, rr_realized, mae, mfe, risk_veto_reason, audit_hash, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [row.id, row.run_id ?? null, row.idempotency_key ?? null, row.symbol ?? null, row.sector ?? null, row.timeframe_set ?? null, row.data_status ?? null, row.completeness_score ?? null, row.source_ts ?? null, row.ingest_ts ?? null, row.outcome_class ?? null, row.exit_reason ?? null, row.engine_source ?? null, row.expected_price ?? null, row.fill_price ?? null, row.slippage_pct ?? null, row.fees ?? null, row.gross_pnl ?? null, row.net_pnl ?? null, row.rr_planned ?? null, row.rr_realized ?? null, row.mae ?? null, row.mfe ?? null, row.risk_veto_reason ?? null, row.audit_hash ?? null, Date.now()]
+    );
+  } catch {}
+}
+export function telemetryList(): TelemetryRow[] { return memTelemetry; }
+export function resetTelemetryMemory(): void { memTelemetry.length = 0; }
 
 export function resetPersistenceMemory(): void {
   memIdemp.clear();
