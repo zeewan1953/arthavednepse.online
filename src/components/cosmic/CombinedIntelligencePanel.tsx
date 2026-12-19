@@ -46,7 +46,7 @@ export default function CombinedIntelligencePanel({ symbol = "ADBL" }: { symbol?
   return (
     <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs">
       <div className="mb-2 flex items-center justify-between">
-        <span className="font-semibold text-white/90">Combined Intelligence — {symbol}</span>
+        <span className="font-semibold text-white/90">Combined Intelligence</span>
         <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] text-white/80">{data?.signal ?? "—"}</span>
       </div>
       {loading && <div className="text-white/50">Loading…</div>}
