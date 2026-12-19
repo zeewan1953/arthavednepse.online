@@ -180,7 +180,7 @@ export function Dialog({
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">{children}</div>
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-[#f8f9fb] px-4 py-2.5">{footer}</div>}
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-2 px-4 py-2.5">{footer}</div>}
       </div>
     </div>,
     document.body,

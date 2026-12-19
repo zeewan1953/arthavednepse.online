@@ -233,7 +233,7 @@ export default function AlertDialog({
             </Field>
           </div>
 
-          <div className="rounded-lg border border-border bg-[#f8f9fb] p-3">
+          <div className="rounded-lg border border-border bg-surface-2 p-3">
             <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-muted">Notifications</p>
             <Toggle checked={appNotif} onChange={setAppNotif} disabled label="App push notification" note="The existing alert engine sends push to subscribed devices. It cannot be changed from this dialog." />
             <Toggle checked={sound} onChange={setSound} disabled label="Sound" note="Not supported by the alert backend." />

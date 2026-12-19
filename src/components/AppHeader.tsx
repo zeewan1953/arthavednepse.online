@@ -102,7 +102,6 @@ const NAV: Array<{ href: string; label: string; icon: string; badge?: boolean }>
 
   { href: "/ipo", label: "IPO/FPO", icon: icons.news },
 
-  { href: "/portfolio", label: "Portfolio", icon: icons.chart },
 
   { href: "/profile", label: "Profile", icon: icons.settings },
 
@@ -118,7 +117,7 @@ const MOBILE_GROUPS: Array<{ key: string; label: string; items: typeof NAV }> = 
 
   { key: "market", label: "Market", items: NAV.filter((n) => ["/", "/market", "/orderflow", "/news"].includes(n.href)) },
 
-  { key: "analysis", label: "Analysis", items: NAV.filter((n) => ["/breakout", "/level-trading", "/probability", "/broker-analysis", "/relative-strength", "/signals/performance", "/algo", "/fundamental"].includes(n.href)) },
+  { key: "analysis", label: "Analysis", items: NAV.filter((n) => ["/breakout", "/level-trading", "/algo", "/market", "/probability"].includes(n.href)) },
 
   { key: "tools", label: "Tools", items: NAV.filter((n) => ["/watchlist", "/paper-trading", "/ipo", "/portfolio", "/profile"].includes(n.href)) },
 
@@ -424,7 +423,7 @@ export default function AppHeader() {
 
       {/* ── Main Header Bar: Logo + Market Stats + Search ──── */}
 
-      <div className="border-b" style={{ borderColor: "rgba(0,0,0,0.12)", background: "#fff" }}>
+      <div className="border-b" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
 
         <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-2 py-1.5 sm:gap-4 sm:px-4 sm:py-2">
 
@@ -500,7 +499,7 @@ export default function AppHeader() {
 
             {/* Divider keeps the market numbers separate from the actions */}
 
-            <div className="mx-0.5 hidden h-6 w-px sm:block" style={{ background: "rgba(0,0,0,0.10)" }} />
+            <div className="mx-0.5 hidden h-6 w-px sm:block" style={{ background: "var(--border)" }} />
 
             {/* Search Button */}
 
@@ -552,7 +551,7 @@ export default function AppHeader() {
 
       {/* ── Navigation (second line) ──────────────────── */}
 
-      <nav className="border-b" style={{ borderColor: "rgba(0,0,0,0.12)", background: "#fff" }}>
+      <nav className="border-b" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
 
         {/* Mobile: 3 grouped buttons (replaces the long nav list) */}
 
@@ -674,7 +673,7 @@ export default function AppHeader() {
 
                   className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] sm:text-[12px] font-medium transition whitespace-nowrap"
 
-                  style={active ? { background: "var(--primary)", color: "var(--text-inverse)" } : { background: "transparent", color: "#555" }}
+                  style={active ? { background: "var(--primary)", color: "var(--text-inverse)" } : { background: "transparent", color: "var(--muted)" }}
 
                 >
 

@@ -1,8 +1,12 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PlanetKey } from "./planets";
 
-const TEX = "/cosmic/textures/";
+// Textures are static files in /public/cosmic/textures. At runtime they are
+// loaded from the web server / CDN (never from a local disk path).
+// NEXT_PUBLIC_BASE_PATH lets hosting under a sub-path work unchanged.
+const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "");
+const TEX = `${BASE_PATH}/cosmic/textures/`;
 
 type TexSet = {
   base: string;
@@ -141,6 +145,10 @@ const SPEC: Record<PlanetKey, TexSet> = {
 /** Realistic slow-rotating planet rendered with Three.js (one canvas per planet). */
 export default function PlanetCanvas({ planet, className = "" }: { planet: PlanetKey; className?: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
+  // Real texture poster: shows immediately on first paint and on refresh,
+  // and stays as a permanent fallback if WebGL is unavailable.
+  const [ready, setReady] = useState(false);
+  const poster = SPEC[planet].base;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -188,6 +196,8 @@ export default function PlanetCanvas({ planet, className = "" }: { planet: Plane
         renderer.domElement.style.height = "100%";
         renderer.domElement.style.display = "block";
         renderer.domElement.setAttribute("aria-hidden", "true");
+        // Never let the WebGL canvas block clicks on the planet button.
+        renderer.domElement.style.pointerEvents = "none";
         host.appendChild(renderer.domElement);
 
         const scene = new THREE.Scene();
@@ -420,6 +430,7 @@ export default function PlanetCanvas({ planet, className = "" }: { planet: Plane
         // First frame at a pleasant angle (Jupiter shows its Great Red Spot).
         body.rotation.y = spec.initialRot;
         render(0);
+        if (!disposed) setReady(true);
         if (reduce) {
           // Static scene on reduced motion.
           elapsed = 0;
@@ -491,6 +502,19 @@ export default function PlanetCanvas({ planet, className = "" }: { planet: Plane
   }, [planet]);
 
   return (
-    <div ref={hostRef} className={className || undefined} />
+    <div
+      ref={hostRef}
+      className={className || undefined}
+      style={
+        ready
+          ? undefined
+          : {
+              backgroundImage: `url("${poster}")`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+            }
+      }
+    />
   );
 }

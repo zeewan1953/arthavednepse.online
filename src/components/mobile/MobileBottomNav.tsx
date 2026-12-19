@@ -21,7 +21,6 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: icons.dashboard },
   { href: "/market", label: "Market", icon: icons.market },
   { href: "/broker-analysis", label: "Broker", icon: icons.broker },
-  { href: "/portfolio", label: "Portfolio", icon: icons.portfolio },
   { href: "/signals/performance", label: "Signals", icon: icons.signals },
   { href: "/profile", label: "Profile", icon: icons.more },
 ];
@@ -41,10 +40,11 @@ export default function MobileBottomNav() {
           <Link
             key={item.href}
             href={item.href}
-            prefetch={false}
+            prefetch={true}
+            scroll={false}
             aria-current={active ? "page" : undefined}
-            className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 transition-colors active:opacity-70"
-            style={{ color: active ? "var(--primary)" : "var(--muted)", WebkitTapHighlightColor: "transparent" }}
+            className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2.5 active:opacity-70"
+            style={{ color: active ? "var(--primary)" : "var(--muted)", WebkitTapHighlightColor: "transparent", touchAction: "manipulation" }}
           >
             {active ? (
               <span aria-hidden="true" className="absolute top-0 h-0.5 w-8 rounded-full" style={{ background: "var(--primary)" }} />

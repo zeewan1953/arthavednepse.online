@@ -1259,3 +1259,247 @@ button[title="remove" i] {
 .heatmap-tiles .text-\[8px\] {
   line-height: 1 !important;
 }
+
+/* ============================================================
+   COSMIC ROUTE THEME — continuity for the 3D Market Universe
+   Applied only on planet destination pages (not /chart).
+   ============================================================ */
+.cosmic-theme {
+  color-scheme: dark;
+
+  --background: #050a1a;
+  --background-secondary: #081028;
+  --background-tertiary: #0c1733;
+
+  --surface-elevated-x: #101c3a;
+  --surface-elevated: #101c3a;
+  --surface-hover: rgba(56, 189, 248, 0.08);
+  --surface-input: rgba(6, 12, 28, 0.62);
+  --surface-selected: rgba(56, 189, 248, 0.16);
+
+  --border-subtle: rgba(120, 160, 255, 0.12);
+  --text-primary: #eaf1ff;
+  --text-secondary: #b9c6e6;
+  --text-disabled: #5f7095;
+  --text-muted: #8fa1c7;
+  --text-inverse: #ffffff;
+
+  --primary: #4f8cff;
+  --primary-hover: #6aa2ff;
+  --primary-active: #3b74e6;
+  --primary-light: #7fb0ff;
+  --primary-subtle: rgba(56, 189, 248, 0.14);
+
+  --profit: #34d399;
+  --profit-strong: #10b981;
+  --profit-background: rgba(16, 185, 129, 0.14);
+  --profit-border: rgba(52, 211, 153, 0.35);
+  --loss: #fb7185;
+  --loss-strong: #e11d48;
+  --loss-background: rgba(244, 63, 94, 0.14);
+  --loss-border: rgba(251, 113, 133, 0.4);
+
+  --ai-primary: #a78bfa;
+  --ai-secondary: #c4b5fd;
+  --ai-background: rgba(139, 92, 246, 0.14);
+  --ai-border: rgba(167, 139, 250, 0.4);
+  --ai-text: #ede9fe;
+
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #fb7185;
+  --info: #38bdf8;
+  --neutral: #8fa1c7;
+
+  --chart-bg: #0a142c;
+  --chart-grid: rgba(120, 160, 255, 0.1);
+  --chart-axis: #8fa1c7;
+  --chart-crosshair: #8fa1c7;
+
+  --color-primary: var(--primary);
+  --color-accent: var(--profit);
+  --color-danger: var(--danger);
+  --color-gold: var(--warning);
+
+  --bg: transparent;
+  --surface: rgba(11, 20, 44, 0.62);
+  --surface-2: rgba(8, 15, 35, 0.5);
+  --surface-3: rgba(16, 27, 56, 0.68);
+
+  --fg: var(--text-primary);
+  --fg-secondary: var(--text-secondary);
+  --muted: var(--text-muted);
+  --muted-light: var(--text-disabled);
+
+  --border: rgba(120, 160, 255, 0.18);
+  --border-light: var(--border-subtle);
+  --border-strong: rgba(140, 180, 255, 0.32);
+
+  --primary-soft: var(--primary-light);
+  --primary-700: var(--primary-hover);
+
+  --accent: var(--profit);
+  --accent-hover: var(--profit-strong);
+  --accent-light: var(--profit-background);
+  --accent-soft: var(--profit-border);
+
+  --up: var(--profit);
+  --up-bg: var(--profit-background);
+  --up-soft: var(--profit-border);
+
+  --down: var(--loss);
+  --down-bg: var(--loss-background);
+  --down-soft: var(--loss-border);
+
+  --warning-bg: rgba(251, 191, 36, 0.14);
+  --gold: var(--warning);
+  --gold-bg: rgba(251, 191, 36, 0.14);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+  background: #040714;
+}
+.cosmic-theme body {
+  background: transparent !important;
+}
+
+/* Fixed star layer behind the page content */
+.cosmic-route-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cosmic-route-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 12% 8%, rgba(56, 189, 248, 0.16), transparent 60%),
+    radial-gradient(ellipse 65% 50% at 88% 12%, rgba(139, 92, 246, 0.18), transparent 60%),
+    radial-gradient(ellipse 90% 60% at 50% 108%, rgba(37, 99, 235, 0.22), transparent 65%),
+    linear-gradient(180deg, #040714 0%, #070d21 45%, #040714 100%);
+}
+.cosmic-route-stars {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+  will-change: background-position, opacity;
+}
+.cosmic-route-stars-a {
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, rgba(255, 255, 255, 0.95), transparent),
+    radial-gradient(1px 1px at 140px 80px, rgba(190, 220, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 220px 180px, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1px 1px at 70px 220px, rgba(160, 200, 255, 0.75), transparent);
+  background-size: 260px 260px;
+  animation: cosmicDrift 150s linear infinite, cosmicTwinkle 5.5s ease-in-out infinite;
+}
+.cosmic-route-stars-b {
+  background-image:
+    radial-gradient(1.5px 1.5px at 60px 90px, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1.5px 1.5px at 280px 200px, rgba(120, 200, 255, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 420px 60px, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 170px 360px, rgba(190, 170, 255, 0.85), transparent);
+  background-size: 520px 520px;
+  animation: cosmicDriftSlow 220s linear infinite, cosmicTwinkle 7s ease-in-out infinite 1.2s;
+}
+.cosmic-route-stars-c {
+  background-image:
+    radial-gradient(2px 2px at 100px 140px, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(2px 2px at 700px 320px, rgba(140, 210, 255, 0.8), transparent),
+    radial-gradient(2px 2px at 380px 640px, rgba(210, 190, 255, 0.8), transparent);
+  background-size: 900px 900px;
+  opacity: 0.75;
+  animation: cosmicDriftSlow 300s linear infinite reverse, cosmicTwinkle 9s ease-in-out infinite 2.5s;
+}
+@keyframes cosmicDrift {
+  from { background-position: 0 0; }
+  to { background-position: -520px 260px; }
+}
+@keyframes cosmicDriftSlow {
+  from { background-position: 0 0; }
+  to { background-position: 760px -420px; }
+}
+@keyframes cosmicTwinkle {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.95; }
+}
+
+/* Soft twinkling stars above the translucent panels */
+.cosmic-route-stars-over {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.22;
+  mix-blend-mode: screen;
+}
+.cosmic-route-stars-over .cosmic-route-stars-a { opacity: 0.85; }
+.cosmic-route-stars-over .cosmic-route-stars-b { opacity: 0.65; }
+
+/* Glass panels, tables and controls in the same dark 3D space look */
+.cosmic-theme .glass-panel,
+.cosmic-theme .bg-surface,
+.cosmic-theme .bg-surface-2,
+.cosmic-theme .bg-surface-3,
+.cosmic-theme .bg-white,
+.cosmic-theme .bg-background,
+.cosmic-theme .bg-background-secondary {
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  box-shadow:
+    inset 0 1px 0 rgba(170, 205, 255, 0.08),
+    0 10px 26px rgba(0, 0, 0, 0.32);
+}
+.cosmic-theme .glass-panel {
+  background: linear-gradient(180deg, rgba(17, 29, 60, 0.66) 0%, rgba(10, 19, 42, 0.6) 55%, rgba(7, 14, 32, 0.68) 100%);
+  border-color: var(--border);
+}
+
+/* Hard-coded light Tailwind classes used on legacy pages */
+.cosmic-theme .bg-white { background-color: var(--surface) !important; }
+.cosmic-theme .bg-gray-50,
+.cosmic-theme .bg-gray-100 { background-color: var(--surface-2) !important; }
+.cosmic-theme .bg-gray-200 { background-color: var(--surface-3) !important; }
+.cosmic-theme .hover\:bg-gray-100:hover { background-color: var(--surface-hover) !important; }
+.cosmic-theme .text-gray-900,
+.cosmic-theme .text-gray-800,
+.cosmic-theme .text-black { color: var(--text-primary) !important; }
+.cosmic-theme .text-gray-700,
+.cosmic-theme .text-gray-600 { color: var(--text-secondary) !important; }
+.cosmic-theme .text-gray-500,
+.cosmic-theme .text-gray-400 { color: var(--muted) !important; }
+.cosmic-theme .border-gray-100,
+.cosmic-theme .border-gray-200,
+.cosmic-theme .border-gray-300 { border-color: var(--border) !important; }
+
+/* Tables */
+.cosmic-theme table { color: var(--text-primary); }
+.cosmic-theme thead { background-color: rgba(56, 189, 248, 0.08); }
+.cosmic-theme th {
+  color: var(--text-secondary);
+  border-color: var(--border) !important;
+}
+.cosmic-theme td { border-color: var(--border-subtle) !important; }
+.cosmic-theme tbody tr:hover { background-color: rgba(56, 189, 248, 0.05); }
+
+/* Forms and control panels */
+.cosmic-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.cosmic-theme select,
+.cosmic-theme textarea {
+  background-color: var(--surface-input) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border) !important;
+}
+.cosmic-theme input::placeholder,
+.cosmic-theme textarea::placeholder { color: var(--muted) !important; }
+.cosmic-theme option { background-color: #0b142c; color: var(--text-primary); }
+
+/* Smooth scrollbars in the dark space */
+.cosmic-theme ::-webkit-scrollbar-thumb { background: rgba(120, 160, 255, 0.28); }
+.cosmic-theme ::-webkit-scrollbar-thumb:hover { background: rgba(120, 160, 255, 0.45); }

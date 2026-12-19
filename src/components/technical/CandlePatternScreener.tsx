@@ -45,9 +45,8 @@ export default function CandlePatternScreener() {
   const [sectorFilter, setSectorFilter] = useState("ALL");
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<"change" | "symbol">("change");
-  const [page, setPage] = useState(0);
+  const [showCount, setShowCount] = useState(5);
   const [retryTick, setRetryTick] = useState(0);
-  const PAGE_SIZE = 25;
 
   useEffect(() => {
     let alive = true;
@@ -86,16 +85,6 @@ export default function CandlePatternScreener() {
 
   const rows = data?.data ?? [];
   const allPatterns = data?.patterns ?? [];
-  const counts = useMemo(() => {
-    const c = new Map<string, number>();
-    for (const r of rows) for (const p of r.patterns) c.set(p, (c.get(p) ?? 0) + 1);
-    return c;
-  }, [rows]);
-  const toneCounts = useMemo(() => {
-    const c = { bullish: 0, bearish: 0, neutral: 0 };
-    for (const r of rows) for (const t of r.tones) c[t]++;
-    return c;
-  }, [rows]);
   const sectors = useMemo(() => [...new Set(rows.map((r) => r.sector).filter(Boolean) as string[])].sort(), [rows]);
 
   const filtered = useMemo(() => {
@@ -108,10 +97,7 @@ export default function CandlePatternScreener() {
       return true;
     });
     out = [...out].sort((a, b) => {
-      if (sortKey === "symbol") {
-        const c = a.symbol.localeCompare(b.symbol);
-        return c !== 0 ? c : 0;
-      }
+      if (sortKey === "symbol") return a.symbol.localeCompare(b.symbol);
       const ca = a.changePct ?? -Infinity;
       const cb = b.changePct ?? -Infinity;
       return cb - ca;
@@ -119,168 +105,107 @@ export default function CandlePatternScreener() {
     return out;
   }, [rows, patternFilter, toneFilter, sectorFilter, query, sortKey]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages - 1);
-  const visible = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+  const visible = filtered.slice(0, showCount);
 
-  const th = "px-2 py-2 text-left text-[10px] font-bold uppercase tracking-wide text-muted whitespace-nowrap";
-  const td = "px-2 py-1.5 text-xs tabular-nums";
-  const pill = (active: boolean) =>
-    `rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-      active ? "bg-primary text-white" : "text-muted hover:bg-surface-2 hover:text-foreground"
-    }`;
+  const sel = "h-7 rounded-md border border-border bg-background px-2 text-[11px] text-foreground outline-none focus:border-primary";
 
   return (
-    <section aria-label="Candlestick Patterns" className="mt-4 rounded-xl border border-border bg-surface">
-      <div className="border-b border-border px-3 py-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-bold text-foreground">NEPSE Candlestick Patterns</h2>
-          <span className="text-[11px] text-muted tabular-nums">
-            {data?.asOf ? `Last session ${data.asOf}` : "Latest stored session"}
+    <section aria-label="Candlestick Patterns" className="rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-2.5 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <h2 className="text-[12px] font-bold text-foreground">Candlestick Patterns</h2>
+          <span className="text-[10px] text-muted tabular-nums">
+            {data?.asOf ? `Last ${data.asOf}` : "Latest"}
             {data?.scanned != null ? ` · ${data.scanned} scanned` : ""}
-            {data?.total != null ? ` · ${data.total} with patterns` : ""}
           </span>
         </div>
-        <p className="mt-0.5 text-[11px] text-muted">
-          Patterns detected on the last stored daily candle. ShareHub-style screener — Pattern, OHLC and change. Tap a symbol for its chart.
-        </p>
 
-        <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Pattern filter">
-          <button className={pill(patternFilter === "ALL")} onClick={() => { setPatternFilter("ALL"); setPage(0); }}>
-            All ({rows.length})
-          </button>
-          {allPatterns.map((p) => (
-            <button key={p} className={pill(patternFilter === p)} onClick={() => { setPatternFilter(p); setPage(0); }}>
-              {p} ({counts.get(p) ?? 0})
-            </button>
-          ))}
-        </div>
-        <div className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Tone filter">
-          <button className={pill(toneFilter === "bullish")} onClick={() => { setToneFilter("bullish"); setPage(0); }}>
-            Bullish ({toneCounts.bullish})
-          </button>
-          <button className={pill(toneFilter === "bearish")} onClick={() => { setToneFilter("bearish"); setPage(0); }}>
-            Bearish ({toneCounts.bearish})
-          </button>
-          <button className={pill(toneFilter === "neutral")} onClick={() => { setToneFilter("neutral"); setPage(0); }}>
-            Neutral ({toneCounts.neutral})
-          </button>
-        </div>
-
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <input
             value={query}
-            onChange={(e) => { setQuery(e.target.value.toUpperCase()); setPage(0); }}
-            placeholder="Search symbol or name…"
-            className="h-8 w-full max-w-[200px] rounded-md border border-border bg-background px-2 text-xs outline-none focus:border-primary"
+            onChange={(e) => { setQuery(e.target.value.toUpperCase()); setShowCount(5); }}
+            placeholder="Search symbol…"
+            className="h-7 w-full max-w-[140px] rounded-md border border-border bg-background px-2 text-[11px] outline-none focus:border-primary"
           />
-          <select
-            value={sectorFilter}
-            onChange={(e) => { setSectorFilter(e.target.value); setPage(0); }}
-            className="h-8 rounded-md border border-border bg-background px-2 text-xs text-muted outline-none focus:border-primary"
-            aria-label="Sector"
-          >
+          <select value={patternFilter} onChange={(e) => { setPatternFilter(e.target.value); setShowCount(5); }} className={sel} aria-label="Candle type">
+            <option value="ALL">All Candles</option>
+            {allPatterns.map((p) => (
+              <option key={p} value={p}>{p}</option>
+            ))}
+          </select>
+          <select value={sectorFilter} onChange={(e) => { setSectorFilter(e.target.value); setShowCount(5); }} className={sel} aria-label="Sector">
             <option value="ALL">All Sectors</option>
             {sectors.map((sec) => (
               <option key={sec} value={sec}>{sec}</option>
             ))}
           </select>
-          <select
-            value={sortKey}
-            onChange={(e) => setSortKey(e.target.value as typeof sortKey)}
-            className="h-8 rounded-md border border-border bg-background px-2 text-xs text-muted outline-none focus:border-primary"
-            aria-label="Sort by"
-          >
+          <select value={toneFilter} onChange={(e) => { setToneFilter(e.target.value as typeof toneFilter); setShowCount(5); }} className={sel} aria-label="Tone">
+            <option value="ALL">All Tones</option>
+            <option value="bullish">Bullish</option>
+            <option value="bearish">Bearish</option>
+            <option value="neutral">Neutral</option>
+          </select>
+          <select value={sortKey} onChange={(e) => setSortKey(e.target.value as typeof sortKey)} className={sel} aria-label="Sort">
             <option value="change">Sort: Change %</option>
             <option value="symbol">Sort: Symbol</option>
           </select>
-          <span className="ml-auto text-[11px] text-muted tabular-nums">{filtered.length} stocks</span>
         </div>
       </div>
 
       {err && (
-        <div className="px-3 py-3 text-[11px] text-down">
+        <div className="px-2.5 py-2 text-[11px] text-down">
           {err}{" "}
-          <button
-            onClick={() => { setErr(null); setRetryTick((v) => v + 1); }}
-            className="ml-1 rounded-md border border-border px-2 py-0.5 text-[10px] font-semibold text-foreground hover:bg-surface-2"
-          >
+          <button onClick={() => { setErr(null); setRetryTick((v) => v + 1); }} className="ml-1 rounded-md border border-border px-2 py-0.5 text-[10px] font-semibold text-foreground hover:bg-surface-2">
             Retry
           </button>
         </div>
       )}
 
-      {loading && !data && <p className="px-3 py-6 text-center text-xs text-muted">Loading pattern data…</p>}
+      {loading && !data && <p className="px-2.5 py-4 text-center text-xs text-muted">Loading…</p>}
 
       {data && data.s === "pending" && (
-        <p className="px-3 py-6 text-center text-xs text-muted">{data.message ?? "No patterns on the last stored session yet."}</p>
+        <p className="px-2.5 py-4 text-center text-xs text-muted">{data.message ?? "No patterns on the last stored session yet."}</p>
       )}
 
       {data && data.s === "ok" && (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse">
+            <table className="w-full min-w-[640px] border-collapse">
               <thead>
                 <tr className="border-b border-border bg-surface-2/40">
-                  <th className={th}>Symbol</th>
-                  <th className={th}>Pattern</th>
-                  <th className={th}>Date</th>
-                  <th className={`${th} text-right`}>Open</th>
-                  <th className={`${th} text-right`}>High</th>
-                  <th className={`${th} text-right`}>Low</th>
-                  <th className={`${th} text-right`}>LTP</th>
-                  <th className={`${th} text-right`}>Change</th>
-                  <th className={`${th} text-right`}>Change %</th>
-                  <th className={th}>Sector</th>
-                  <th className={th}>Chart</th>
+                  <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wide text-muted">Symbol</th>
+                  <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wide text-muted">Pattern</th>
+                  <th className="px-2 py-1.5 text-right text-[9px] font-bold uppercase tracking-wide text-muted">LTP</th>
+                  <th className="px-2 py-1.5 text-right text-[9px] font-bold uppercase tracking-wide text-muted">Chg%</th>
+                  <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wide text-muted">Sector</th>
                 </tr>
               </thead>
               <tbody>
                 {visible.map((r) => (
                   <tr key={r.symbol} className="border-b border-border/50 hover:bg-surface-2/60">
-                    <td className={td}>
+                    <td className="px-2 py-1 text-[11px]">
                       <span className="font-bold text-foreground">{r.symbol}</span>
-                      {r.name ? <span className="block max-w-[170px] truncate text-[9px] text-muted">{r.name}</span> : null}
+                      {r.name ? <span className="block max-w-[120px] truncate text-[8px] text-muted">{r.name}</span> : null}
                     </td>
-                    <td className={td}>
+                    <td className="px-2 py-1">
                       <span className="flex flex-wrap gap-1">
                         {r.patterns.map((p, i) => (
-                          <span key={p} className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-bold ${toneCls(r.tones[i] ?? "neutral")}`}>
+                          <span key={p} className={`inline-block rounded px-1 py-0.5 text-[8px] font-bold ${toneCls(r.tones[i] ?? "neutral")}`}>
                             {p}
                           </span>
                         ))}
                       </span>
                     </td>
-                    <td className={`${td} whitespace-nowrap text-muted`}>{r.date}</td>
-                    <td className={`${td} text-right text-muted`}>{num(r.open)}</td>
-                    <td className={`${td} text-right text-muted`}>{num(r.high)}</td>
-                    <td className={`${td} text-right text-muted`}>{num(r.low)}</td>
-                    <td className={`${td} text-right font-bold text-foreground`}>{num(r.ltp)}</td>
-                    <td className={`${td} text-right font-semibold ${r.change == null ? "text-muted" : r.change >= 0 ? "text-up" : "text-down"}`}>
-                      {r.change == null ? "—" : `${r.change >= 0 ? "+" : ""}${num(r.change)}`}
-                    </td>
-                    <td className={`${td} text-right font-bold ${r.changePct == null ? "text-muted" : r.changePct >= 0 ? "text-up" : "text-down"}`}>
+                    <td className="px-2 py-1 text-right text-[11px] font-bold text-foreground">{num(r.ltp)}</td>
+                    <td className={`px-2 py-1 text-right text-[11px] font-bold ${r.changePct == null ? "text-muted" : r.changePct >= 0 ? "text-up" : "text-down"}`}>
                       {r.changePct == null ? "—" : `${r.changePct >= 0 ? "+" : ""}${num(r.changePct)}%`}
                     </td>
-                    <td className={`${td} max-w-[130px] truncate text-muted`}>{r.sector ?? "—"}</td>
-                    <td className={td}>
-                      <Link
-                        href={`/chart?symbol=${encodeURIComponent(r.symbol)}`}
-                        title={`Open ${r.symbol} chart`}
-                        aria-label={`Open ${r.symbol} chart`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted hover:bg-surface-2 hover:text-foreground"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                          <path d="M3 3v18h18" />
-                          <path d="M7 15l4-5 3 3 5-7" />
-                        </svg>
-                      </Link>
-                    </td>
+                    <td className="px-2 py-1 max-w-[100px] truncate text-[9px] text-muted">{r.sector ?? "—"}</td>
                   </tr>
                 ))}
                 {!visible.length && (
                   <tr>
-                    <td colSpan={11} className="px-2 py-6 text-center text-xs text-muted">
+                    <td colSpan={5} className="px-2 py-4 text-center text-[11px] text-muted">
                       No stocks match this filter.
                     </td>
                   </tr>
@@ -289,19 +214,14 @@ export default function CandlePatternScreener() {
             </table>
           </div>
 
-          {filtered.length > PAGE_SIZE && (
-            <div className="flex items-center justify-between border-t border-border px-3 py-2 text-[11px] text-muted">
-              <span className="tabular-nums">
-                Page {safePage + 1} of {totalPages} · {filtered.length} stocks
-              </span>
-              <div className="flex gap-1.5">
-                <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={safePage === 0} className="rounded border border-border px-2 py-1 font-semibold hover:bg-surface-2 disabled:opacity-40">
-                  Prev
-                </button>
-                <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={safePage >= totalPages - 1} className="rounded border border-border px-2 py-1 font-semibold hover:bg-surface-2 disabled:opacity-40">
-                  Next
-                </button>
-              </div>
+          {filtered.length > showCount && (
+            <div className="flex justify-center border-t border-border px-2.5 py-2">
+              <button
+                onClick={() => setShowCount((c) => c + 5)}
+                className="rounded-md border border-border px-3 py-1 text-[11px] font-semibold text-foreground hover:bg-surface-2"
+              >
+                See More ({filtered.length - showCount} remaining)
+              </button>
             </div>
           )}
         </>

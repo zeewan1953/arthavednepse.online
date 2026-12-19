@@ -53,7 +53,13 @@ export function verifyPassword(password: string, stored: string | null | undefin
 
 const USER_COLS = "id, email, mobile, name, verified, createdAt, profilePicture, uniqueId";
 
+async function ensureUserCols() {
+  try { await db.execute("ALTER TABLE users ADD COLUMN profilePicture TEXT"); } catch {}
+  try { await db.execute("ALTER TABLE users ADD COLUMN uniqueId TEXT"); } catch {}
+}
+
 export async function findUserByEmail(email: string): Promise<(DbUser & { passwordHash: string }) | null> {
+  await ensureUserCols();
   const r = await db.execute({
     sql: `SELECT ${USER_COLS}, passwordHash FROM users WHERE email = ? LIMIT 1`,
     args: [email.trim().toLowerCase()],
@@ -64,6 +70,7 @@ export async function findUserByEmail(email: string): Promise<(DbUser & { passwo
 }
 
 export async function findUserByMobile(mobile: string): Promise<DbUser | null> {
+  await ensureUserCols();
   const r = await db.execute({
     sql: `SELECT ${USER_COLS} FROM users WHERE mobile = ? LIMIT 1`,
     args: [mobile],
@@ -208,6 +215,7 @@ export async function getSessionUser(): Promise<DbUser | null> {
   const row = r.rows[0];
   if (!row || Number(row.expiresAt) < Date.now()) return null;
 
+  await ensureUserCols();
   const u = await db.execute({
     sql: `SELECT ${USER_COLS} FROM users WHERE id = ? LIMIT 1`,
     args: [payload.uid],

@@ -1,0 +1,40 @@
+"use client";
+import { useEffect, useState } from "react";
+
+type Ev = { type: string; status: string; price: number; volume: number; timeframe: string; detail?: string };
+type Resp = { symbol: string; events: Ev[]; candleCount: number };
+
+export default function MercurySignalsPanel({ symbol = "ADBL" }: { symbol?: string }) {
+  const [data, setData] = useState<Resp | null>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    fetch(`/api/mercury/scan?symbol=${encodeURIComponent(symbol)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (alive) setData(d); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [symbol]);
+  const detected = data?.events?.filter((e) => e.status === "DETECTED").length ?? 0;
+  const total = data?.events?.length ?? 0;
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-semibold text-white/90">Mercury Signals — {symbol}</span>
+        <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] text-white/80">{detected}/{total} DETECTED</span>
+      </div>
+      {loading && <div className="text-white/50">Loading…</div>}
+      {!loading && (!data || !data.events?.length) && <div className="text-white/50">No data</div>}
+      <ul className="space-y-1">
+        {data?.events?.map((e, i) => (
+          <li key={i} className="flex items-center justify-between gap-2">
+            <span className="truncate text-white/70">{e.type}</span>
+            <span className={e.status === "DETECTED" ? "text-emerald-400" : "text-white/40"}>{e.status}</span>
+          </li>
+        ))}
+      </ul>
+      {data && <div className="mt-2 text-[10px] text-white/40">candles: {data.candleCount}</div>}
+    </div>
+  );
+}

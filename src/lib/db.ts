@@ -714,6 +714,107 @@ async function migrateSchema(): Promise<void> {
   } catch {
     // best effort; never block startup
   }
+  // ─── ATHARV INTELLIGENCE tables (Phase 1, additive) ─────────────────────
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS atharv_market_snapshot (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      generatedAt INTEGER NOT NULL,
+      nepseClose REAL,
+      nepseChange REAL,
+      nepseChangePct REAL,
+      stockCount INTEGER NOT NULL DEFAULT 0,
+      indexCount INTEGER NOT NULL DEFAULT 0,
+      qualityJson TEXT,
+      warnings TEXT,
+      source TEXT
+    )
+  `);
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS atharv_skill_registry (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      version TEXT NOT NULL,
+      description TEXT,
+      input TEXT,
+      output TEXT,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      status TEXT NOT NULL DEFAULT 'enabled',
+      error TEXT,
+      lastRun INTEGER
+    )
+  `);
+  await db.execute("CREATE INDEX IF NOT EXISTS idx_atharv_snap_ts ON atharv_market_snapshot(generatedAt)");
+  // ─── Phase 4: Trade monitoring (additive) ────────────────────────────────
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS paper_trade_plan (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      trade_uid TEXT NOT NULL UNIQUE,
+      order_id INTEGER REFERENCES paper_order(id),
+      symbol TEXT NOT NULL,
+      entry_price REAL NOT NULL,
+      entry_zone_low REAL,
+      entry_zone_high REAL,
+      stop_loss_initial REAL NOT NULL,
+      stop_loss_current REAL NOT NULL,
+      break_even REAL,
+      trailing_stop REAL,
+      target1 REAL,
+      target2 REAL,
+      target3 REAL,
+      partial_exit_qty REAL NOT NULL DEFAULT 0,
+      position_size INTEGER NOT NULL DEFAULT 0,
+      risk_amount REAL NOT NULL DEFAULT 0,
+      lifecycle_status TEXT NOT NULL DEFAULT 'WATCHLIST',
+      activated_at INTEGER,
+      activated_price REAL,
+      data_timestamp INTEGER,
+      data_source TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+  `);
+  await db.execute(`CREATE INDEX IF NOT EXISTS idx_ptp_symbol ON paper_trade_plan(symbol)`);
+  await db.execute(`CREATE INDEX IF NOT EXISTS idx_ptp_status ON paper_trade_plan(lifecycle_status)`);
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS trade_lifecycle_event (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      trade_uid TEXT NOT NULL,
+      idempotency_key TEXT NOT NULL UNIQUE,
+      event_type TEXT NOT NULL,
+      status TEXT NOT NULL,
+      price REAL,
+      reason TEXT,
+      candle_date TEXT,
+      data_timestamp INTEGER,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (trade_uid) REFERENCES paper_trade_plan(trade_uid)
+    )
+  `);
+  await db.execute(`CREATE INDEX IF NOT EXISTS idx_tle_trade ON trade_lifecycle_event(trade_uid)`);
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS trade_monitor_lock (
+      lock_key TEXT PRIMARY KEY,
+      owner_run_id TEXT NOT NULL,
+      lease_expires_at INTEGER NOT NULL,
+      heartbeat_at INTEGER NOT NULL
+    )
+  `);
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS trade_monitor_run (
+      run_id TEXT PRIMARY KEY,
+      worker_id TEXT NOT NULL,
+      started_at INTEGER NOT NULL,
+      heartbeat_at INTEGER NOT NULL,
+      lease_expires_at INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'running',
+      trades_checked INTEGER NOT NULL DEFAULT 0,
+      events_created INTEGER NOT NULL DEFAULT 0,
+      error TEXT,
+      completed_at INTEGER
+    )
+  `);
+  await db.execute(`CREATE INDEX IF NOT EXISTS idx_tmr_started ON trade_monitor_run(started_at)`);
+
   // ─── Terms & Conditions acceptance ──────────────────────────────────────
   await db.execute(`
     CREATE TABLE IF NOT EXISTS user_terms_acceptance (
@@ -1027,6 +1128,28 @@ export async function getCandlesFromDb(symbol: string, limit = 300): Promise<Ohl
       volume: Number(row.volume),
     }))
     .reverse(); // oldest first
+}
+
+// Bulk fetch all candles grouped by symbol (one query).
+export async function getAllCandlesGrouped(): Promise<Record<string, OhlcvCandle[]>> {
+  const r = await db.execute({
+    sql: "SELECT symbol, tradeDate, open, high, low, close, volume FROM stock_daily_ohlcv ORDER BY symbol, tradeDate ASC",
+    args: [],
+  });
+  const out: Record<string, OhlcvCandle[]> = {};
+  for (const row of r.rows) {
+    const sym = String(row.symbol).toUpperCase();
+    if (!out[sym]) out[sym] = [];
+    out[sym].push({
+      tradeDate: String(row.tradeDate),
+      open: Number(row.open),
+      high: Number(row.high),
+      low: Number(row.low),
+      close: Number(row.close),
+      volume: Number(row.volume),
+    });
+  }
+  return out;
 }
 // ─── Broker flow from DB (broker_daily_agg) ──────────────────────────────
 export type BrokerFlowRow = {

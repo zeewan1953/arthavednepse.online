@@ -71,7 +71,7 @@ export function IndicatorMenu({
                 <button type="button" aria-label={`More for ${c.label}`} title="More" onClick={() => setMenu(menu === c.id ? null : c.id)} className="rounded p-0.5 text-muted hover:text-foreground"><Icon name="more" size={12} /></button>
               </div>
               {menu === c.id && (
-                <div className="mx-1.5 mb-1 rounded-md border border-border bg-[#f8f9fb] p-1">
+                <div className="mx-1.5 mb-1 rounded-md border border-border bg-surface-2 p-1">
                   <MenuRow icon="edit" onClick={() => { onEdit(c); setMenu(null); }}>Edit settings</MenuRow>
                   <MenuRow icon="copy" onClick={() => { onDuplicate(c); setMenu(null); }}>Duplicate</MenuRow>
                   <MenuRow icon="trash" danger onClick={() => { onRemove(c.id); setMenu(null); }}>Remove</MenuRow>
@@ -226,7 +226,7 @@ export function IndicatorSettingsDialog({
               </Field>
             )}
           </div>
-          <div className="rounded-lg border border-border bg-[#f8f9fb] p-2.5">
+          <div className="rounded-lg border border-border bg-surface-2 p-2.5">
             <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-muted">Alert on {cfg.label}</p>
             {alertAvailable ? (
               <button type="button" onClick={() => { onAlert?.(draft); onClose(); }} className="rounded-md border border-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:border-[#2962ff]">Create alert…</button>

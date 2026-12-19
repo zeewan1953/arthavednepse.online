@@ -118,39 +118,36 @@ async function getMoversFromDb(): Promise<MoversResp> {
 }
 
 export async function GET() {
-  // 1. Try MeroLagani first (real NEPSE data)
-  const meroMovers = await fetchMoversFromMeroLagani();
-  if (meroMovers) {
-    return Response.json(meroMovers);
-  }
+  const data = await cached("movers-all", 30_000, async () => {
+    // 1. Try MeroLagani first (real NEPSE data)
+    const meroMovers = await fetchMoversFromMeroLagani();
+    if (meroMovers) return meroMovers;
 
-  // 2. Try direct NEPSE
-  try {
-    const nepse = getNepse();
-    const data = await cached("movers", 8_000, async () => {
-      const [gainers, losers, turnover, volume, transactions] = await Promise.all([
-        safeNepseCall(() => nepse.getTopTenGainers(), "Top Gainers"),
-        safeNepseCall(() => nepse.getTopTenLosers(), "Top Losers"),
-        safeNepseCall(() => nepse.getTopTenTurnoverScrips(), "Top Turnover"),
-        safeNepseCall(() => nepse.getTopTenTradeScrips(), "Top Volume"),
-        safeNepseCall(() => nepse.getTopTenTransactionScrips(), "Top Transactions"),
-      ]);
-      return { gainers, losers, turnover, volume, transactions };
-    });
-
-    const hasData = data.gainers?.length > 0 || data.losers?.length > 0;
-    if (hasData) {
-      return Response.json(data);
+    // 2. Try direct NEPSE
+    try {
+      const nepse = getNepse();
+      const nepseData = await cached("movers", 8_000, async () => {
+        const [gainers, losers, turnover, volume, transactions] = await Promise.all([
+          safeNepseCall(() => nepse.getTopTenGainers(), "Top Gainers"),
+          safeNepseCall(() => nepse.getTopTenLosers(), "Top Losers"),
+          safeNepseCall(() => nepse.getTopTenTurnoverScrips(), "Top Turnover"),
+          safeNepseCall(() => nepse.getTopTenTradeScrips(), "Top Volume"),
+          safeNepseCall(() => nepse.getTopTenTransactionScrips(), "Top Transactions"),
+        ]);
+        return { gainers, losers, turnover, volume, transactions };
+      });
+      const hasData = nepseData.gainers?.length > 0 || nepseData.losers?.length > 0;
+      if (hasData) return nepseData;
+    } catch {
+      // NEPSE failed
     }
-  } catch {
-    // NEPSE failed
-  }
 
-  // 3. Database fallback
-  try {
-    const dbMovers = await getMoversFromDb();
-    return Response.json(dbMovers);
-  } catch {
-    return Response.json({ gainers: [], losers: [], turnover: [], volume: [], transactions: [], source: "empty" });
-  }
+    // 3. Database fallback
+    try {
+      return await getMoversFromDb();
+    } catch {
+      return { gainers: [], losers: [], turnover: [], volume: [], transactions: [], source: "empty" };
+    }
+  });
+  return Response.json(data);
 }

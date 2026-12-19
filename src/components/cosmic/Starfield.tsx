@@ -62,9 +62,10 @@ export default function Starfield({ className = "" }: { className?: string }) {
 
       const area = w * h;
       const rand = seeded(2083);
-      const farCount = Math.round(Math.min(isMobile ? 90 : 220, Math.max(40, area / (isMobile ? 9000 : 7000))));
-      const midCount = Math.round(Math.min(isMobile ? 32 : 70, Math.max(14, area / 26000)));
-      const nearCount = Math.round(Math.min(isMobile ? 8 : 16, Math.max(5, area / 90000)));
+      // Dense, natural sky: many faint far stars + mid + a few bright near ones.
+      const farCount = Math.round(Math.min(isMobile ? 320 : 900, Math.max(150, area / (isMobile ? 3000 : 2000))));
+      const midCount = Math.round(Math.min(isMobile ? 90 : 220, Math.max(36, area / (isMobile ? 11000 : 7500))));
+      const nearCount = Math.round(Math.min(isMobile ? 20 : 48, Math.max(8, area / (isMobile ? 38000 : 26000))));
 
       const next: Star[] = [];
       const push = (count: number, layer: "far" | "mid" | "near") => {
@@ -102,8 +103,9 @@ export default function Starfield({ className = "" }: { className?: string }) {
 
     const draw = (tSec: number) => {
       ctx.clearRect(0, 0, w, h);
-      const ox = px * 6;
-      const oy = py * 4;
+      // Stronger cursor parallax: nearer layers shift more for a 3D depth feel.
+      const ox = px * 20;
+      const oy = py * 12;
       for (const s of stars) {
         let x = (s.x * w + s.vx * tSec) % w;
         if (x < 0) x += w;

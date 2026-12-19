@@ -53,7 +53,7 @@ export function SettingsDialog({
 
       {tab === "symbol" && (
         <div className="space-y-3">
-          <div className="rounded-lg border border-border bg-[#f8f9fb] p-3 text-xs">
+          <div className="rounded-lg border border-border bg-surface-2 p-3 text-xs">
             <p className="font-black text-foreground">{symbolLabel}</p>
             <p className="text-[11px] text-muted">{symbolDescription || "—"}</p>
             <p className="mt-1 text-[11px] text-muted">Exchange NEPSE · Timezone Asia/Kathmandu · Prices in NPR</p>
@@ -412,7 +412,7 @@ export function ReplayDialog({
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="flex items-center justify-between rounded-lg border border-border bg-[#f8f9fb] p-2.5 text-xs">
+          <div className="flex items-center justify-between rounded-lg border border-border bg-surface-2 p-2.5 text-xs">
             <span className="font-bold">Replay bar {replay.index + 1} / {barsCount}</span>
             <span className="text-[10px] text-muted">{replay.playing ? "Playing" : "Paused"}</span>
           </div>

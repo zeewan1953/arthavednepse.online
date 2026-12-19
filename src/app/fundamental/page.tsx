@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
+import { Skeleton } from "@/components/Skeleton";
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -105,7 +106,12 @@ function SearchView({ onSelect }: { onSelect: (s: string) => void }) {
         {q && <button onClick={() => setQ("")} className="text-xs text-muted hover:text-foreground">✕</button>}
       </div>
 
-      {loading && <div className="text-center text-xs text-muted">Searching...</div>}
+      {loading && (
+        <div className="space-y-2">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-3 w-32" />
+        </div>
+      )}
 
       {/* Results grid */}
       {results.length > 0 && (

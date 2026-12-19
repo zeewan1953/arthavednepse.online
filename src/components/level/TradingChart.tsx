@@ -327,8 +327,8 @@ export default function TradingChart() {
     const chart = createChart(wrapRef.current, {
       width: wrapRef.current.clientWidth || 320,
       height: wrapRef.current.clientHeight || 320,
-      layout: { background: { color: "#ffffff" }, textColor: "#374151", fontSize: 11, attributionLogo: false },
-      grid: { vertLines: { color: "#f0f3f6" }, horzLines: { color: "#f0f3f6" } },
+      layout: { background: { color: "#0a142c" }, textColor: "#b9c6e6", fontSize: 11, attributionLogo: false },
+      grid: { vertLines: { color: "rgba(120, 160, 255, 0.12)" }, horzLines: { color: "rgba(120, 160, 255, 0.12)" } },
       rightPriceScale: { borderColor: "#e5e7eb", minimumWidth: 68 },
       timeScale: { borderColor: "#e5e7eb", timeVisible: false, secondsVisible: false, rightOffset: 6 },
       crosshair: { vertLine: { color: "#9ca3af", width: 1, style: 3, labelBackgroundColor: "#4b5563" }, horzLine: { color: "#9ca3af", width: 1, style: 3, labelBackgroundColor: "#4b5563" } },
@@ -993,7 +993,7 @@ export default function TradingChart() {
 
       {/* Drawing toolbar + chart + lower panes */}
       <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-        <div className={`chart-toolbar flex shrink-0 flex-row flex-wrap items-center gap-0.5 border-b px-1.5 py-1 sm:flex-col sm:flex-nowrap sm:border-b-0 sm:border-r sm:px-1 sm:py-2 ${settings.theme === "dark" ? "border-slate-700 bg-[#111827]" : "border-border bg-[#f8f9fb]"}`}>
+        <div className={`chart-toolbar flex shrink-0 flex-row flex-wrap items-center gap-0.5 border-b px-1.5 py-1 sm:flex-col sm:flex-nowrap sm:border-b-0 sm:border-r sm:px-1 sm:py-2 ${settings.theme === "dark" ? "border-slate-700 bg-[#111827]" : "border-border bg-surface-2"}`}>
           <IconBtn name="cursor" title="Cursor / Pan" active={tool === "cursor"} onClick={() => { setTool("cursor"); setPending(null); }} />
           <IconBtn name="trendLine" title="Trend line (2 clicks)" active={tool === "trend"} disabled={settings.lockDrawings || !settings.showDrawings} onClick={() => { setTool("trend"); setPending(null); }} />
           <IconBtn name="hline" title="Horizontal line (1 click)" active={tool === "hline"} disabled={settings.lockDrawings || !settings.showDrawings} onClick={() => { setTool("hline"); setPending(null); }} />

@@ -5,6 +5,7 @@ import AppHeader from "@/components/AppHeader";
 import NotificationWatcher from "@/components/NotificationWatcher";
 import MobileBottomNav from "@/components/mobile/MobileBottomNav";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import CosmicRouteTheme from "@/components/cosmic/CosmicRouteTheme";
 
 // Permanently disable pinch / double-tap / Ctrl+wheel zoom on every page.
 function useDisableZoom() {
@@ -43,7 +44,7 @@ function useDisableZoom() {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   useDisableZoom();
   const pathname = usePathname() ?? "/";
-  const bare = pathname === "/login" || pathname === "/signup";
+  const bare = pathname === "/login" || pathname === "/signup" || pathname === "/" || pathname === "/dashboard";
 
   if (bare) {
     return <main className="flex w-full flex-1 items-center justify-center px-3 py-6 sm:px-4">{children}</main>;
@@ -51,6 +52,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <CosmicRouteTheme />
       <ServiceWorkerRegister />
       <NotificationWatcher />
       <AppHeader />

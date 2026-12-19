@@ -30,12 +30,12 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://arthavednepse.online"),
   title: "ARTHAVED NEPSE — Professional NEPSE Analytics",
   description:
-    "Live Nepal Stock Exchange market watch, floorsheet, charts and portfolio tracking.",
+    "Live ARTHAVED NEPSE market watch, floorsheet, charts and portfolio tracking.",
   manifest: "/manifest.json",
   openGraph: {
     title: "ARTHAVED NEPSE",
     description:
-      "Live Nepal Stock Exchange market watch, floorsheet, charts and portfolio tracking.",
+      "Live ARTHAVED NEPSE market watch, floorsheet, charts and portfolio tracking.",
     url: "https://arthavednepse.online",
     siteName: "ARTHAVED NEPSE",
     type: "website",
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     card: "summary",
     title: "ARTHAVED NEPSE",
     description:
-      "Live Nepal Stock Exchange market watch, floorsheet, charts and portfolio tracking.",
+      "Live ARTHAVED NEPSE market watch, floorsheet, charts and portfolio tracking.",
   },
   icons: {
     icon: [

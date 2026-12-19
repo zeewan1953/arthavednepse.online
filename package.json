@@ -23,7 +23,6 @@
     "google-auth-library": "^10.7.0",
     "groq-sdk": "^1.2.1",
     "lightweight-charts": "^5.2.0",
-    "lightweight-charts-indicators": "file:C:/Users/Think/Downloads/lightweight-charts-indicators-main/lightweight-charts-indicators-main",
     "next": "16.2.7",
     "oakscriptjs": "^0.29.0",
     "pg": "^8.23.1",

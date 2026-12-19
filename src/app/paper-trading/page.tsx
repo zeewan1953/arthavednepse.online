@@ -67,6 +67,8 @@ export default function PaperTradingPage() {
   const [resetMsg, setResetMsg] = useState("");
 
   const [activeSubTab, setActiveSubTab] = useState<"history" | "performance">("history");
+  const [toast, setToast] = useState<{ msg: string; type: "ok" | "err" } | null>(null);
+  const showToast = (msg: string, type: "ok" | "err" = "ok") => { setToast({ msg, type }); setTimeout(() => setToast(null), 3000); };
 
   const live = usePoll<LiveResp>("/api/live", 30_000);
   const liveData = live.data?.data ?? [];
@@ -116,21 +118,23 @@ export default function PaperTradingPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ symbol: plSym.toUpperCase(), side: plSide, limitPrice: price, quantity: qty }),
     });
-    if (!res.ok) { const err = await res.json(); setPlErr(err.error ?? "Failed"); return; }
+    if (!res.ok) { const err = await res.json(); setPlErr(err.error ?? "Failed"); showToast(err.error ?? "Failed", "err"); return; }
     setPlSym(""); setPlPrice(""); setPlQty("");
+    showToast("Order placed");
     fetchAll();
   };
 
   const handleCancel = async (id: number) => {
     await fetch(`/api/paper-trading/orders/${id}`, { method: "DELETE" });
+    showToast("Order cancelled");
     fetchAll();
   };
 
   const handleReset = async () => {
     setResetMsg("");
     const res = await fetch("/api/paper-trading/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirmation: true }) });
-    if (!res.ok) { const err = await res.json(); setResetMsg(err.error ?? "Reset failed"); }
-    else { setResetMsg("Account reset successfully!"); setResetConfirm(false); fetchAll(); }
+    if (!res.ok) { const err = await res.json(); setResetMsg(err.error ?? "Reset failed"); showToast(err.error ?? "Reset failed", "err"); }
+    else { setResetMsg("Account reset successfully!"); setResetConfirm(false); showToast("Account reset"); fetchAll(); }
   };
 
   if (loading) {
@@ -163,6 +167,9 @@ export default function PaperTradingPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6">
+      {toast && (
+        <div className={`fixed right-4 top-4 z-50 rounded-lg px-4 py-2 text-xs font-bold text-white shadow-lg ${toast.type === "ok" ? "bg-up" : "bg-down"}`}>{toast.msg}</div>
+      )}
       {/* ── Header with Logo ── */}
       <div className="mb-6 flex items-center gap-3">
         <Link href="/" className="flex shrink-0 items-center">
@@ -171,7 +178,7 @@ export default function PaperTradingPage() {
         <span className="text-muted">/</span>
         <div className="flex items-center gap-2">
           <h1 className="text-base font-extrabold text-foreground">Paper Trading</h1>
-          <span className="rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide" style={{ borderColor: "#d4af37", color: "#d4af37", background: "#fef9e7" }}>DEMO</span>
+          <span className="rounded-md border border-amber-400/60 bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">DEMO</span>
         </div>
       </div>
 

@@ -35,7 +35,7 @@ function LowerPane({ cfg, bars, intraday, range, settings }: {
     if (!wrapRef.current) return;
     const chart = createChart(wrapRef.current, {
       autoSize: true,
-      layout: { background: { color: "#ffffff" }, textColor: "#374151", fontSize: 10, attributionLogo: false },
+      layout: { background: { color: "#0a142c" }, textColor: "#b9c6e6", fontSize: 10, attributionLogo: false },
       grid: { vertLines: { color: "#f0f3f6" }, horzLines: { color: "#f0f3f6" } },
       rightPriceScale: { borderColor: "#e5e7eb", minimumWidth: 68 },
       timeScale: { borderColor: "#e5e7eb", timeVisible: true, secondsVisible: false, rightOffset: 6 },
@@ -55,7 +55,7 @@ function LowerPane({ cfg, bars, intraday, range, settings }: {
     const chart = chartRef.current;
     if (!chart) return;
     chart.applyOptions({
-      layout: { background: { color: settings.bgColor || "#ffffff" }, textColor: settings.textColor },
+      layout: { background: { color: settings.bgColor || "#0a142c" }, textColor: settings.textColor },
       grid: {
         vertLines: { color: settings.gridVisible ? settings.gridColor : "transparent", visible: settings.gridVisible },
         horzLines: { color: settings.gridVisible ? settings.gridColor : "transparent", visible: settings.gridVisible },

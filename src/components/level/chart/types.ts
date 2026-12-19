@@ -88,7 +88,7 @@ export type AlertRecord = {
 };
 
 export const DEFAULT_SETTINGS: ChartSettings = {
-  theme: "light",
+  theme: "dark",
   showSymbolInfo: true,
   showOHLC: true,
   showVolumeValue: true,
@@ -96,12 +96,12 @@ export const DEFAULT_SETTINGS: ChartSettings = {
   scaleMode: "auto",
   showRightScale: true,
   showTimeScale: true,
-  bgColor: "#ffffff",
-  textColor: "#374151",
-  gridColor: "#f0f3f6",
+  bgColor: "#0a142c",
+  textColor: "#b9c6e6",
+  gridColor: "rgba(120, 160, 255, 0.12)",
   gridVisible: true,
-  borderColor: "#e5e7eb",
-  crosshairColor: "#9ca3af",
+  borderColor: "rgba(120, 160, 255, 0.22)",
+  crosshairColor: "#8fa1c7",
   crosshairMode: "normal",
   watermark: "",
   rightMargin: 6,

@@ -173,7 +173,7 @@ export default function UpperPanel(props: UpperPanelProps) {
 
   const replayActive = replay.active;
   const panelDark = settings.theme === "dark";
-  const shellCls = panelDark ? "border-slate-700 bg-[#111827]" : "border-border bg-[#f8f9fb]";
+  const shellCls = panelDark ? "border-slate-700 bg-[#111827]" : "border-border bg-surface-2";
   const btnSize = compact ? "h-7 px-1.5" : "h-8 px-2";
 
   const tfLabel = RESOLUTION_LABEL[resolution] ?? resolution;

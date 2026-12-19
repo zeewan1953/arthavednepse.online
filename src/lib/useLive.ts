@@ -32,8 +32,8 @@ function isEmptyPayload(j: unknown): boolean {
 
 // Polls a JSON endpoint on an interval. Used for live market data — fast while
 // the NEPSE market is open, slower when closed.
-// Now hydrates from localStorage so data never disappears on refresh/navigation,
-// and keeps old data on fetch failure or an empty response.
+// Fetches fresh data on every load; no localStorage caching, so mobile/single-link
+// opens always show current data. Keeps old data on fetch failure or empty response.
 export function usePoll<T>(url: string, intervalMs: number): State<T> & { refresh: () => void } {
   const storageKey = `upoll:${url}`;
   const [state, setState] = useState<State<T>>({
@@ -47,20 +47,6 @@ export function usePoll<T>(url: string, intervalMs: number): State<T> & { refres
   const loadGen = useRef(0);
   const hydrated = useRef(false);
   const dataRef = useRef<T | null>(null);
-
-  // Hydrate from localStorage on client only — prevents hydration mismatch
-  useEffect(() => {
-    if (hydrated.current) return;
-    hydrated.current = true;
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        dataRef.current = parsed.data as T;
-        setState({ data: parsed.data as T, error: null, loading: false, updatedAt: parsed.updatedAt as number });
-      }
-    } catch { /* ignore */ }
-  }, [storageKey]);
 
   const load = useCallback(async () => {
     if (!url) return;
@@ -79,7 +65,6 @@ export function usePoll<T>(url: string, intervalMs: number): State<T> & { refres
       } else {
         const now = Date.now();
         dataRef.current = json as T;
-        try { localStorage.setItem(storageKey, JSON.stringify({ data: json, updatedAt: now })); } catch { /* quota */ }
         setState({ data: json as T, error: null, loading: false, updatedAt: now });
       }
     } catch (e) {
@@ -125,17 +110,6 @@ export function usePersistentPoll<T>(
   const alive = useRef(true);
   const hydrated = useRef(false);
 
-  useEffect(() => {
-    if (hydrated.current) return;
-    hydrated.current = true;
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        setState({ data: parsed.data as T, error: null, loading: false, updatedAt: parsed.updatedAt as number });
-      }
-    } catch { /* ignore */ }
-  }, [storageKey]);
   const load = useCallback(async () => {
     if (!url) return;
     try {
@@ -150,7 +124,6 @@ export function usePersistentPoll<T>(
       } else {
         const newData = json as T;
         const now = Date.now();
-        try { localStorage.setItem(storageKey, JSON.stringify({ data: newData, updatedAt: now })); } catch { /* quota */ }
         setState({ data: newData, error: null, loading: false, updatedAt: now });
       }
     } catch (e) {

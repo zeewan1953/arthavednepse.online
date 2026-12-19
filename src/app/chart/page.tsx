@@ -10,8 +10,12 @@ function ChartPageInner() {
   // Use the new Level Trading chart everywhere. The old chart component stays
   // in the repo but is no longer rendered here.
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-white text-foreground">
-      <div className="flex min-h-0 flex-1 flex-col">
+    <div className="fixed inset-0 z-[60] flex flex-col bg-[#050816] text-foreground overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+        <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 30%, rgba(56,189,248,0.08), transparent 60%), radial-gradient(ellipse at 80% 70%, rgba(124,58,237,0.08), transparent 60%)" }} />
+        <div className="absolute inset-0 opacity-60" style={{ backgroundImage: "radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.6), transparent), radial-gradient(1px 1px at 70% 60%, rgba(255,255,255,0.5), transparent), radial-gradient(1.5px 1.5px at 40% 80%, rgba(255,255,255,0.4), transparent), radial-gradient(1px 1px at 85% 20%, rgba(255,255,255,0.5), transparent)" }} />
+      </div>
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         <TradingChart />
       </div>
     </div>

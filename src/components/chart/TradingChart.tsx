@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTheme } from "@/lib/ThemeProvider";
 
 import {
 
@@ -1218,7 +1219,8 @@ export default function TradingChart({ planLevels, planSymbol, initialSymbol, fi
 
   const [chartTypeVersion, setChartTypeVersion] = useState(0);
 
-  const [theme] = useState<"dark" | "light">("light");
+  const { dark: themeDark } = useTheme();
+  const theme: "dark" | "light" = themeDark ? "dark" : "light";
 
   const [expanded, setExpanded] = useState(fill);
 
