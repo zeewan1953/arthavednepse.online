@@ -38,8 +38,8 @@ export async function atharvRun(ctx: RunContext): Promise<{ state: LifecycleStat
   // Scanner
   const cands = runScanner(ctx.symbols, ctx.prices);
   state = transition(state, "ANALYZED");
-  // Technical
-  runTechnical(null, null);
+  // Technical (wraps existing Mercury+Venus)
+  runTechnical(ctx.symbols[0] ?? "", []);
   // Probability
   runProbability(0, 0);
   // News
