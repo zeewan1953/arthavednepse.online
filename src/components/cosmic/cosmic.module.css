@@ -2475,7 +2475,7 @@
     min-width: 0;
   }
   .fgSvg {
-    max-width: 240px;
+    max-width: 100%;
   }
   .grid {
     max-width: 240px;
