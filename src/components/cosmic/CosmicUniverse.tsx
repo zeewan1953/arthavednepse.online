@@ -11,9 +11,6 @@ import ArthavedaFearGreed from "./ArthavedaFearGreed";
 import { LiveMarketProvider } from "./LiveMarketProvider";
 import SubIndicesPanel from "./SubIndicesPanel";
 import CombinedIntelligencePanel from "./CombinedIntelligencePanel";
-import PaperTradingDashboard from "./PaperTradingDashboard";
-import ScannerSummaryPanel from "./ScannerSummaryPanel";
-import WorkerHealthPanel from "./WorkerHealthPanel";
 import styles from "./cosmic.module.css";
 
 const PlanetCanvas = dynamic(() => import("./PlanetCanvas"), {
@@ -222,9 +219,7 @@ export default function CosmicUniverse({ initialStats, movers }: { initialStats?
                 <span>Trend: {stats.mars ?? "—"}</span>
               </div>
             </div>
-            <ScannerSummaryPanel />
-            <PaperTradingDashboard />
-            <WorkerHealthPanel />
+
           </div>
 
           <div className={styles.centerCol}>
@@ -246,13 +241,12 @@ export default function CosmicUniverse({ initialStats, movers }: { initialStats?
                   {
                     "--accent": p.accent,
                     "--depth": i % 3 === 0 ? 1 : i === 1 ? 0.7 : 0.85,
-                    opacity: i === 2 ? 0.55 : 1,
-                    cursor: i === 2 ? "default" : "pointer",
+                    opacity: 1,
+                    cursor: "pointer",
                   } as React.CSSProperties
                 }
                 onClick={() => {
                   if (selected) return;
-                  if (i === 2) return;
                   openPlanet(p.key);
                 }}
               >
@@ -261,9 +255,8 @@ export default function CosmicUniverse({ initialStats, movers }: { initialStats?
                   className={styles.planetBtn}
                   aria-label={`${p.name} — ${p.label}. ${p.hint}. Open section.`}
                   aria-pressed={isArmed || isSelected}
-                  disabled={!!selected && !isSelected || i === 2}
+                  disabled={!!selected && !isSelected}
                   onPointerEnter={() => {
-                    if (i === 2) return;
                     if (pointerType.current === "mouse") router.prefetch(p.href);
                   }}
                   onFocus={() => router.prefetch(p.href)}

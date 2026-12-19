@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 type Plan = {
   trade_uid: string;
   symbol: string;
+  position_type?: string;
   lifecycle_status: string;
   entry_price: number;
   entry_zone_low: number | null;
@@ -13,6 +14,11 @@ type Plan = {
   target1: number | null;
   target2: number | null;
   target3: number | null;
+  rr_t1?: number | null;
+  rr_t2?: number | null;
+  rr_t3?: number | null;
+  selected_target?: number | null;
+  selected_target_rr?: number | null;
   position_size: number;
   risk_amount: number;
   activated_at: number | null;
@@ -47,6 +53,15 @@ export default function PaperTradingDashboard() {
   const [btRuns, setBtRuns] = useState<any[]>([]);
   const [btLoading, setBtLoading] = useState(false);
   const [btMetrics, setBtMetrics] = useState<any>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 640px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
   const loadBt = () => {
     fetch("/api/backtest/results").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setBtRuns(d.runs ?? []); }).catch(() => {});
   };
@@ -87,8 +102,9 @@ export default function PaperTradingDashboard() {
         <span className={`text-[10px] font-bold ${statusColor(p.lifecycle_status)}`}>{p.lifecycle_status}</span>
       </div>
       <div className="text-[10px] text-white/60">Entry {p.entry_price} · Zone {p.entry_zone_low ?? "—"}–{p.entry_zone_high ?? "—"}</div>
-      <div className="text-[10px] text-white/60">SL {p.stop_loss_current} · T1 {p.target1 ?? "—"} · T2 {p.target2 ?? "—"} · T3 {p.target3 ?? "—"}</div>
-      <div className="text-[10px] text-white/60">Qty {p.position_size} · Risk {p.risk_amount} · R/R {rr(p)}</div>
+      <div className="text-[10px] text-white/60">Position: {p.position_type ?? "LONG"} POSITION · SL {p.stop_loss_current} · T1 {p.target1 ?? "—"} · T2 {p.target2 ?? "—"} · T3 {p.target3 ?? "—"}</div>
+      <div className="text-[10px] text-white/60">Qty {p.position_size} · Risk {p.risk_amount} · T1 R/R {p.rr_t1 ?? rr(p)} · T2 R/R {p.rr_t2 ?? "—"} · T3 R/R {p.rr_t3 ?? "—"}</div>
+      <div className="text-[10px] text-white/60">Selected Target {p.selected_target ?? "—"} · Selected R/R {p.selected_target_rr ?? "—"}</div>
       <div className="text-[9px] text-white/40">Signal: Mercury+Venus · Status: {p.activated_at ? "Activated" : "Pending"} · Updated {new Date(p.updated_at).toLocaleTimeString()}</div>
     </li>
   );
@@ -104,19 +120,28 @@ export default function PaperTradingDashboard() {
       {active.length > 0 && (
         <div className="mb-2">
           <div className="mb-1 text-[10px] font-bold text-white/70">Active ({active.length})</div>
-          <ul className="space-y-2">{active.map(renderPlan)}</ul>
+          <ul className="space-y-2">{(isMobile && !expanded.active ? active.slice(0, 5) : active).map(renderPlan)}</ul>
+          {isMobile && active.length > 5 && !expanded.active && (
+            <button onClick={() => setExpanded((e) => ({ ...e, active: true }))} className="mt-2 w-full rounded bg-white/10 px-2 py-1 text-[10px] text-white/80">See more ({active.length - 5} more)</button>
+          )}
         </div>
       )}
       {pending.length > 0 && (
         <div className="mb-2">
           <div className="mb-1 text-[10px] font-bold text-white/70">Pending ({pending.length})</div>
-          <ul className="space-y-2">{pending.map(renderPlan)}</ul>
+          <ul className="space-y-2">{(isMobile && !expanded.pending ? pending.slice(0, 5) : pending).map(renderPlan)}</ul>
+          {isMobile && pending.length > 5 && !expanded.pending && (
+            <button onClick={() => setExpanded((e) => ({ ...e, pending: true }))} className="mt-2 w-full rounded bg-white/10 px-2 py-1 text-[10px] text-white/80">See more ({pending.length - 5} more)</button>
+          )}
         </div>
       )}
       {completed.length > 0 && (
         <div>
           <div className="mb-1 text-[10px] font-bold text-white/70">Completed ({completed.length})</div>
-          <ul className="space-y-2">{completed.map(renderPlan)}</ul>
+          <ul className="space-y-2">{(isMobile && !expanded.completed ? completed.slice(0, 5) : completed).map(renderPlan)}</ul>
+          {isMobile && completed.length > 5 && !expanded.completed && (
+            <button onClick={() => setExpanded((e) => ({ ...e, completed: true }))} className="mt-2 w-full rounded bg-white/10 px-2 py-1 text-[10px] text-white/80">See more ({completed.length - 5} more)</button>
+          )}
         </div>
       )}
       {/* Backtest + Accuracy */}

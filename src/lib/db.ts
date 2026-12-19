@@ -775,6 +775,38 @@ async function migrateSchema(): Promise<void> {
   `);
   await db.execute(`CREATE INDEX IF NOT EXISTS idx_ptp_symbol ON paper_trade_plan(symbol)`);
   await db.execute(`CREATE INDEX IF NOT EXISTS idx_ptp_status ON paper_trade_plan(lifecycle_status)`);
+  // Additive columns for position labeling + R/R filtering
+  for (const col of [
+    "ALTER TABLE paper_trade_plan ADD COLUMN position_type TEXT NOT NULL DEFAULT 'LONG'",
+    "ALTER TABLE paper_trade_plan ADD COLUMN rr_t1 REAL",
+    "ALTER TABLE paper_trade_plan ADD COLUMN rr_t2 REAL",
+    "ALTER TABLE paper_trade_plan ADD COLUMN rr_t3 REAL",
+    "ALTER TABLE paper_trade_plan ADD COLUMN selected_target REAL",
+    "ALTER TABLE paper_trade_plan ADD COLUMN selected_target_rr REAL",
+  ]) {
+    try { await db.execute(col); } catch { /* already exists */ }
+  }
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS filtered_signal (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      symbol TEXT NOT NULL,
+      position_type TEXT NOT NULL,
+      entry_price REAL,
+      stop_loss REAL,
+      target1 REAL,
+      target2 REAL,
+      target3 REAL,
+      rr_t1 REAL,
+      rr_t2 REAL,
+      rr_t3 REAL,
+      selected_target REAL,
+      selected_target_rr REAL,
+      rejection_reason TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'FILTERED — LOW R/R',
+      created_at INTEGER NOT NULL
+    )
+  `);
+  await db.execute(`CREATE INDEX IF NOT EXISTS idx_filtered_signal_symbol ON filtered_signal(symbol)`);
   await db.execute(`
     CREATE TABLE IF NOT EXISTS trade_lifecycle_event (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

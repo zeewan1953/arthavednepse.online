@@ -1,0 +1,47 @@
+[
+  {
+    "regime": "BULL / HIGH_VOL",
+    "trades": 40,
+    "wins": 4,
+    "losses": 36,
+    "winRatePct": 10,
+    "netPnl": -23250.08,
+    "profitFactor": 0.1568
+  },
+  {
+    "regime": "BULL / LOW_VOL",
+    "trades": 120,
+    "wins": 25,
+    "losses": 95,
+    "winRatePct": 20.83,
+    "netPnl": -57609.22,
+    "profitFactor": 0.2415
+  },
+  {
+    "regime": "SIDEWAYS / HIGH_VOL",
+    "trades": 5,
+    "wins": 0,
+    "losses": 5,
+    "winRatePct": 0,
+    "netPnl": -5338.96,
+    "profitFactor": 0
+  },
+  {
+    "regime": "SIDEWAYS / LOW_VOL",
+    "trades": 36,
+    "wins": 12,
+    "losses": 24,
+    "winRatePct": 33.33,
+    "netPnl": -12412.77,
+    "profitFactor": 0.3772
+  },
+  {
+    "regime": "UNKNOWN / UNKNOWN",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -386.88,
+    "profitFactor": 0
+  }
+]

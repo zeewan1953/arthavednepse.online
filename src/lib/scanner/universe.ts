@@ -7,6 +7,7 @@ import { analyzeVenus } from "@/lib/venus/smc";
 import { runEngine } from "@/lib/engines/pipeline";
 import { buildTradePlan } from "@/lib/risk/trade";
 import { computePositionSize } from "@/lib/risk/position";
+import { rrFilter, validateLevels } from "@/lib/risk/validation";
 import { classifyRegime } from "@/lib/regime";
 
 export type ScanResult = {
@@ -17,6 +18,8 @@ export type ScanResult = {
   mercurySignals: number;
   venusSignals: number;
   combinedConfirmed: number;
+  plansFiltered: number;
+  plansRejected: number;
   lastScanTime: number;
   dataFresh: boolean;
   failedSymbols: { symbol: string; reason: string }[];
@@ -39,6 +42,8 @@ export async function scanUniverse(): Promise<ScanResult> {
   let mercurySig = 0;
   let venusSig = 0;
   let combined = 0;
+  let plansFiltered = 0;
+  let plansRejected = 0;
   const failedSymbols: { symbol: string; reason: string }[] = [];
   let plansCreated = 0;
 
@@ -72,7 +77,10 @@ export async function scanUniverse(): Promise<ScanResult> {
       if (vDet > 0) venusSig++;
       if (signal === "BUY_CANDIDATE") combined++;
 
-      // Persist auto execution plan for BUY_CANDIDATE or SETUP_FORMING
+      // Position type classification
+      const positionType = signal === "INVALIDATED" ? "BEARISH" : "LONG";
+
+      // Persist auto execution plan for BUY_CANDIDATE or SETUP_FORMING (LONG only)
       if (signal === "BUY_CANDIDATE" || signal === "SETUP_FORMING") {
         try {
           const existing = await execute("SELECT 1 FROM paper_trade_plan WHERE symbol = ? AND lifecycle_status NOT IN ('CLOSED','EXPIRED','STOP_LOSS_HIT','INVALIDATED')", [symbol]);
@@ -86,19 +94,47 @@ export async function scanUniverse(): Promise<ScanResult> {
               const atr = regime.atr ?? (entry - sl);
               const plan = buildTradePlan({ entryPrice: entry, stopLoss: sl, atr });
               const pos = computePositionSize({ availableCapital: 100000, riskPercent: 1, entryPrice: entry, stopLoss: sl, atr });
+              const filter = rrFilter("LONG", entry, sl, plan.target1, plan.target2, plan.target3);
+              const lv = validateLevels("LONG", entry, sl, [plan.target1, plan.target2, plan.target3]);
               const now = Date.now();
               const uid = `${symbol}-AUTO-${new Date().toISOString().slice(0, 10)}`;
-              await execute(
-                `INSERT OR IGNORE INTO paper_trade_plan (trade_uid, symbol, entry_price, entry_zone_low, entry_zone_high, stop_loss_initial, stop_loss_current, break_even, trailing_stop, target1, target2, target3, position_size, risk_amount, lifecycle_status, activated_at, data_timestamp, data_source, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [uid, symbol, plan.entryPoint, plan.entryZone.low, plan.entryZone.high, plan.initialStopLoss, plan.initialStopLoss, plan.breakEven, plan.trailingStop, plan.target1, plan.target2, plan.target3, pos.positionSize, pos.maxRiskAmount, signal, null, Date.now(), "atharv", now, now],
-              );
-              plansCreated++;
+              if (!lv.ok) {
+                plansRejected++;
+                await execute(
+                  `INSERT INTO filtered_signal (symbol, position_type, entry_price, stop_loss, target1, target2, target3, rr_t1, rr_t2, rr_t3, rejection_reason, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+                  [symbol, "LONG", entry, sl, plan.target1, plan.target2, plan.target3, 0, 0, 0, lv.reasons.join("; "), "REJECTED — INVALID LEVELS", now],
+                );
+              } else if (!filter.pass) {
+                plansFiltered++;
+                await execute(
+                  `INSERT INTO filtered_signal (symbol, position_type, entry_price, stop_loss, target1, target2, target3, rr_t1, rr_t2, rr_t3, selected_target, selected_target_rr, rejection_reason, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+                  [symbol, "LONG", entry, sl, plan.target1, plan.target2, plan.target3, filter.rrT1, filter.rrT2, filter.rrT3, filter.selectedTarget, filter.selectedRR, filter.reason ?? "FILTERED — LOW R/R", "FILTERED — LOW R/R", now],
+                );
+              } else {
+                await execute(
+                  `INSERT OR IGNORE INTO paper_trade_plan (trade_uid, symbol, entry_price, entry_zone_low, entry_zone_high, stop_loss_initial, stop_loss_current, break_even, trailing_stop, target1, target2, target3, position_size, risk_amount, lifecycle_status, position_type, rr_t1, rr_t2, rr_t3, selected_target, selected_target_rr, activated_at, data_timestamp, data_source, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                  [uid, symbol, plan.entryPoint, plan.entryZone.low, plan.entryZone.high, plan.initialStopLoss, plan.initialStopLoss, plan.breakEven, plan.trailingStop, plan.target1, plan.target2, plan.target3, pos.positionSize, pos.maxRiskAmount, signal, "LONG", filter.rrT1, filter.rrT2, filter.rrT3, filter.selectedTarget, filter.selectedRR, null, Date.now(), "atharv", now, now],
+                );
+                plansCreated++;
+              }
             }
           }
         } catch (e) {
           // ignore duplicate
         }
+      }
+
+      // Record bearish/short signals as not executable (diagnostic) — no paper plan
+      if (signal === "INVALIDATED") {
+        try {
+          const now = Date.now();
+          await execute(
+            `INSERT INTO filtered_signal (symbol, position_type, rejection_reason, status, created_at) VALUES (?,?,?,?,?)`,
+            [symbol, "BEARISH", "SHORT SIGNAL — NOT EXECUTABLE (NEPSE short selling unsupported)", "FILTERED — NOT EXECUTABLE", now],
+          );
+          plansRejected++;
+        } catch { /* ignore */ }
       }
       scanned++;
     } catch (e: any) {
@@ -122,5 +158,7 @@ export async function scanUniverse(): Promise<ScanResult> {
     dataFresh: isFresh,
     failedSymbols: failedSymbols.slice(0, 50),
     plansCreated,
+    plansFiltered,
+    plansRejected,
   };
 }

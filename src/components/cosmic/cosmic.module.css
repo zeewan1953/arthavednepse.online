@@ -398,7 +398,7 @@
 
   align-items: center;
 
-  max-width: 280px;
+  max-width: 336px;
 
   width: 100%;
 
@@ -452,7 +452,7 @@
 
   display: block;
 
-  width: clamp(32px, 4.5vw, 52px);
+  width: clamp(38px, 5.4vw, 62px);
 
   aspect-ratio: 1 / 1;
 
@@ -1218,7 +1218,7 @@
 
   .grid {
 
-    max-width: min(100%, 300px);
+    max-width: min(100%, 360px);
 
     gap: 0;
 
@@ -1228,7 +1228,7 @@
 
   .planetBtn {
 
-    width: clamp(48px, 15.5vw, 68px);
+    width: clamp(58px, 18.6vw, 82px);
 
   }
 
@@ -1426,13 +1426,12 @@
 
   .grid {
 
-    max-width: 600px;
-
+        max-width: 720px;
   }
 
   .planetBtn {
 
-    width: clamp(76px, 10vw, 116px);
+    width: clamp(91px, 12vw, 139px);
 
   }
 
@@ -1484,7 +1483,7 @@
 
   .grid {
 
-    max-width: 900px;
+    max-width: 1080px;
 
     gap: clamp(6px, 1vw, 14px);
 
@@ -1494,7 +1493,7 @@
 
   .planetBtn {
 
-    width: clamp(120px, 9.5vw, 180px);
+    width: clamp(144px, 11.4vw, 216px);
 
   }
 
@@ -2462,4 +2461,10 @@
   .grid {
     max-width: 240px;
   }
+}
+
+@media (max-width: 640px) {
+  .inner { display: flex; flex-direction: column; }
+  .topRow { order: 2; margin-top: 12px; }
+  .mainRow { order: 1; }
 }
