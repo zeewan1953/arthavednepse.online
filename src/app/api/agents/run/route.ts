@@ -16,6 +16,7 @@ export async function POST(req: Request) {
     target1: Number(body.target1 ?? 0),
     maxPositionPct: Number(body.maxPositionPct ?? 0.2),
     direction: body.direction === "SHORT" ? "SHORT" : "LONG",
+    forceStale: !!body.forceStale,
   });
   return NextResponse.json({ runId, ...result });
 }

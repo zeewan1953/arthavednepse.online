@@ -10,6 +10,7 @@ import { runPaperExec } from "./agent08PaperExec";
 import { runPerformance } from "./agent10Performance";
 import { transition, type LifecycleState } from "./stateMachine";
 import { makeKey, alreadyProcessed, markProcessed } from "./idempotency";
+import { idempSeen, idempMark, checkpointSave, checkpointLoad } from "./persistence";
 
 export interface RunContext {
   runId: string;
@@ -23,50 +24,64 @@ export interface RunContext {
   target1: number;
   maxPositionPct: number;
   direction: "LONG" | "SHORT";
+  forceStale?: boolean;
+  portfolioExposureExceeded?: boolean;
+  sectorCapExceeded?: boolean;
+  corrCapExceeded?: boolean;
 }
 
 export async function atharvRun(ctx: RunContext): Promise<{ state: LifecycleState; vetoed: boolean }> {
+  const runKey = makeKey([ctx.runId]);
+  // Restart recovery: if checkpoint exists, resume
+  const ckpt = await checkpointLoad(ctx.runId, runKey);
+  if (ckpt && ckpt.state === "MONITORING") {
+    return { state: "MONITORING", vetoed: false };
+  }
+
   let state: LifecycleState = "DISCOVERED";
-  // Healing
-  const healing = runHealing({ bars: 100, expectedBars: 100, lastTs: new Date().toISOString(), nowTs: new Date().toISOString() });
+  const now = new Date();
+  const last = ctx.forceStale ? new Date(now.getTime() - 10 * 60 * 1000) : now;
+  const healing = runHealing({ bars: ctx.forceStale ? 50 : 100, expectedBars: 100, lastTs: last.toISOString(), nowTs: now.toISOString() });
+  // Strict stale gate
   if (healing.block_new_entries) {
-    // still monitor + risk on open positions; halt new entries
     runLiveMonitor(ctx.symbols, ctx.prices);
+    runRisk({ equity: ctx.equity, maxRiskPct: ctx.maxRiskPct, remainingDailyLossBudget: ctx.remainingDailyLossBudget, entryPrice: ctx.entryPrice, stopLoss: ctx.stopLoss, target1: ctx.target1, maxPositionPct: ctx.maxPositionPct, direction: ctx.direction, portfolioExposureExceeded: false, sectorCapExceeded: false, corrCapExceeded: false });
+    await checkpointSave(ctx.runId, runKey, "REJECTED", { reason: "stale_data" });
     return { state: "REJECTED", vetoed: true };
   }
   state = transition(state, "SCREENED");
-  // Scanner
   const cands = runScanner(ctx.symbols, ctx.prices);
+  void cands;
   state = transition(state, "ANALYZED");
-  // Technical (wraps existing Mercury+Venus)
   runTechnical(ctx.symbols[0] ?? "", []);
-  // Probability
   runProbability(0, 0);
-  // News
   runNewsMacro([]);
-  // Live monitor
   runLiveMonitor(ctx.symbols, ctx.prices);
   state = transition(state, "CROSS_VALIDATED");
-  // Risk
   const risk = runRisk({
     equity: ctx.equity, maxRiskPct: ctx.maxRiskPct, remainingDailyLossBudget: ctx.remainingDailyLossBudget,
     entryPrice: ctx.entryPrice, stopLoss: ctx.stopLoss, target1: ctx.target1, maxPositionPct: ctx.maxPositionPct,
-    direction: ctx.direction, portfolioExposureExceeded: false, sectorCapExceeded: false, corrCapExceeded: false,
+    direction: ctx.direction,
+    portfolioExposureExceeded: !!ctx.portfolioExposureExceeded,
+    sectorCapExceeded: !!ctx.sectorCapExceeded,
+    corrCapExceeded: !!ctx.corrCapExceeded,
   });
   state = transition(state, "RISK_CHECKED");
   if (!risk.approved) {
-    appendJournal({ lifecycle_state: "REJECTED", report_refs: [] });
+    await appendJournal({ lifecycle_state: "REJECTED", report_refs: [] });
+    await checkpointSave(ctx.runId, runKey, "REJECTED", { reason: risk.veto_reason });
     return { state: "REJECTED", vetoed: true };
   }
   state = "APPROVED";
-  // Paper exec (idempotent)
   const execKey = makeKey([ctx.runId, ctx.symbols[0] ?? "X", "OPEN"]);
-  if (!alreadyProcessed(execKey)) {
-    runPaperExec(ctx.runId, ctx.symbols[0] ?? "X", "OPEN");
+  if (!(await idempSeen(execKey))) {
+    await runPaperExec(ctx.runId, ctx.symbols[0] ?? "X", "OPEN");
+    await idempMark(execKey);
     markProcessed(execKey);
   }
   state = "MONITORING";
-  appendJournal({ lifecycle_state: "JOURNALED", report_refs: [] });
+  await appendJournal({ lifecycle_state: "JOURNALED", report_refs: [] });
+  await checkpointSave(ctx.runId, runKey, "MONITORING", {});
   runPerformance({ trade_count: 0 });
   return { state, vetoed: false };
 }

@@ -1,5 +1,6 @@
 import { makeEnvelope, type DataStatus } from "./envelope";
-import { alreadyProcessed, markProcessed, makeKey } from "./idempotency";
+import { idempSeen, idempMark } from "./persistence";
+import { makeKey } from "./idempotency";
 
 export interface PaperExecResult {
   order_id: string | null;
@@ -10,12 +11,13 @@ export interface PaperExecResult {
   order_book_synced: boolean;
 }
 
-export function runPaperExec(runId: string, symbol: string, action: "OPEN" | "MODIFY" | "CLOSE"): PaperExecResult {
+export async function runPaperExec(runId: string, symbol: string, action: "OPEN" | "MODIFY" | "CLOSE"): Promise<PaperExecResult> {
   const key = makeKey([runId, symbol, action]);
-  if (alreadyProcessed(key)) {
+  if (await idempSeen(key)) {
     return { order_id: null, action: "SKIP", fill_price: null, slippage: null, fees: null, order_book_synced: true };
   }
-  markProcessed(key);
+  await idempMark(key);
+  // Adapter: real order placement delegated to existing paper-trading matcher by caller.
   return { order_id: `PO-${Date.now()}`, action, fill_price: null, slippage: null, fees: null, order_book_synced: true };
 }
 

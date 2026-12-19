@@ -4,6 +4,7 @@ import { runHealing } from "../../src/lib/agents/agent06Healing";
 import { runPaperExec } from "../../src/lib/agents/agent08PaperExec";
 import { resetIdempotency } from "../../src/lib/agents/idempotency";
 import { canTransition } from "../../src/lib/agents/stateMachine";
+import { resetPersistenceMemory } from "../../src/lib/agents/persistence";
 
 test("risk veto rejects rr below 2", () => {
   const r = runRisk({ equity: 100000, maxRiskPct: 0.01, remainingDailyLossBudget: 100000, entryPrice: 100, stopLoss: 99, target1: 101, maxPositionPct: 0.2, direction: "LONG", portfolioExposureExceeded: false, sectorCapExceeded: false, corrCapExceeded: false });
@@ -16,14 +17,21 @@ test("healing blocks on stale", () => {
   expect(r.block_new_entries).toBe(true);
 });
 
-test("idempotency skips duplicate", () => {
-  resetIdempotency();
-  const a = runPaperExec("R1", "ADBL", "OPEN");
-  const b = runPaperExec("R1", "ADBL", "OPEN");
+test("idempotency skips duplicate", async () => {
+  resetPersistenceMemory();
+  const a = await runPaperExec("R1", "ADBL", "OPEN");
+  const b = await runPaperExec("R1", "ADBL", "OPEN");
   expect(a.action).toBe("OPEN");
   expect(b.action).toBe("SKIP");
 });
 
-test("state machine invalid transition throws", () => {
+test("state machine invalid transition", () => {
   expect(canTransition("REJECTED", "APPROVED")).toBe(false);
+});
+
+test("restart recovery checkpoint", async () => {
+  const { checkpointSave, checkpointLoad } = await import("../../src/lib/agents/persistence");
+  await checkpointSave("RUN-X", "K", "MONITORING", { n: 1 });
+  const c = await checkpointLoad("RUN-X", "K");
+  expect(c?.state).toBe("MONITORING");
 });

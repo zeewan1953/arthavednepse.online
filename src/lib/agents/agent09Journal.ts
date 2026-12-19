@@ -9,11 +9,13 @@ export interface JournalEntry {
 
 const ledger: JournalEntry[] = [];
 
-export function appendJournal(entry: Omit<JournalEntry, "journal_entry_id" | "audit_hash">): JournalEntry {
+export async function appendJournal(entry: Omit<JournalEntry, "journal_entry_id" | "audit_hash">): Promise<JournalEntry> {
   const id = `J-${ledger.length + 1}`;
   const hash = simpleHash(JSON.stringify({ id, ...entry }));
   const full: JournalEntry = { ...entry, journal_entry_id: id, audit_hash: hash };
   ledger.push(full);
+  const { journalAppend } = await import("./persistence");
+  await journalAppend({ journal_entry_id: id, lifecycle_state: entry.lifecycle_state, audit_hash: hash, report_refs: entry.report_refs });
   return full;
 }
 
