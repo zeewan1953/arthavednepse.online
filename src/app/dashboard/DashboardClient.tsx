@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import InstallAppPrompt from "@/components/InstallAppPrompt";
 import TermsBanner from "@/components/TermsBanner";
 import CosmicUniverse from "@/components/cosmic/CosmicUniverse";
+import { LiveMarketProvider } from "@/components/cosmic/LiveMarketProvider";
 import type { UniverseStats } from "@/components/cosmic/universeStats";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -174,7 +175,9 @@ export default function DashboardClient({ initialMovers, initialStats }: { initi
     <div className="mx-auto flex w-full max-w-[1600px] flex-col space-y-2.5">
       <TermsBanner />
       <div className="order-[-2]">
-        <CosmicUniverse initialStats={initialStats} movers={movers} />
+        <LiveMarketProvider>
+          <CosmicUniverse initialStats={initialStats} movers={movers} />
+        </LiveMarketProvider>
       </div>
 
       <InstallAppPrompt />

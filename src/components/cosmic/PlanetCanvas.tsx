@@ -188,6 +188,8 @@ function PlanetCanvas({ planet, className = "" }: { planet: PlanetKey; className
           alpha: true,
           powerPreference: "low-power",
         });
+        // Dark clear color prevents any white flash if a frame is dropped.
+        renderer.setClearColor(0x000000, 0);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -259,9 +261,9 @@ function PlanetCanvas({ planet, className = "" }: { planet: PlanetKey; className
           roughness: planet === "earth" ? 0.78 : 0.92,
           metalness: 0,
           emissive: nightTex ? new THREE.Color("#ffffff") : new THREE.Color("#000000"),
-          emissiveMap: nightTex ?? undefined,
           emissiveIntensity: nightTex ? 0.42 : 0,
         });
+        if (nightTex) baseMat.emissiveMap = nightTex;
         const body = new THREE.Mesh(sphereGeo, baseMat);
         root.add(body);
 
@@ -514,8 +516,9 @@ function PlanetCanvas({ planet, className = "" }: { planet: PlanetKey; className
       className={className || undefined}
       style={
         ready
-          ? undefined
+          ? { backgroundColor: SPEC[planet].fallback }
           : {
+              backgroundColor: SPEC[planet].fallback,
               backgroundImage: `url("${poster}")`,
               backgroundSize: "cover",
               backgroundPosition: "center",

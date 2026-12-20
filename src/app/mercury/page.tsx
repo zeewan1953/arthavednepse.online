@@ -84,7 +84,7 @@ export default function MercuryEnginePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold text-white">MERCURY Engine</h1>
         <div className="flex items-center gap-2">
           <button

@@ -8,7 +8,7 @@ import { COSMIC_PLANETS, type PlanetKey } from "./planets";
 import { useUniverseStats, type UniverseStats } from "./useUniverseStats";
 import MarketIntelligenceHud from "./MarketIntelligenceHud";
 import ArthavedaFearGreed from "./ArthavedaFearGreed";
-import { LiveMarketProvider } from "./LiveMarketProvider";
+
 import SubIndicesPanel from "./SubIndicesPanel";
 import styles from "./cosmic.module.css";
 
@@ -195,7 +195,6 @@ export default function CosmicUniverse({ initialStats, movers }: { initialStats?
         </button>
       )}
 
-      <LiveMarketProvider>
       <div className={styles.inner}>
         <header className={styles.head}>
           <span className={styles.eyebrow}>ARTHAVED NEPSE</span>
@@ -296,7 +295,6 @@ export default function CosmicUniverse({ initialStats, movers }: { initialStats?
         <SubIndicesPanel />
 
       </div>
-      </LiveMarketProvider>
     </section>
   );
 }

@@ -25,7 +25,7 @@ export default function VenusEnginePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold text-white">VENUS Engine</h1>
         <button onClick={load} disabled={loading} className="rounded bg-white/10 px-3 py-1 text-xs text-white/80 disabled:opacity-50">
           {loading ? "Scanning…" : "Re-scan"}
