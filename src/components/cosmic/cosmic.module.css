@@ -345,25 +345,18 @@
 }
 
 .title {
-
   font-family: var(--font-space, "Space Grotesk", system-ui, sans-serif);
-
   font-size: clamp(18px, 2.4vw, 27px);
-
   font-weight: 700;
-
   letter-spacing: -0.01em;
-
   line-height: 1.05;
-
   background: linear-gradient(180deg, #ffffff 20%, #b9c7f2 100%);
-
   -webkit-background-clip: text;
-
   background-clip: text;
-
   color: transparent;
-
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
 }
 
 .hint {
@@ -1200,10 +1193,9 @@
 
   }
 
-  .title {
-
-    font-size: clamp(16px, 5vw, 22px);
-
+    .title {
+    font-size: clamp(14px, 4.2vw, 18px);
+    letter-spacing: -0.02em;
   }
 
   .hint {
@@ -2497,14 +2489,16 @@
   position: absolute;
   top: 12px;
   left: 12px;
-  width: 80px;
+  width: 120px;
   height: auto;
   z-index: 6;
   pointer-events: none;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 12px rgba(85, 221, 244, 0.35));
+  opacity: 0.95;
 }
 @media (max-width: 640px) {
   .cornerLogo {
-    width: 64px;
+    width: 88px;
     top: 8px;
     left: 8px;
   }

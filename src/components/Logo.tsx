@@ -20,7 +20,7 @@ export function Logo({
         src="/arthaved-nepse-mark.webp"
         alt="Arthaved Nepse"
         height={size}
-        style={{ height: size, width: "auto" }}
+        style={{ height: size, width: "auto", filter: "drop-shadow(0 1px 4px rgba(0,0,0,0.35))" }}
         className="shrink-0"
       />
       {variant !== "icon" && (
