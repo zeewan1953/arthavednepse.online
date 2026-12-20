@@ -1,21 +1,9 @@
-# Ignore development artifacts and temporary SQLite files
-node_modules
-.vscode
-.git
-*.zip
-npm-debug.log*
-.DS_Store
-
-data/*.db
-# never upload local secrets - Vercel must not get .env.local
-data/*.db-shm
-data/*.db-wal
-data/archive/*.json
-.env.local
-.env*.local
-.vercel-tmp
-.next
+audit/
+.git/
+node_modules/
+data/
 seed/*.db
-
-seed/*.db
-*.db.gz.tmp
+seed/*.db-shm
+seed/*.db-wal
+*.log
+*.db-journal
