@@ -39,8 +39,8 @@ export const COSMIC_PLANETS: CosmicPlanet[] = [
   {
     key: "earth",
     name: "EARTH",
-    label: "Engine (soon)",
-    hint: "Paper trading, scanner, worker health",
+    label: "Engine",
+    hint: "Paper trading, scanner, scan board, worker health",
     href: "/earth",
     accent: "#55DDF4",
   },

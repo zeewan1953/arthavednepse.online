@@ -4,15 +4,34 @@ import { useEffect, useState } from "react";
 type Ev = { type: string; status: string; price: number; volume: number; timeframe: string; detail?: string };
 type Resp = { symbol: string; events: Ev[]; candleCount: number };
 
-export default function MercurySignalsPanel({ symbol = "ADBL" }: { symbol?: string }) {
+export default function MercurySignalsPanel({ symbol }: { symbol: string }) {
+  const cacheKey = `mercury_scan_${symbol}`;
   const [data, setData] = useState<Resp | null>(null);
   const [loading, setLoading] = useState(true);
+  const [cached, setCached] = useState(false);
   useEffect(() => {
     let alive = true;
     setLoading(true);
     fetch(`/api/mercury/scan?symbol=${encodeURIComponent(symbol)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (alive) setData(d); })
+      .then((d) => {
+        if (!alive) return;
+        if (d) { setData(d); setCached(false); try { localStorage.setItem(cacheKey, JSON.stringify(d)); } catch {} }
+        else {
+          // market closed / unavailable: fall back to cached data
+          try {
+            const raw = localStorage.getItem(cacheKey);
+            if (raw) { setData(JSON.parse(raw)); setCached(true); }
+          } catch {}
+        }
+      })
+      .catch(() => {
+        if (!alive) return;
+        try {
+          const raw = localStorage.getItem(cacheKey);
+          if (raw) { setData(JSON.parse(raw)); setCached(true); }
+        } catch {}
+      })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [symbol]);
@@ -25,6 +44,7 @@ export default function MercurySignalsPanel({ symbol = "ADBL" }: { symbol?: stri
         <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] text-white/80">{detected}/{total} DETECTED</span>
       </div>
       {loading && <div className="text-white/50">Loading…</div>}
+      {cached && <div className="text-[10px] text-amber-400">Market closed/unavailable — showing cached last scan</div>}
       {!loading && (!data || !data.events?.length) && <div className="text-white/50">No data</div>}
       <ul className="space-y-1">
         {data?.events?.map((e, i) => (

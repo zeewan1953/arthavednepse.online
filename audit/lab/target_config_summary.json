@@ -1,0 +1,522 @@
+{
+  "generatedAt": "2026-12-19T23:25:43.919Z",
+  "full": {
+    "from": "2020-01-01",
+    "to": "2026-12-11"
+  },
+  "oos": {
+    "from": "2025-01-01",
+    "to": "2026-12-11"
+  },
+  "tested": 30,
+  "goodCount": 0,
+  "good": [],
+  "topByPf": [
+    {
+      "filterSet": "all+consensus",
+      "exit": "be1.2fee",
+      "full": {
+        "n": 20,
+        "winPct": 80,
+        "pf": 8.96,
+        "exp": 1317.96,
+        "net": 26359.29,
+        "dd": 2.02
+      }
+    },
+    {
+      "filterSet": "all+consensus",
+      "exit": "be0.5",
+      "full": {
+        "n": 21,
+        "winPct": 57.14,
+        "pf": 6.5,
+        "exp": 1075.19,
+        "net": 22578.95,
+        "dd": 2.05
+      }
+    },
+    {
+      "filterSet": "liq+vol",
+      "exit": "be1.2fee",
+      "full": {
+        "n": 23,
+        "winPct": 78.26,
+        "pf": 6.41,
+        "exp": 1101.51,
+        "net": 25334.76,
+        "dd": 1.97
+      }
+    },
+    {
+      "filterSet": "all+consensus",
+      "exit": "be1.0",
+      "full": {
+        "n": 20,
+        "winPct": 75,
+        "pf": 6.15,
+        "exp": 1161.7,
+        "net": 23234.09,
+        "dd": 2.02
+      }
+    },
+    {
+      "filterSet": "all+consensus",
+      "exit": "baseline",
+      "full": {
+        "n": 20,
+        "winPct": 75,
+        "pf": 6.12,
+        "exp": 1154.81,
+        "net": 23096.21,
+        "dd": 2.02
+      }
+    },
+    {
+      "filterSet": "liq+regime",
+      "exit": "be1.2fee",
+      "full": {
+        "n": 21,
+        "winPct": 76.19,
+        "pf": 5.96,
+        "exp": 1159.71,
+        "net": 24353.92,
+        "dd": 2.18
+      }
+    },
+    {
+      "filterSet": "liq+trend+regime",
+      "exit": "be1.2fee",
+      "full": {
+        "n": 21,
+        "winPct": 76.19,
+        "pf": 5.96,
+        "exp": 1159.71,
+        "net": 24353.92,
+        "dd": 2.18
+      }
+    },
+    {
+      "filterSet": "all+consensus",
+      "exit": "partial",
+      "full": {
+        "n": 20,
+        "winPct": 75,
+        "pf": 5.89,
+        "exp": 805.89,
+        "net": 16117.88,
+        "dd": 2.05
+      }
+    },
+    {
+      "filterSet": "liq+regime",
+      "exit": "be0.5",
+      "full": {
+        "n": 23,
+        "winPct": 60.87,
+        "pf": 5.73,
+        "exp": 1003.8,
+        "net": 23087.44,
+        "dd": 2.51
+      }
+    },
+    {
+      "filterSet": "liq+trend+regime",
+      "exit": "be0.5",
+      "full": {
+        "n": 23,
+        "winPct": 60.87,
+        "pf": 5.73,
+        "exp": 1003.8,
+        "net": 23087.44,
+        "dd": 2.51
+      }
+    },
+    {
+      "filterSet": "liq+vol",
+      "exit": "be0.5",
+      "full": {
+        "n": 24,
+        "winPct": 62.5,
+        "pf": 5.43,
+        "exp": 985.22,
+        "net": 23645.21,
+        "dd": 2.27
+      }
+    },
+    {
+      "filterSet": "liq",
+      "exit": "be1.2fee",
+      "full": {
+        "n": 25,
+        "winPct": 76,
+        "pf": 4.92,
+        "exp": 1022.29,
+        "net": 25557.14,
+        "dd": 2.22
+      }
+    }
+  ],
+  "results": [
+    {
+      "filterSet": "liq",
+      "exit": "baseline",
+      "full": {
+        "n": 25,
+        "winPct": 72,
+        "pf": 3.67,
+        "exp": 813.01,
+        "net": 20325.14,
+        "dd": 3.15
+      }
+    },
+    {
+      "filterSet": "liq",
+      "exit": "be0.5",
+      "full": {
+        "n": 26,
+        "winPct": 61.54,
+        "pf": 4.64,
+        "exp": 880.97,
+        "net": 22905.23,
+        "dd": 2.52
+      }
+    },
+    {
+      "filterSet": "liq",
+      "exit": "be1.0",
+      "full": {
+        "n": 25,
+        "winPct": 72,
+        "pf": 3.9,
+        "exp": 897.28,
+        "net": 22431.94,
+        "dd": 3.17
+      }
+    },
+    {
+      "filterSet": "liq",
+      "exit": "partial",
+      "full": {
+        "n": 25,
+        "winPct": 72,
+        "pf": 3.38,
+        "exp": 589.29,
+        "net": 14732.2,
+        "dd": 2.24
+      }
+    },
+    {
+      "filterSet": "liq",
+      "exit": "be1.2fee",
+      "full": {
+        "n": 25,
+        "winPct": 76,
+        "pf": 4.92,
+        "exp": 1022.29,
+        "net": 25557.14,
+        "dd": 2.22
+      }
+    },
+    {
+      "filterSet": "liq+trend",
+      "exit": "baseline",
+      "full": {
+        "n": 25,
+        "winPct": 72,
+        "pf": 3.67,
+        "exp": 813.01,
+        "net": 20325.14,
+        "dd": 3.15
+      }
+    },
+    {
+      "filterSet": "liq+trend",
+      "exit": "be0.5",
+      "full": {
+        "n": 26,
+        "winPct": 61.54,
+        "pf": 4.64,
+        "exp": 880.97,
+        "net": 22905.23,
+        "dd": 2.52
+      }
+    },
+    {
+      "filterSet": "liq+trend",
+      "exit": "be1.0",
+      "full": {
+        "n": 25,
+        "winPct": 72,
+        "pf": 3.9,
+        "exp": 897.28,
+        "net": 22431.94,
+        "dd": 3.17
+      }
+    },
+    {
+      "filterSet": "liq+trend",
+      "exit": "partial",
+      "full": {
+        "n": 25,
+        "winPct": 72,
+        "pf": 3.38,
+        "exp": 589.29,
+        "net": 14732.2,
+        "dd": 2.24
+      }
+    },
+    {
+      "filterSet": "liq+trend",
+      "exit": "be1.2fee",
+      "full": {
+        "n": 25,
+        "winPct": 76,
+        "pf": 4.92,
+        "exp": 1022.29,
+        "net": 25557.14,
+        "dd": 2.22
+      }
+    },
+    {
+      "filterSet": "liq+regime",
+      "exit": "baseline",
+      "full": {
+        "n": 21,
+        "winPct": 71.43,
+        "pf": 4.38,
+        "exp": 980.65,
+        "net": 20593.61,
+        "dd": 3.14
+      }
+    },
+    {
+      "filterSet": "liq+regime",
+      "exit": "be0.5",
+      "full": {
+        "n": 23,
+        "winPct": 60.87,
+        "pf": 5.73,
+        "exp": 1003.8,
+        "net": 23087.44,
+        "dd": 2.51
+      }
+    },
+    {
+      "filterSet": "liq+regime",
+      "exit": "be1.0",
+      "full": {
+        "n": 21,
+        "winPct": 71.43,
+        "pf": 4.48,
+        "exp": 1012.36,
+        "net": 21259.64,
+        "dd": 3.13
+      }
+    },
+    {
+      "filterSet": "liq+regime",
+      "exit": "partial",
+      "full": {
+        "n": 22,
+        "winPct": 72.73,
+        "pf": 4.03,
+        "exp": 664.38,
+        "net": 14616.47,
+        "dd": 2.25
+      }
+    },
+    {
+      "filterSet": "liq+regime",
+      "exit": "be1.2fee",
+      "full": {
+        "n": 21,
+        "winPct": 76.19,
+        "pf": 5.96,
+        "exp": 1159.71,
+        "net": 24353.92,
+        "dd": 2.18
+      }
+    },
+    {
+      "filterSet": "liq+vol",
+      "exit": "baseline",
+      "full": {
+        "n": 23,
+        "winPct": 73.91,
+        "pf": 4.57,
+        "exp": 909.97,
+        "net": 20929.4,
+        "dd": 2.16
+      }
+    },
+    {
+      "filterSet": "liq+vol",
+      "exit": "be0.5",
+      "full": {
+        "n": 24,
+        "winPct": 62.5,
+        "pf": 5.43,
+        "exp": 985.22,
+        "net": 23645.21,
+        "dd": 2.27
+      }
+    },
+    {
+      "filterSet": "liq+vol",
+      "exit": "be1.0",
+      "full": {
+        "n": 23,
+        "winPct": 73.91,
+        "pf": 4.79,
+        "exp": 966.98,
+        "net": 22240.48,
+        "dd": 1.97
+      }
+    },
+    {
+      "filterSet": "liq+vol",
+      "exit": "partial",
+      "full": {
+        "n": 23,
+        "winPct": 73.91,
+        "pf": 4.23,
+        "exp": 656.67,
+        "net": 15103.52,
+        "dd": 2.06
+      }
+    },
+    {
+      "filterSet": "liq+vol",
+      "exit": "be1.2fee",
+      "full": {
+        "n": 23,
+        "winPct": 78.26,
+        "pf": 6.41,
+        "exp": 1101.51,
+        "net": 25334.76,
+        "dd": 1.97
+      }
+    },
+    {
+      "filterSet": "liq+trend+regime",
+      "exit": "baseline",
+      "full": {
+        "n": 21,
+        "winPct": 71.43,
+        "pf": 4.38,
+        "exp": 980.65,
+        "net": 20593.61,
+        "dd": 3.14
+      }
+    },
+    {
+      "filterSet": "liq+trend+regime",
+      "exit": "be0.5",
+      "full": {
+        "n": 23,
+        "winPct": 60.87,
+        "pf": 5.73,
+        "exp": 1003.8,
+        "net": 23087.44,
+        "dd": 2.51
+      }
+    },
+    {
+      "filterSet": "liq+trend+regime",
+      "exit": "be1.0",
+      "full": {
+        "n": 21,
+        "winPct": 71.43,
+        "pf": 4.48,
+        "exp": 1012.36,
+        "net": 21259.64,
+        "dd": 3.13
+      }
+    },
+    {
+      "filterSet": "liq+trend+regime",
+      "exit": "partial",
+      "full": {
+        "n": 22,
+        "winPct": 72.73,
+        "pf": 4.03,
+        "exp": 664.38,
+        "net": 14616.47,
+        "dd": 2.25
+      }
+    },
+    {
+      "filterSet": "liq+trend+regime",
+      "exit": "be1.2fee",
+      "full": {
+        "n": 21,
+        "winPct": 76.19,
+        "pf": 5.96,
+        "exp": 1159.71,
+        "net": 24353.92,
+        "dd": 2.18
+      }
+    },
+    {
+      "filterSet": "all+consensus",
+      "exit": "baseline",
+      "full": {
+        "n": 20,
+        "winPct": 75,
+        "pf": 6.12,
+        "exp": 1154.81,
+        "net": 23096.21,
+        "dd": 2.02
+      }
+    },
+    {
+      "filterSet": "all+consensus",
+      "exit": "be0.5",
+      "full": {
+        "n": 21,
+        "winPct": 57.14,
+        "pf": 6.5,
+        "exp": 1075.19,
+        "net": 22578.95,
+        "dd": 2.05
+      }
+    },
+    {
+      "filterSet": "all+consensus",
+      "exit": "be1.0",
+      "full": {
+        "n": 20,
+        "winPct": 75,
+        "pf": 6.15,
+        "exp": 1161.7,
+        "net": 23234.09,
+        "dd": 2.02
+      }
+    },
+    {
+      "filterSet": "all+consensus",
+      "exit": "partial",
+      "full": {
+        "n": 20,
+        "winPct": 75,
+        "pf": 5.89,
+        "exp": 805.89,
+        "net": 16117.88,
+        "dd": 2.05
+      }
+    },
+    {
+      "filterSet": "all+consensus",
+      "exit": "be1.2fee",
+      "full": {
+        "n": 20,
+        "winPct": 80,
+        "pf": 8.96,
+        "exp": 1317.96,
+        "net": 26359.29,
+        "dd": 2.02
+      }
+    }
+  ]
+}

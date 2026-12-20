@@ -1,0 +1,677 @@
+{
+  "generatedAt": "2026-12-19T20:43:58.126Z",
+  "window": {
+    "from": "2020-01-01",
+    "to": "2026-12-11"
+  },
+  "w1": {
+    "n": 4,
+    "trades": [
+      {
+        "symbol": "EBL",
+        "sector": "Commercial Banks",
+        "entryDate": "2025-07-21",
+        "exitDate": "2025-08-25",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 627.1314,
+        "exitPrice": 644.7095,
+        "exitReason": "EXPIRED",
+        "mfeR": 0.845,
+        "maeR": 0.3667,
+        "feeSlipCost": 157.18,
+        "netPnl": 210.22
+      },
+      {
+        "symbol": "CBBL",
+        "sector": "Microfinance",
+        "entryDate": "2025-07-22",
+        "exitDate": "2025-08-26",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 834.7338,
+        "exitPrice": 829.1083,
+        "exitReason": "EXPIRED",
+        "mfeR": 0.7925,
+        "maeR": 0.7176,
+        "feeSlipCost": 161.35,
+        "netPnl": -268.24
+      },
+      {
+        "symbol": "HDL",
+        "sector": "Manufacturing And Processing",
+        "entryDate": "2025-07-30",
+        "exitDate": "2025-09-03",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 1074.0591,
+        "exitPrice": 954.2462,
+        "exitReason": "EXPIRED",
+        "mfeR": -0.2151,
+        "maeR": 0.8084,
+        "feeSlipCost": 139,
+        "netPnl": -857.88
+      },
+      {
+        "symbol": "ALBSL",
+        "sector": "Microfinance",
+        "entryDate": "2025-09-02",
+        "exitDate": "2025-10-13",
+        "holdBars": 10,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 952.1841,
+        "exitPrice": 880.8534,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": 0.5359,
+        "maeR": 1.432,
+        "feeSlipCost": 177.14,
+        "netPnl": -1603.75
+      }
+    ],
+    "losses": 3,
+    "sectorLoss": [
+      {
+        "group": "Microfinance",
+        "n": 2,
+        "winPct": 0,
+        "pf": 0,
+        "net": -1871.99,
+        "losers": 2
+      },
+      {
+        "group": "Manufacturing And Processing",
+        "n": 1,
+        "winPct": 0,
+        "pf": 0,
+        "net": -857.88,
+        "losers": 1
+      }
+    ],
+    "exitLoss": [
+      {
+        "group": "EXPIRED",
+        "n": 2,
+        "winPct": 0,
+        "pf": 0,
+        "net": -1126.12,
+        "losers": 2
+      },
+      {
+        "group": "STOP_LOSS_HIT",
+        "n": 1,
+        "winPct": 0,
+        "pf": 0,
+        "net": -1603.75,
+        "losers": 1
+      }
+    ],
+    "monthLoss": [
+      {
+        "group": "2025-07",
+        "n": 2,
+        "winPct": 0,
+        "pf": 0,
+        "net": -1126.12,
+        "losers": 2
+      },
+      {
+        "group": "2025-09",
+        "n": 1,
+        "winPct": 0,
+        "pf": 0,
+        "net": -1603.75,
+        "losers": 1
+      }
+    ],
+    "mfe": {
+      "reached05": 2,
+      "reached10": 0,
+      "avgMfe": 0.371,
+      "avgMae": 0.986
+    }
+  },
+  "w2": {
+    "n": 20,
+    "trades": [
+      {
+        "symbol": "MNBBL",
+        "sector": "Development Banks",
+        "entryDate": "2026-01-26",
+        "exitDate": "2026-03-10",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 388.388,
+        "exitPrice": 392.607,
+        "exitReason": "EXPIRED",
+        "mfeR": 0.4508,
+        "maeR": 0.8401,
+        "feeSlipCost": 151.05,
+        "netPnl": -28.7
+      },
+      {
+        "symbol": "NMLBBL",
+        "sector": "Microfinance",
+        "entryDate": "2026-01-26",
+        "exitDate": "2026-02-10",
+        "holdBars": 9,
+        "regime": "BREAKOUT_TRANSITION",
+        "entryPrice": 677.677,
+        "exitPrice": 619.38,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": -0.0638,
+        "maeR": 1.0867,
+        "feeSlipCost": 156.32,
+        "netPnl": -1380.55
+      },
+      {
+        "symbol": "UMHL",
+        "sector": "Hydro Power",
+        "entryDate": "2026-01-26",
+        "exitDate": "2026-03-10",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 617.9366,
+        "exitPrice": 599.056,
+        "exitReason": "EXPIRED",
+        "mfeR": 0.438,
+        "maeR": 0.5575,
+        "feeSlipCost": 141.79,
+        "netPnl": -368.36
+      },
+      {
+        "symbol": "UPPER",
+        "sector": "Hydro Power",
+        "entryDate": "2026-01-26",
+        "exitDate": "2026-03-10",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 194.194,
+        "exitPrice": 215.784,
+        "exitReason": "EXPIRED",
+        "mfeR": 1.0322,
+        "maeR": 0.6832,
+        "feeSlipCost": 150.46,
+        "netPnl": 937.58
+      },
+      {
+        "symbol": "MDB",
+        "sector": "Development Banks",
+        "entryDate": "2026-01-27",
+        "exitDate": "2026-03-11",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 609.18,
+        "exitPrice": 613.8617,
+        "exitReason": "EXPIRED",
+        "mfeR": 1.1429,
+        "maeR": 0.734,
+        "feeSlipCost": 158.75,
+        "netPnl": -46.39
+      },
+      {
+        "symbol": "MKCL",
+        "sector": "Others",
+        "entryDate": "2026-01-27",
+        "exitDate": "2026-02-09",
+        "holdBars": 7,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 1456.5551,
+        "exitPrice": 1366.632,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": 0.1383,
+        "maeR": 1.0339,
+        "feeSlipCost": 177.31,
+        "netPnl": -1346.31
+      },
+      {
+        "symbol": "MKJC",
+        "sector": "Hydro Power",
+        "entryDate": "2026-01-27",
+        "exitDate": "2026-02-17",
+        "holdBars": 12,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 546.546,
+        "exitPrice": 511.488,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": 0.5468,
+        "maeR": 1.0237,
+        "feeSlipCost": 178.68,
+        "netPnl": -1405.71
+      },
+      {
+        "symbol": "MSLB",
+        "sector": "Microfinance",
+        "entryDate": "2026-01-27",
+        "exitDate": "2026-02-23",
+        "holdBars": 13,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 1238.2233,
+        "exitPrice": 1152.8186,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": 0.1544,
+        "maeR": 1.0634,
+        "feeSlipCost": 165.5,
+        "netPnl": -1361.17
+      },
+      {
+        "symbol": "NBL",
+        "sector": "Commercial Banks",
+        "entryDate": "2026-01-27",
+        "exitDate": "2026-02-23",
+        "holdBars": 13,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 252.7525,
+        "exitPrice": 237.762,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": -0.1342,
+        "maeR": 1.0137,
+        "feeSlipCost": 142.5,
+        "netPnl": -607.2
+      },
+      {
+        "symbol": "STC",
+        "sector": "Tradings",
+        "entryDate": "2026-02-26",
+        "exitDate": "2026-03-30",
+        "holdBars": 13,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 5324.4973,
+        "exitPrice": 5363.3219,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": 1.4195,
+        "maeR": 0.0866,
+        "feeSlipCost": 161.87,
+        "netPnl": -45.4
+      },
+      {
+        "symbol": "NLICL",
+        "sector": "Life Insurance",
+        "entryDate": "2026-03-11",
+        "exitDate": "2026-04-16",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 627.7271,
+        "exitPrice": 594.3051,
+        "exitReason": "EXPIRED",
+        "mfeR": 0.1781,
+        "maeR": 0.7433,
+        "feeSlipCost": 150.29,
+        "netPnl": -751.88
+      },
+      {
+        "symbol": "NMB",
+        "sector": "Commercial Banks",
+        "entryDate": "2026-03-11",
+        "exitDate": "2026-04-16",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 248.248,
+        "exitPrice": 242.757,
+        "exitReason": "EXPIRED",
+        "mfeR": 0.7564,
+        "maeR": 0.6839,
+        "feeSlipCost": 154.36,
+        "netPnl": -439.89
+      },
+      {
+        "symbol": "NMFBS",
+        "sector": "Microfinance",
+        "entryDate": "2026-03-11",
+        "exitDate": "2026-04-06",
+        "holdBars": 13,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 1191.19,
+        "exitPrice": 1114.0848,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": 0.7167,
+        "maeR": 1.0889,
+        "feeSlipCost": 178.07,
+        "netPnl": -1411.76
+      },
+      {
+        "symbol": "RBCL",
+        "sector": "Non Life Insurance",
+        "entryDate": "2026-03-11",
+        "exitDate": "2026-04-06",
+        "holdBars": 13,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 15864.849,
+        "exitPrice": 14886.099,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": 0.411,
+        "maeR": 1.001,
+        "feeSlipCost": 160.36,
+        "netPnl": -1139.11
+      },
+      {
+        "symbol": "SAHAS",
+        "sector": "Hydro Power",
+        "entryDate": "2026-03-11",
+        "exitDate": "2026-04-16",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 630.63,
+        "exitPrice": 624.375,
+        "exitReason": "EXPIRED",
+        "mfeR": 0.1281,
+        "maeR": 0.4305,
+        "feeSlipCost": 145.2,
+        "netPnl": -232.77
+      },
+      {
+        "symbol": "SANIMA",
+        "sector": "Commercial Banks",
+        "entryDate": "2026-03-11",
+        "exitDate": "2026-04-16",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 349.349,
+        "exitPrice": 341.658,
+        "exitReason": "EXPIRED",
+        "mfeR": 0.4939,
+        "maeR": 0.9965,
+        "feeSlipCost": 157.58,
+        "netPnl": -472.91
+      },
+      {
+        "symbol": "SIKLES",
+        "sector": "Hydro Power",
+        "entryDate": "2026-03-16",
+        "exitDate": "2026-04-02",
+        "holdBars": 10,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 607.3455,
+        "exitPrice": 532.2082,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": -0.0617,
+        "maeR": 1.132,
+        "feeSlipCost": 144.66,
+        "netPnl": -1271.72
+      },
+      {
+        "symbol": "USHEC",
+        "sector": "Hydro Power",
+        "entryDate": "2026-03-19",
+        "exitDate": "2026-03-31",
+        "holdBars": 6,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 524.524,
+        "exitPrice": 487.7118,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": 0.2333,
+        "maeR": 1.0853,
+        "feeSlipCost": 143.63,
+        "netPnl": -732.62
+      },
+      {
+        "symbol": "SAHAS",
+        "sector": "Hydro Power",
+        "entryDate": "2026-05-15",
+        "exitDate": "2026-06-16",
+        "holdBars": 20,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 667.667,
+        "exitPrice": 660.339,
+        "exitReason": "EXPIRED",
+        "mfeR": 0.9563,
+        "maeR": 0.3433,
+        "feeSlipCost": 157.07,
+        "netPnl": -310.96
+      },
+      {
+        "symbol": "TAMOR",
+        "sector": "Hydro Power",
+        "entryDate": "2026-05-27",
+        "exitDate": "2026-06-23",
+        "holdBars": 17,
+        "regime": "BULLISH_TREND",
+        "entryPrice": 471.2077,
+        "exitPrice": 426.4102,
+        "exitReason": "STOP_LOSS_HIT",
+        "mfeR": 0.9772,
+        "maeR": 1.3665,
+        "feeSlipCost": 159.06,
+        "netPnl": -1637.38
+      }
+    ],
+    "losses": 19,
+    "sectorLoss": [
+      {
+        "group": "Development Banks",
+        "n": 2,
+        "winPct": 0,
+        "pf": 0,
+        "net": -75.09,
+        "losers": 2
+      },
+      {
+        "group": "Microfinance",
+        "n": 3,
+        "winPct": 0,
+        "pf": 0,
+        "net": -4153.48,
+        "losers": 3
+      },
+      {
+        "group": "Hydro Power",
+        "n": 7,
+        "winPct": 0,
+        "pf": 0,
+        "net": -5959.52,
+        "losers": 7
+      },
+      {
+        "group": "Others",
+        "n": 1,
+        "winPct": 0,
+        "pf": 0,
+        "net": -1346.31,
+        "losers": 1
+      },
+      {
+        "group": "Commercial Banks",
+        "n": 3,
+        "winPct": 0,
+        "pf": 0,
+        "net": -1520,
+        "losers": 3
+      },
+      {
+        "group": "Tradings",
+        "n": 1,
+        "winPct": 0,
+        "pf": 0,
+        "net": -45.4,
+        "losers": 1
+      },
+      {
+        "group": "Life Insurance",
+        "n": 1,
+        "winPct": 0,
+        "pf": 0,
+        "net": -751.88,
+        "losers": 1
+      },
+      {
+        "group": "Non Life Insurance",
+        "n": 1,
+        "winPct": 0,
+        "pf": 0,
+        "net": -1139.11,
+        "losers": 1
+      }
+    ],
+    "exitLoss": [
+      {
+        "group": "EXPIRED",
+        "n": 8,
+        "winPct": 0,
+        "pf": 0,
+        "net": -2651.86,
+        "losers": 8
+      },
+      {
+        "group": "STOP_LOSS_HIT",
+        "n": 11,
+        "winPct": 0,
+        "pf": 0,
+        "net": -12338.93,
+        "losers": 11
+      }
+    ],
+    "monthLoss": [
+      {
+        "group": "2026-01",
+        "n": 8,
+        "winPct": 0,
+        "pf": 0,
+        "net": -6544.39,
+        "losers": 8
+      },
+      {
+        "group": "2026-02",
+        "n": 1,
+        "winPct": 0,
+        "pf": 0,
+        "net": -45.4,
+        "losers": 1
+      },
+      {
+        "group": "2026-03",
+        "n": 8,
+        "winPct": 0,
+        "pf": 0,
+        "net": -6452.66,
+        "losers": 8
+      },
+      {
+        "group": "2026-05",
+        "n": 2,
+        "winPct": 0,
+        "pf": 0,
+        "net": -1948.34,
+        "losers": 2
+      }
+    ],
+    "mfe": {
+      "reached05": 7,
+      "reached10": 2,
+      "avgMfe": 0.467,
+      "avgMae": 0.858
+    }
+  },
+  "w3": {
+    "n": 16
+  },
+  "splits": [
+    {
+      "split": "A Commercial Banks",
+      "n": 19,
+      "winPct": 63.16,
+      "pf": 3.57,
+      "exp": 580.43,
+      "dd": 1.39,
+      "lowSample": true,
+      "oos": {
+        "W1": {
+          "n": 1,
+          "pf": null,
+          "lowSample": true
+        },
+        "W2": {
+          "n": 3,
+          "pf": 0,
+          "lowSample": true
+        },
+        "W3": {
+          "n": 8,
+          "pf": 3.51,
+          "lowSample": true
+        }
+      }
+    },
+    {
+      "split": "B Non-Banking",
+      "n": 40,
+      "winPct": 30,
+      "pf": 0.94,
+      "exp": -35.21,
+      "dd": 15.07,
+      "lowSample": false,
+      "oos": {
+        "W1": {
+          "n": 3,
+          "pf": 0,
+          "lowSample": true
+        },
+        "W2": {
+          "n": 17,
+          "pf": 0.07,
+          "lowSample": true
+        },
+        "W3": {
+          "n": 8,
+          "pf": 0.24,
+          "lowSample": true
+        }
+      }
+    },
+    {
+      "split": "C Bank+Hydro+Microfinance",
+      "n": 40,
+      "winPct": 50,
+      "pf": 1.78,
+      "exp": 324.42,
+      "dd": 10.36,
+      "lowSample": false,
+      "oos": {
+        "W1": {
+          "n": 3,
+          "pf": 0.11,
+          "lowSample": true
+        },
+        "W2": {
+          "n": 14,
+          "pf": 0.08,
+          "lowSample": true
+        },
+        "W3": {
+          "n": 12,
+          "pf": 1.65,
+          "lowSample": true
+        }
+      }
+    },
+    {
+      "split": "D Rest of market",
+      "n": 19,
+      "winPct": 21.05,
+      "pf": 0.68,
+      "exp": -176.68,
+      "dd": 6.97,
+      "lowSample": true,
+      "oos": {
+        "W1": {
+          "n": 1,
+          "pf": 0,
+          "lowSample": true
+        },
+        "W2": {
+          "n": 6,
+          "pf": 0,
+          "lowSample": true
+        },
+        "W3": {
+          "n": 4,
+          "pf": 0,
+          "lowSample": true
+        }
+      }
+    }
+  ],
+  "telemetry": {
+    "duplicateIds": 0,
+    "nullRows": 0,
+    "profileRows": 59
+  }
+}

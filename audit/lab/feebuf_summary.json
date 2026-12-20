@@ -1,0 +1,834 @@
+{
+  "generatedAt": "2026-12-19T20:37:47.116Z",
+  "window": {
+    "from": "2020-01-01",
+    "to": "2026-12-11"
+  },
+  "capital": 100000,
+  "elapsedMs": 34794,
+  "variants": [
+    {
+      "label": "unbuffered_1.0R",
+      "metrics": {
+        "key": "unbuffered_1.0R",
+        "n": 59,
+        "wins": 23,
+        "losses": 36,
+        "winRate": 38.98,
+        "avgWin": 1525.6,
+        "avgLoss": 809.67,
+        "expectancy": 100.69,
+        "expectancyR": 0.0926,
+        "profitFactor": 1.2,
+        "netPnl": 5940.75,
+        "maxDrawdownPct": 15.2,
+        "avgMaeR": 0.599,
+        "avgMfeR": 1.194,
+        "lowSample": false,
+        "flagged": []
+      },
+      "walkForward": {
+        "windows": [
+          {
+            "label": "W1",
+            "is": {
+              "key": "W1-IS",
+              "n": 12,
+              "wins": 11,
+              "losses": 1,
+              "winRate": 91.67,
+              "avgWin": 2172.76,
+              "avgLoss": 781.33,
+              "expectancy": 1926.58,
+              "expectancyR": 1.9071,
+              "profitFactor": 30.59,
+              "netPnl": 23118.99,
+              "maxDrawdownPct": 0.63,
+              "avgMaeR": -0.103,
+              "avgMfeR": 2.855,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W1-OOS",
+              "n": 4,
+              "wins": 1,
+              "losses": 3,
+              "winRate": 25,
+              "avgWin": 210.22,
+              "avgLoss": 909.96,
+              "expectancy": -629.91,
+              "expectancyR": -0.5288,
+              "profitFactor": 0.08,
+              "netPnl": -2519.65,
+              "maxDrawdownPct": 2.72,
+              "avgMaeR": 0.831,
+              "avgMfeR": 0.49,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": true,
+            "reasons": [
+              "OOS_PF_BELOW_75PCT_OF_IS",
+              "OOS_WINRATE_DROP_GT_15PTS",
+              "OOS_LOW_SAMPLE"
+            ]
+          },
+          {
+            "label": "W2",
+            "is": {
+              "key": "W2-IS",
+              "n": 16,
+              "wins": 12,
+              "losses": 4,
+              "winRate": 75,
+              "avgWin": 2009.21,
+              "avgLoss": 877.8,
+              "expectancy": 1287.46,
+              "expectancyR": 1.2981,
+              "profitFactor": 6.87,
+              "netPnl": 20599.34,
+              "maxDrawdownPct": 2.66,
+              "avgMaeR": 0.131,
+              "avgMfeR": 2.264,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W2-OOS",
+              "n": 20,
+              "wins": 1,
+              "losses": 19,
+              "winRate": 5,
+              "avgWin": 937.58,
+              "avgLoss": 795.95,
+              "expectancy": -709.27,
+              "expectancyR": -0.7066,
+              "profitFactor": 0.06,
+              "netPnl": -14185.5,
+              "maxDrawdownPct": 14.16,
+              "avgMaeR": 0.85,
+              "avgMfeR": 0.496,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": true,
+            "reasons": [
+              "OOS_PF_BELOW_75PCT_OF_IS",
+              "OOS_WINRATE_DROP_GT_15PTS",
+              "OOS_LOW_SAMPLE"
+            ]
+          },
+          {
+            "label": "W3",
+            "is": {
+              "key": "W3-IS",
+              "n": 23,
+              "wins": 2,
+              "losses": 21,
+              "winRate": 8.7,
+              "avgWin": 573.9,
+              "avgLoss": 794.57,
+              "expectancy": -675.57,
+              "expectancyR": -0.6548,
+              "profitFactor": 0.07,
+              "netPnl": -15538.14,
+              "maxDrawdownPct": 15.05,
+              "avgMaeR": 0.837,
+              "avgMfeR": 0.437,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W3-OOS",
+              "n": 16,
+              "wins": 5,
+              "losses": 11,
+              "winRate": 31.25,
+              "avgWin": 852.65,
+              "avgLoss": 700.77,
+              "expectancy": -215.33,
+              "expectancyR": -0.2471,
+              "profitFactor": 0.55,
+              "netPnl": -3445.25,
+              "maxDrawdownPct": 3.21,
+              "avgMaeR": 0.637,
+              "avgMfeR": 0.902,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": false,
+            "reasons": [
+              "OOS_LOW_SAMPLE"
+            ]
+          }
+        ],
+        "anyOverfitRisk": true,
+        "note": "OVERFIT_RISK uses the pre-registered rule: OOS_PF < 0.75 * IS_PF or OOS win rate drops more than 15 points."
+      },
+      "monteCarlo": {
+        "iterations": 1000,
+        "seed": 42,
+        "startingCapital": 100000,
+        "p50MaxDdPct": 7.55,
+        "p95MaxDdPct": 11.45,
+        "worstMaxDdPct": 16.03,
+        "probRuinPct": 0,
+        "netPnlTotal": 5940.75,
+        "note": "Shuffle assumes independence. Total net P&L is invariant under shuffling, so only drawdown and ruin are simulated."
+      }
+    },
+    {
+      "label": "feebuf_1.0R",
+      "metrics": {
+        "key": "feebuf_1.0R",
+        "n": 59,
+        "wins": 23,
+        "losses": 36,
+        "winRate": 38.98,
+        "avgWin": 1498.42,
+        "avgLoss": 770.16,
+        "expectancy": 114.2,
+        "expectancyR": 0.1109,
+        "profitFactor": 1.24,
+        "netPnl": 6737.83,
+        "maxDrawdownPct": 14.92,
+        "avgMaeR": 0.588,
+        "avgMfeR": 1.182,
+        "lowSample": false,
+        "flagged": []
+      },
+      "walkForward": {
+        "windows": [
+          {
+            "label": "W1",
+            "is": {
+              "key": "W1-IS",
+              "n": 12,
+              "wins": 11,
+              "losses": 1,
+              "winRate": 91.67,
+              "avgWin": 2172.76,
+              "avgLoss": 781.33,
+              "expectancy": 1926.58,
+              "expectancyR": 1.9071,
+              "profitFactor": 30.59,
+              "netPnl": 23118.99,
+              "maxDrawdownPct": 0.63,
+              "avgMaeR": -0.103,
+              "avgMfeR": 2.855,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W1-OOS",
+              "n": 4,
+              "wins": 1,
+              "losses": 3,
+              "winRate": 25,
+              "avgWin": 210.22,
+              "avgLoss": 909.96,
+              "expectancy": -629.91,
+              "expectancyR": -0.5288,
+              "profitFactor": 0.08,
+              "netPnl": -2519.65,
+              "maxDrawdownPct": 2.72,
+              "avgMaeR": 0.831,
+              "avgMfeR": 0.49,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": true,
+            "reasons": [
+              "OOS_PF_BELOW_75PCT_OF_IS",
+              "OOS_WINRATE_DROP_GT_15PTS",
+              "OOS_LOW_SAMPLE"
+            ]
+          },
+          {
+            "label": "W2",
+            "is": {
+              "key": "W2-IS",
+              "n": 16,
+              "wins": 12,
+              "losses": 4,
+              "winRate": 75,
+              "avgWin": 2009.21,
+              "avgLoss": 877.8,
+              "expectancy": 1287.46,
+              "expectancyR": 1.2981,
+              "profitFactor": 6.87,
+              "netPnl": 20599.34,
+              "maxDrawdownPct": 2.66,
+              "avgMaeR": 0.131,
+              "avgMfeR": 2.264,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W2-OOS",
+              "n": 20,
+              "wins": 1,
+              "losses": 19,
+              "winRate": 5,
+              "avgWin": 937.58,
+              "avgLoss": 789.29,
+              "expectancy": -702.95,
+              "expectancyR": -0.7,
+              "profitFactor": 0.06,
+              "netPnl": -14058.96,
+              "maxDrawdownPct": 14.03,
+              "avgMaeR": 0.85,
+              "avgMfeR": 0.496,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": true,
+            "reasons": [
+              "OOS_PF_BELOW_75PCT_OF_IS",
+              "OOS_WINRATE_DROP_GT_15PTS",
+              "OOS_LOW_SAMPLE"
+            ]
+          },
+          {
+            "label": "W3",
+            "is": {
+              "key": "W3-IS",
+              "n": 23,
+              "wins": 2,
+              "losses": 21,
+              "winRate": 8.7,
+              "avgWin": 573.9,
+              "avgLoss": 788.54,
+              "expectancy": -670.07,
+              "expectancyR": -0.6491,
+              "profitFactor": 0.07,
+              "netPnl": -15411.6,
+              "maxDrawdownPct": 14.93,
+              "avgMaeR": 0.837,
+              "avgMfeR": 0.437,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W3-OOS",
+              "n": 16,
+              "wins": 5,
+              "losses": 11,
+              "winRate": 31.25,
+              "avgWin": 727.59,
+              "avgLoss": 582.97,
+              "expectancy": -173.42,
+              "expectancyR": -0.1879,
+              "profitFactor": 0.57,
+              "netPnl": -2774.71,
+              "maxDrawdownPct": 2.92,
+              "avgMaeR": 0.595,
+              "avgMfeR": 0.857,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": false,
+            "reasons": [
+              "OOS_LOW_SAMPLE"
+            ]
+          }
+        ],
+        "anyOverfitRisk": true,
+        "note": "OVERFIT_RISK uses the pre-registered rule: OOS_PF < 0.75 * IS_PF or OOS win rate drops more than 15 points."
+      },
+      "monteCarlo": {
+        "iterations": 1000,
+        "seed": 42,
+        "startingCapital": 100000,
+        "p50MaxDdPct": 7.18,
+        "p95MaxDdPct": 10.94,
+        "worstMaxDdPct": 15.43,
+        "probRuinPct": 0,
+        "netPnlTotal": 6737.83,
+        "note": "Shuffle assumes independence. Total net P&L is invariant under shuffling, so only drawdown and ruin are simulated."
+      }
+    },
+    {
+      "label": "feebuf_1.2R",
+      "metrics": {
+        "key": "feebuf_1.2R",
+        "n": 59,
+        "wins": 24,
+        "losses": 35,
+        "winRate": 40.68,
+        "avgWin": 1533.38,
+        "avgLoss": 776.61,
+        "expectancy": 163.05,
+        "expectancyR": 0.1404,
+        "profitFactor": 1.35,
+        "netPnl": 9619.84,
+        "maxDrawdownPct": 14.91,
+        "avgMaeR": 0.599,
+        "avgMfeR": 1.218,
+        "lowSample": false,
+        "flagged": []
+      },
+      "walkForward": {
+        "windows": [
+          {
+            "label": "W1",
+            "is": {
+              "key": "W1-IS",
+              "n": 12,
+              "wins": 11,
+              "losses": 1,
+              "winRate": 91.67,
+              "avgWin": 2172.76,
+              "avgLoss": 781.33,
+              "expectancy": 1926.58,
+              "expectancyR": 1.9071,
+              "profitFactor": 30.59,
+              "netPnl": 23118.99,
+              "maxDrawdownPct": 0.63,
+              "avgMaeR": -0.103,
+              "avgMfeR": 2.855,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W1-OOS",
+              "n": 4,
+              "wins": 1,
+              "losses": 3,
+              "winRate": 25,
+              "avgWin": 210.22,
+              "avgLoss": 909.96,
+              "expectancy": -629.91,
+              "expectancyR": -0.5288,
+              "profitFactor": 0.08,
+              "netPnl": -2519.65,
+              "maxDrawdownPct": 2.72,
+              "avgMaeR": 0.831,
+              "avgMfeR": 0.49,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": true,
+            "reasons": [
+              "OOS_PF_BELOW_75PCT_OF_IS",
+              "OOS_WINRATE_DROP_GT_15PTS",
+              "OOS_LOW_SAMPLE"
+            ]
+          },
+          {
+            "label": "W2",
+            "is": {
+              "key": "W2-IS",
+              "n": 16,
+              "wins": 12,
+              "losses": 4,
+              "winRate": 75,
+              "avgWin": 2009.21,
+              "avgLoss": 877.8,
+              "expectancy": 1287.46,
+              "expectancyR": 1.2981,
+              "profitFactor": 6.87,
+              "netPnl": 20599.34,
+              "maxDrawdownPct": 2.66,
+              "avgMaeR": 0.131,
+              "avgMfeR": 2.264,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W2-OOS",
+              "n": 20,
+              "wins": 1,
+              "losses": 19,
+              "winRate": 5,
+              "avgWin": 937.58,
+              "avgLoss": 788.99,
+              "expectancy": -702.66,
+              "expectancyR": -0.6998,
+              "profitFactor": 0.06,
+              "netPnl": -14053.21,
+              "maxDrawdownPct": 14.03,
+              "avgMaeR": 0.85,
+              "avgMfeR": 0.496,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": true,
+            "reasons": [
+              "OOS_PF_BELOW_75PCT_OF_IS",
+              "OOS_WINRATE_DROP_GT_15PTS",
+              "OOS_LOW_SAMPLE"
+            ]
+          },
+          {
+            "label": "W3",
+            "is": {
+              "key": "W3-IS",
+              "n": 23,
+              "wins": 2,
+              "losses": 21,
+              "winRate": 8.7,
+              "avgWin": 573.9,
+              "avgLoss": 788.27,
+              "expectancy": -669.82,
+              "expectancyR": -0.6489,
+              "profitFactor": 0.07,
+              "netPnl": -15405.85,
+              "maxDrawdownPct": 14.92,
+              "avgMaeR": 0.837,
+              "avgMfeR": 0.437,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W3-OOS",
+              "n": 16,
+              "wins": 6,
+              "losses": 10,
+              "winRate": 37.5,
+              "avgWin": 995.91,
+              "avgLoss": 587.39,
+              "expectancy": 6.35,
+              "expectancyR": -0.0794,
+              "profitFactor": 1.02,
+              "netPnl": 101.55,
+              "maxDrawdownPct": 2.92,
+              "avgMaeR": 0.637,
+              "avgMfeR": 0.989,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": false,
+            "reasons": [
+              "OOS_LOW_SAMPLE"
+            ]
+          }
+        ],
+        "anyOverfitRisk": true,
+        "note": "OVERFIT_RISK uses the pre-registered rule: OOS_PF < 0.75 * IS_PF or OOS win rate drops more than 15 points."
+      },
+      "monteCarlo": {
+        "iterations": 1000,
+        "seed": 42,
+        "startingCapital": 100000,
+        "p50MaxDdPct": 6.46,
+        "p95MaxDdPct": 10.26,
+        "worstMaxDdPct": 14.53,
+        "probRuinPct": 0,
+        "netPnlTotal": 9619.84,
+        "note": "Shuffle assumes independence. Total net P&L is invariant under shuffling, so only drawdown and ruin are simulated."
+      }
+    },
+    {
+      "label": "feebuf_1.5R",
+      "metrics": {
+        "key": "feebuf_1.5R",
+        "n": 58,
+        "wins": 24,
+        "losses": 34,
+        "winRate": 41.38,
+        "avgWin": 1531.31,
+        "avgLoss": 799.72,
+        "expectancy": 164.85,
+        "expectancyR": 0.1457,
+        "profitFactor": 1.35,
+        "netPnl": 9561.05,
+        "maxDrawdownPct": 15.04,
+        "avgMaeR": 0.632,
+        "avgMfeR": 1.235,
+        "lowSample": false,
+        "flagged": []
+      },
+      "walkForward": {
+        "windows": [
+          {
+            "label": "W1",
+            "is": {
+              "key": "W1-IS",
+              "n": 12,
+              "wins": 11,
+              "losses": 1,
+              "winRate": 91.67,
+              "avgWin": 2172.76,
+              "avgLoss": 781.33,
+              "expectancy": 1926.58,
+              "expectancyR": 1.9071,
+              "profitFactor": 30.59,
+              "netPnl": 23118.99,
+              "maxDrawdownPct": 0.63,
+              "avgMaeR": -0.103,
+              "avgMfeR": 2.855,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W1-OOS",
+              "n": 4,
+              "wins": 1,
+              "losses": 3,
+              "winRate": 25,
+              "avgWin": 210.22,
+              "avgLoss": 909.96,
+              "expectancy": -629.91,
+              "expectancyR": -0.5288,
+              "profitFactor": 0.08,
+              "netPnl": -2519.65,
+              "maxDrawdownPct": 2.72,
+              "avgMaeR": 0.831,
+              "avgMfeR": 0.49,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": true,
+            "reasons": [
+              "OOS_PF_BELOW_75PCT_OF_IS",
+              "OOS_WINRATE_DROP_GT_15PTS",
+              "OOS_LOW_SAMPLE"
+            ]
+          },
+          {
+            "label": "W2",
+            "is": {
+              "key": "W2-IS",
+              "n": 16,
+              "wins": 12,
+              "losses": 4,
+              "winRate": 75,
+              "avgWin": 2009.21,
+              "avgLoss": 877.8,
+              "expectancy": 1287.46,
+              "expectancyR": 1.2981,
+              "profitFactor": 6.87,
+              "netPnl": 20599.34,
+              "maxDrawdownPct": 2.66,
+              "avgMaeR": 0.131,
+              "avgMfeR": 2.264,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W2-OOS",
+              "n": 20,
+              "wins": 1,
+              "losses": 19,
+              "winRate": 5,
+              "avgWin": 937.58,
+              "avgLoss": 797.67,
+              "expectancy": -710.91,
+              "expectancyR": -0.7083,
+              "profitFactor": 0.06,
+              "netPnl": -14218.11,
+              "maxDrawdownPct": 14.19,
+              "avgMaeR": 0.892,
+              "avgMfeR": 0.496,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": true,
+            "reasons": [
+              "OOS_PF_BELOW_75PCT_OF_IS",
+              "OOS_WINRATE_DROP_GT_15PTS",
+              "OOS_LOW_SAMPLE"
+            ]
+          },
+          {
+            "label": "W3",
+            "is": {
+              "key": "W3-IS",
+              "n": 23,
+              "wins": 2,
+              "losses": 21,
+              "winRate": 8.7,
+              "avgWin": 573.9,
+              "avgLoss": 796.12,
+              "expectancy": -676.99,
+              "expectancyR": -0.6563,
+              "profitFactor": 0.07,
+              "netPnl": -15570.75,
+              "maxDrawdownPct": 15.09,
+              "avgMaeR": 0.873,
+              "avgMfeR": 0.437,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "oos": {
+              "key": "W3-OOS",
+              "n": 15,
+              "wins": 6,
+              "losses": 9,
+              "winRate": 40,
+              "avgWin": 987.63,
+              "avgLoss": 635.35,
+              "expectancy": 13.84,
+              "expectancyR": -0.0624,
+              "profitFactor": 1.04,
+              "netPnl": 207.66,
+              "maxDrawdownPct": 2.92,
+              "avgMaeR": 0.71,
+              "avgMfeR": 1.04,
+              "lowSample": true,
+              "flagged": [
+                "LOW_SAMPLE"
+              ]
+            },
+            "overfitRisk": false,
+            "reasons": [
+              "OOS_LOW_SAMPLE"
+            ]
+          }
+        ],
+        "anyOverfitRisk": true,
+        "note": "OVERFIT_RISK uses the pre-registered rule: OOS_PF < 0.75 * IS_PF or OOS win rate drops more than 15 points."
+      },
+      "monteCarlo": {
+        "iterations": 1000,
+        "seed": 42,
+        "startingCapital": 100000,
+        "p50MaxDdPct": 6.43,
+        "p95MaxDdPct": 10.22,
+        "worstMaxDdPct": 15.16,
+        "probRuinPct": 0,
+        "netPnlTotal": 9561.05,
+        "note": "Shuffle assumes independence. Total net P&L is invariant under shuffling, so only drawdown and ruin are simulated."
+      }
+    }
+  ],
+  "sectorCap": {
+    "uncapped": {
+      "key": "feebuf_1.2R",
+      "n": 59,
+      "wins": 24,
+      "losses": 35,
+      "winRate": 40.68,
+      "avgWin": 1533.38,
+      "avgLoss": 776.61,
+      "expectancy": 163.05,
+      "expectancyR": 0.1404,
+      "profitFactor": 1.35,
+      "netPnl": 9619.84,
+      "maxDrawdownPct": 14.91,
+      "avgMaeR": 0.599,
+      "avgMfeR": 1.218,
+      "lowSample": false,
+      "flagged": []
+    },
+    "cap2": {
+      "key": "cap2",
+      "n": 54,
+      "wins": 22,
+      "losses": 32,
+      "winRate": 40.74,
+      "avgWin": 1477.59,
+      "avgLoss": 813.83,
+      "expectancy": 119.71,
+      "expectancyR": 0.1454,
+      "profitFactor": 1.25,
+      "netPnl": 6464.24,
+      "maxDrawdownPct": 14.73,
+      "avgMaeR": 0.643,
+      "avgMfeR": 1.224,
+      "lowSample": false,
+      "flagged": []
+    },
+    "cap3": {
+      "key": "cap3",
+      "n": 56,
+      "wins": 23,
+      "losses": 33,
+      "winRate": 41.07,
+      "avgWin": 1529.56,
+      "avgLoss": 845.49,
+      "expectancy": 129.97,
+      "expectancyR": 0.1329,
+      "profitFactor": 1.26,
+      "netPnl": 7278.55,
+      "maxDrawdownPct": 14.91,
+      "avgMaeR": 0.621,
+      "avgMfeR": 1.243,
+      "lowSample": false,
+      "flagged": []
+    },
+    "top3SecShare": 67.8
+  },
+  "leaveOneSectorOut": [
+    {
+      "dropped": "Commercial Banks",
+      "n": 47,
+      "winRate": 29.79,
+      "profitFactor": 0.82,
+      "maxDrawdownPct": 17.95,
+      "netPnl": -4613.77
+    },
+    {
+      "dropped": "Hydro Power",
+      "n": 51,
+      "winRate": 41.18,
+      "profitFactor": 1.19,
+      "maxDrawdownPct": 14.76,
+      "netPnl": 4739.21
+    },
+    {
+      "dropped": "Microfinance",
+      "n": 57,
+      "winRate": 43.86,
+      "profitFactor": 1.51,
+      "maxDrawdownPct": 12.2,
+      "netPnl": 12409.64
+    }
+  ],
+  "verdict": "KEEP_BLOCKED",
+  "gateFail": [
+    "OVERFIT_RISK YES"
+  ],
+  "telemetry": {
+    "inserted": 59,
+    "total": 951
+  }
+}

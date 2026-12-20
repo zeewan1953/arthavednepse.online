@@ -54,13 +54,13 @@ const FAST_MA_PERIOD = 9;
 const SLOW_MA_PERIOD = 20;
 const ATR_PERIOD = 14;
 const ADX_MIN = 25;
-const MIN_GAP_BARS = 3;
+const MIN_GAP_BARS = 5;
 // Displacement candle: body at least this many ATR(previous bar).
 const DISPLACEMENT_ATR = 1.2;
 // Zone search: opposite candle within this many bars before displacement.
 const ZONE_SEARCH_BARS = 6;
 // Price must have touched the zone within this many bars of the signal.
-const TOUCH_WINDOW_BARS = 5;
+const TOUCH_WINDOW_BARS = 4;
 // Zone tolerance as a fraction of ATR (touch / invalidation).
 const ZONE_TOL_ATR = 0.25;
 // High-volume confirmation: at least this x the prior 20-bar average.
@@ -373,6 +373,11 @@ export function earlyBuySellSignals(bars: Bar[]): EarlySignal[] {
     // Flat: only a demand-zone touch + EMA(20) above-gate +
     // EMA(9) turn up + up close + volume confirmation creates BUY.
     if (fastTurnUp && b.c >= b.o) {
+      // Trend filter: only buy when price is above its 50-bar average,
+      // to avoid firing in bearish/sideways chop.
+      const w = Math.min(50, i + 1);
+      const sma50 = w >= 20 ? bars.slice(i - w + 1, i + 1).reduce((a, x) => a + x.c, 0) / w : null;
+      if (sma50 == null || b.c <= sma50) continue;
       for (const z of zones) {
         if (z.kind !== "demand" || z.used || z.invalid || z.knownIndex > i) continue;
         const touch = latestTouch(z, i);

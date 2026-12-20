@@ -1,0 +1,1244 @@
+{
+  "generatedAt": "2026-12-19T23:52:57.224Z",
+  "darisir": {
+    "tables": [
+      "ai_verdict_ledger",
+      "alert_trigger_log",
+      "algo_pending_orders",
+      "algo_strategies",
+      "algo_strategy_positions",
+      "algo_strategy_run_log",
+      "broker_daily_agg",
+      "broker_daily_summary",
+      "broker_flow_cache",
+      "company_fundamentals",
+      "company_news",
+      "error_logs",
+      "featured_item_raw",
+      "floorsheet_trades",
+      "healer_log",
+      "home_index_raw",
+      "home_page_raw",
+      "index_daily",
+      "indicator_daily_signal",
+      "intraday_candles",
+      "ipo_allotment_lookups",
+      "ipo_issues",
+      "live_ohlc",
+      "live_sync_state",
+      "market_status_raw",
+      "merolagani_broker_daily",
+      "otps",
+      "paper_equity_snapshot",
+      "paper_holding",
+      "paper_order",
+      "paper_trade_history",
+      "paper_trading_account",
+      "pipeline_run_log",
+      "push_subscriptions",
+      "sessions",
+      "signal_daily_snapshot",
+      "signal_performance_summary",
+      "sqlite_sequence",
+      "stock_daily_ohlcv",
+      "stock_sector_mapping",
+      "stocks",
+      "sync_logs",
+      "trade_plan_ledger",
+      "user_alerts",
+      "users"
+    ],
+    "ai_verdict_ledger": {
+      "columns": [
+        "id",
+        "symbol",
+        "as_of",
+        "version",
+        "bias_tier",
+        "holder_guidance",
+        "payload",
+        "created_at",
+        "score_5d",
+        "score_10d",
+        "score_20d",
+        "scored_at"
+      ],
+      "rows": 5,
+      "symbols": 5
+    },
+    "alert_trigger_log": {
+      "columns": [
+        "id",
+        "alert_id",
+        "triggered_at",
+        "observed_value",
+        "message",
+        "is_read"
+      ],
+      "rows": 0
+    },
+    "algo_pending_orders": {
+      "columns": [
+        "id",
+        "strategy_id",
+        "symbol",
+        "action",
+        "flagged_date",
+        "exit_reason",
+        "status",
+        "filled_date",
+        "filled_price"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0,
+      "symbols": 0
+    },
+    "algo_strategies": {
+      "columns": [
+        "id",
+        "user_id",
+        "name",
+        "universe",
+        "custom_symbol_list",
+        "entry_rule",
+        "exit_rule",
+        "stop_loss_pct",
+        "take_profit_pct",
+        "max_hold_days",
+        "position_size_pct",
+        "max_concurrent_positions",
+        "is_active",
+        "last_backtested_at",
+        "updated_at",
+        "created_at"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0,
+      "symbols": 0
+    },
+    "algo_strategy_positions": {
+      "columns": [
+        "id",
+        "strategy_id",
+        "symbol",
+        "entry_trade_id",
+        "exit_trade_id",
+        "entry_date",
+        "exit_date",
+        "entry_price",
+        "exit_price",
+        "status",
+        "exit_reason"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0,
+      "symbols": 0
+    },
+    "algo_strategy_run_log": {
+      "columns": [
+        "id",
+        "strategy_id",
+        "run_date",
+        "symbols_evaluated",
+        "entries_flagged",
+        "exits_flagged",
+        "skipped_capacity",
+        "errors",
+        "run_at"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0,
+      "symbols": 0
+    },
+    "broker_daily_agg": {
+      "columns": [
+        "tradeDate",
+        "stockSymbol",
+        "brokerId",
+        "buyQty",
+        "buyAmt",
+        "sellQty",
+        "sellAmt",
+        "netQty",
+        "netAmt",
+        "status",
+        "finalizedAt"
+      ],
+      "rows": 138538,
+      "minDate": "2026-11-25",
+      "maxDate": "2026-12-11",
+      "distinctDates": 12,
+      "symbols": 414
+    },
+    "broker_daily_summary": {
+      "columns": [
+        "tradeDate",
+        "symbol",
+        "brokerCode",
+        "buyQty",
+        "sellQty",
+        "netQty",
+        "buyAmt",
+        "sellAmt",
+        "buyContracts",
+        "sellContracts",
+        "status",
+        "finalizedAt"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0,
+      "symbols": 0
+    },
+    "broker_flow_cache": {
+      "columns": [
+        "date",
+        "section",
+        "payload",
+        "savedAt"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0
+    },
+    "company_fundamentals": {
+      "columns": [
+        "symbol",
+        "company_name",
+        "sector",
+        "eps",
+        "pe_ratio",
+        "paid_up_capital",
+        "net_profit",
+        "q1_growth_pct",
+        "q2_growth_pct",
+        "q3_growth_pct",
+        "q4_growth_pct",
+        "book_value",
+        "dividend_pct",
+        "market_cap",
+        "shares_outstanding",
+        "roe",
+        "pbv",
+        "debt_equity",
+        "fifty_two_week_range",
+        "last_updated",
+        "source"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0,
+      "symbols": 0
+    },
+    "company_news": {
+      "columns": [
+        "id",
+        "symbol",
+        "headline",
+        "published_at",
+        "url",
+        "source"
+      ],
+      "rows": 0,
+      "symbols": 0
+    },
+    "error_logs": {
+      "columns": [
+        "id",
+        "ts",
+        "source",
+        "severity",
+        "message",
+        "stack",
+        "context"
+      ],
+      "rows": 0
+    },
+    "featured_item_raw": {
+      "columns": [
+        "id",
+        "fetched_at",
+        "name",
+        "title",
+        "type",
+        "slot_id",
+        "is_active",
+        "is_promoted",
+        "platform",
+        "order_no",
+        "image_url",
+        "action_name",
+        "action_url",
+        "raw_json"
+      ],
+      "rows": 8
+    },
+    "floorsheet_trades": {
+      "columns": [
+        "tradeDate",
+        "stockSymbol",
+        "securityName",
+        "buyerMemberId",
+        "sellerMemberId",
+        "contractQuantity",
+        "contractAmount",
+        "tradeOrder",
+        "syncedAt"
+      ],
+      "rows": 496775,
+      "minDate": "2026-11-25",
+      "maxDate": "2026-12-11",
+      "distinctDates": 12,
+      "symbols": 414
+    },
+    "healer_log": {
+      "columns": [
+        "id",
+        "timestamp",
+        "payload"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0
+    },
+    "home_index_raw": {
+      "columns": [
+        "fetched_at",
+        "kind",
+        "name",
+        "symbol",
+        "current_value",
+        "change",
+        "change_percent",
+        "sector",
+        "raw_json"
+      ],
+      "rows": 17,
+      "symbols": 17
+    },
+    "home_page_raw": {
+      "columns": [
+        "id",
+        "fetched_at",
+        "market_status",
+        "market_time",
+        "raw_json"
+      ],
+      "rows": 1,
+      "minDate": "2026-12-11T15:00:00Z",
+      "maxDate": "2026-12-11T15:00:00Z",
+      "distinctDates": 1
+    },
+    "index_daily": {
+      "columns": [
+        "indexName",
+        "tradeDate",
+        "open",
+        "high",
+        "low",
+        "close",
+        "change",
+        "perChange",
+        "volume"
+      ],
+      "rows": 56,
+      "minDate": "2026-12-11",
+      "maxDate": "2026-12-14",
+      "distinctDates": 4
+    },
+    "indicator_daily_signal": {
+      "columns": [
+        "id",
+        "trade_date",
+        "symbol",
+        "indicator_name",
+        "raw_value",
+        "signal",
+        "calc_version",
+        "computed_at"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0,
+      "symbols": 0
+    },
+    "intraday_candles": {
+      "columns": [
+        "symbol",
+        "ts",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+      ],
+      "rows": 225389,
+      "symbols": 435
+    },
+    "ipo_allotment_lookups": {
+      "columns": [
+        "id",
+        "issue_id",
+        "boid_hash",
+        "result_status",
+        "allotted_units",
+        "registrar_source",
+        "checked_at"
+      ],
+      "rows": 0
+    },
+    "ipo_issues": {
+      "columns": [
+        "id",
+        "company_name",
+        "symbol",
+        "issue_type",
+        "units_offered",
+        "price_per_unit",
+        "min_application_units",
+        "max_application_units",
+        "eligibility",
+        "opening_date",
+        "closing_date",
+        "allotment_date",
+        "listing_date",
+        "registrar_name",
+        "status",
+        "source_vendor",
+        "source_url",
+        "last_scraped_at",
+        "created_at",
+        "updated_at"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0,
+      "symbols": 0
+    },
+    "live_ohlc": {
+      "columns": [
+        "symbol",
+        "openPrice",
+        "highPrice",
+        "lowPrice",
+        "averageTradedPrice",
+        "updatedAt"
+      ],
+      "rows": 388,
+      "minDate": "1796772798885",
+      "maxDate": "1797030554714",
+      "distinctDates": 3,
+      "symbols": 388
+    },
+    "live_sync_state": {
+      "columns": [
+        "k",
+        "v",
+        "updated_at"
+      ],
+      "rows": 1,
+      "minDate": "1797030558798",
+      "maxDate": "1797030558798",
+      "distinctDates": 1
+    },
+    "market_status_raw": {
+      "columns": [
+        "id",
+        "fetched_at",
+        "is_open",
+        "as_of",
+        "source_id",
+        "raw_json"
+      ],
+      "rows": 2
+    },
+    "merolagani_broker_daily": {
+      "columns": [
+        "tradeDate",
+        "brokerCode",
+        "brokerName",
+        "purchaseAmt",
+        "sellAmt",
+        "netAmt",
+        "totalAmt",
+        "savedAt",
+        "hash",
+        "buyQty",
+        "sellQty"
+      ],
+      "rows": 1087,
+      "minDate": "2026-11-25",
+      "maxDate": "2026-12-11",
+      "distinctDates": 12
+    },
+    "otps": {
+      "columns": [
+        "email",
+        "codeHash",
+        "purpose",
+        "expiresAt",
+        "attempts",
+        "createdAt"
+      ],
+      "rows": 0
+    },
+    "paper_equity_snapshot": {
+      "columns": [
+        "date",
+        "account_id",
+        "total_equity"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0
+    },
+    "paper_holding": {
+      "columns": [
+        "id",
+        "account_id",
+        "symbol",
+        "quantity",
+        "avg_buy_price"
+      ],
+      "rows": 0,
+      "symbols": 0
+    },
+    "paper_order": {
+      "columns": [
+        "id",
+        "account_id",
+        "symbol",
+        "side",
+        "limit_price",
+        "quantity",
+        "status",
+        "placed_at",
+        "expires_at",
+        "filled_at",
+        "filled_price"
+      ],
+      "rows": 0,
+      "symbols": 0
+    },
+    "paper_trade_history": {
+      "columns": [
+        "id",
+        "account_id",
+        "symbol",
+        "side",
+        "quantity",
+        "price",
+        "realized_pnl",
+        "fees",
+        "executed_at",
+        "strategy_id",
+        "algo_position_id"
+      ],
+      "rows": 0,
+      "symbols": 0
+    },
+    "paper_trading_account": {
+      "columns": [
+        "id",
+        "user_id",
+        "cash_balance",
+        "starting_balance",
+        "created_at",
+        "reset_count",
+        "last_reset_at"
+      ],
+      "rows": 1
+    },
+    "pipeline_run_log": {
+      "columns": [
+        "run_date",
+        "pipeline",
+        "status",
+        "rows_written",
+        "started_at",
+        "completed_at"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0
+    },
+    "push_subscriptions": {
+      "columns": [
+        "id",
+        "user_id",
+        "endpoint",
+        "p256dh_key",
+        "auth_key",
+        "created_at"
+      ],
+      "rows": 0
+    },
+    "sessions": {
+      "columns": [
+        "token",
+        "userId",
+        "expiresAt",
+        "createdAt"
+      ],
+      "rows": 0
+    },
+    "signal_daily_snapshot": {
+      "columns": [
+        "id",
+        "trade_date",
+        "symbol",
+        "signal_name",
+        "signal_value",
+        "computed_at"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0,
+      "symbols": 0
+    },
+    "signal_performance_summary": {
+      "columns": [
+        "id",
+        "signal_name",
+        "horizon_days",
+        "window_start",
+        "window_end",
+        "hit_rate",
+        "avg_top_quintile_return",
+        "avg_baseline_return",
+        "sample_size",
+        "computed_at"
+      ],
+      "rows": 0
+    },
+    "sqlite_sequence": {
+      "columns": [
+        "name",
+        "seq"
+      ],
+      "rows": 5
+    },
+    "stock_daily_ohlcv": {
+      "columns": [
+        "tradeDate",
+        "symbol",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "value"
+      ],
+      "rows": 1798,
+      "minDate": "2026-12-08",
+      "maxDate": "2026-12-13",
+      "distinctDates": 5,
+      "symbols": 388
+    },
+    "stock_sector_mapping": {
+      "columns": [
+        "symbol",
+        "sector",
+        "sub_sector",
+        "source_vendor",
+        "updated_at"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null",
+      "distinctDates": 0,
+      "symbols": 0
+    },
+    "stocks": {
+      "columns": [
+        "symbol",
+        "name",
+        "lastTradedPrice",
+        "percentageChange",
+        "totalTradeQuantity",
+        "updatedAt"
+      ],
+      "rows": 388,
+      "minDate": "1796772798977",
+      "maxDate": "1797030554770",
+      "distinctDates": 3,
+      "symbols": 388
+    },
+    "sync_logs": {
+      "columns": [
+        "id",
+        "ts",
+        "attempt",
+        "phase",
+        "status",
+        "detail",
+        "broker_date",
+        "broker_count",
+        "broker_action",
+        "floorsheet_date",
+        "floorsheet_trades",
+        "floorsheet_action",
+        "duration_ms",
+        "error"
+      ],
+      "rows": 5,
+      "minDate": "2026-12-11",
+      "maxDate": "2026-12-11",
+      "distinctDates": 1
+    },
+    "trade_plan_ledger": {
+      "columns": [
+        "id",
+        "symbol",
+        "issued_at",
+        "plan_version",
+        "bias",
+        "grade",
+        "confidence",
+        "entry",
+        "stop",
+        "t1",
+        "t2",
+        "t3",
+        "outcome",
+        "outcome_at",
+        "days_held"
+      ],
+      "rows": 0,
+      "symbols": 0
+    },
+    "user_alerts": {
+      "columns": [
+        "id",
+        "user_id",
+        "alert_type",
+        "symbol",
+        "broker_id",
+        "signal_name",
+        "condition",
+        "threshold",
+        "is_active",
+        "created_at",
+        "last_triggered_at"
+      ],
+      "rows": 0,
+      "symbols": 0
+    },
+    "users": {
+      "columns": [
+        "id",
+        "email",
+        "mobile",
+        "name",
+        "passwordHash",
+        "verified",
+        "createdAt"
+      ],
+      "rows": 0
+    }
+  },
+  "chart": {
+    "tables": [
+      "breakout0_signals",
+      "chart_watchlist",
+      "corporate_actions",
+      "data_quality",
+      "job_runs",
+      "level_picks",
+      "level_scans",
+      "live_ticks",
+      "market_calendar",
+      "ohlcv_daily",
+      "ohlcv_intraday",
+      "probability_forecasts",
+      "source_snapshots",
+      "sqlite_sequence",
+      "symbols",
+      "user_chart_layouts"
+    ],
+    "breakout0_signals": {
+      "columns": [
+        "symbol",
+        "as_of",
+        "version",
+        "state",
+        "grade",
+        "payload",
+        "created_at"
+      ],
+      "rows": 267,
+      "symbols": 267
+    },
+    "chart_watchlist": {
+      "columns": [
+        "user_id",
+        "symbol",
+        "added_at"
+      ],
+      "rows": 0,
+      "symbols": 0
+    },
+    "corporate_actions": {
+      "columns": [
+        "id",
+        "symbol",
+        "ex_date",
+        "action",
+        "ratio_pct",
+        "right_price",
+        "cash_per_share",
+        "factor",
+        "factor_basis",
+        "source",
+        "fetched_at"
+      ],
+      "rows": 2313,
+      "symbols": 236
+    },
+    "data_quality": {
+      "columns": [
+        "id",
+        "run_at",
+        "symbol",
+        "trade_date",
+        "check_name",
+        "severity",
+        "detail"
+      ],
+      "rows": 1803,
+      "minDate": "2025-12-11",
+      "maxDate": "2026-12-10",
+      "symbols": 60
+    },
+    "job_runs": {
+      "columns": [
+        "id",
+        "job_name",
+        "started_at",
+        "finished_at",
+        "status",
+        "rows_written",
+        "detail"
+      ],
+      "rows": 0
+    },
+    "level_picks": {
+      "columns": [
+        "pick_id",
+        "scan_date",
+        "symbol",
+        "strategy_version",
+        "status",
+        "grade",
+        "payload",
+        "order_state",
+        "fill_summary",
+        "result",
+        "net_pnl_rs",
+        "created_at",
+        "updated_at"
+      ],
+      "rows": 0,
+      "symbols": 0
+    },
+    "level_scans": {
+      "columns": [
+        "scan_date",
+        "strategy_version",
+        "payload",
+        "created_at"
+      ],
+      "rows": 3
+    },
+    "live_ticks": {
+      "columns": [
+        "symbol",
+        "ts",
+        "ltp",
+        "day_open",
+        "day_high",
+        "day_low",
+        "volume",
+        "turnover",
+        "source"
+      ],
+      "rows": 0,
+      "symbols": 0
+    },
+    "market_calendar": {
+      "columns": [
+        "trade_date",
+        "is_trading_day",
+        "note",
+        "source",
+        "updated_at"
+      ],
+      "rows": 0,
+      "minDate": "null",
+      "maxDate": "null"
+    },
+    "ohlcv_daily": {
+      "columns": [
+        "symbol",
+        "trade_date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "prev_close",
+        "volume",
+        "turnover",
+        "trades",
+        "source",
+        "fetched_at",
+        "status"
+      ],
+      "rows": 328799,
+      "minDate": "1997-07-21",
+      "maxDate": "2026-12-11",
+      "symbols": 643
+    },
+    "ohlcv_intraday": {
+      "columns": [
+        "symbol",
+        "ts",
+        "resolution",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "source",
+        "fetched_at"
+      ],
+      "rows": 0,
+      "symbols": 0
+    },
+    "probability_forecasts": {
+      "columns": [
+        "id",
+        "forecast_date",
+        "symbol",
+        "horizon",
+        "target_session_date",
+        "reference_price",
+        "score",
+        "probability_pct",
+        "category",
+        "direction",
+        "evaluated",
+        "actual_price",
+        "actual_return_pct",
+        "outcome",
+        "evaluated_at",
+        "created_at"
+      ],
+      "rows": 792,
+      "symbols": 264
+    },
+    "source_snapshots": {
+      "columns": [
+        "id",
+        "source",
+        "endpoint",
+        "fetched_at",
+        "rows",
+        "payload_hash",
+        "payload"
+      ],
+      "rows": 1
+    },
+    "sqlite_sequence": {
+      "columns": [
+        "name",
+        "seq"
+      ],
+      "rows": 4
+    },
+    "symbols": {
+      "columns": [
+        "symbol",
+        "name",
+        "sector",
+        "kind",
+        "listed",
+        "instrument_type",
+        "first_trade",
+        "last_seen",
+        "updated_at",
+        "provider_id"
+      ],
+      "rows": 807,
+      "symbols": 807
+    },
+    "user_chart_layouts": {
+      "columns": [
+        "id",
+        "user_id",
+        "name",
+        "symbol",
+        "resolution",
+        "content",
+        "updated_at"
+      ],
+      "rows": 0,
+      "symbols": 0
+    },
+    "spanDistribution": {
+      ">=5y": 160,
+      "2-5y": 120,
+      "<1y": 120,
+      "1-2y": 243
+    },
+    "spanSample": [
+      {
+        "symbol": "NEPSE",
+        "n": 5608,
+        "from": "1997-07-21",
+        "to": "2026-12-11",
+        "years": 29.39
+      },
+      {
+        "symbol": "NEPSE INDEX",
+        "n": 5599,
+        "from": "1997-07-21",
+        "to": "2026-12-11",
+        "years": 29.39
+      },
+      {
+        "symbol": "BANKING SUBINDEX",
+        "n": 2908,
+        "from": "2011-03-25",
+        "to": "2026-12-11",
+        "years": 15.72
+      },
+      {
+        "symbol": "FINANCE INDEX",
+        "n": 2900,
+        "from": "2011-03-25",
+        "to": "2026-12-11",
+        "years": 15.72
+      },
+      {
+        "symbol": "HYDROPOWER INDEX",
+        "n": 2895,
+        "from": "2011-03-25",
+        "to": "2026-12-11",
+        "years": 15.72
+      }
+    ]
+  },
+  "historical": {
+    "tables": [
+      "apify_crawl_items",
+      "apify_import_jobs",
+      "apify_import_logs",
+      "brokers",
+      "collection_jobs",
+      "collection_logs",
+      "corporate_actions",
+      "data_quality_reports",
+      "historical_ohlcv",
+      "source_metadata",
+      "sqlite_sequence",
+      "symbol_verification",
+      "symbols",
+      "web_crawl_snapshots"
+    ],
+    "apify_crawl_items": {
+      "columns": [
+        "dataset_id",
+        "url",
+        "title",
+        "http_status",
+        "loaded_at",
+        "text",
+        "markdown",
+        "screenshot_url",
+        "source",
+        "retrieved_at"
+      ],
+      "rows": 150
+    },
+    "apify_import_jobs": {
+      "columns": [
+        "dataset_id",
+        "item_count",
+        "saved",
+        "status",
+        "last_error",
+        "started_at",
+        "updated_at"
+      ],
+      "rows": 1
+    },
+    "apify_import_logs": {
+      "columns": [
+        "id",
+        "at",
+        "level",
+        "message"
+      ],
+      "rows": 4
+    },
+    "brokers": {
+      "columns": [
+        "code",
+        "name",
+        "tms_url",
+        "website",
+        "address",
+        "contacts",
+        "source",
+        "source_id",
+        "retrieved_at"
+      ],
+      "rows": 92
+    },
+    "collection_jobs": {
+      "columns": [
+        "job",
+        "subject",
+        "cursor_page",
+        "total_pages",
+        "rows_saved",
+        "status",
+        "last_error",
+        "started_at",
+        "updated_at"
+      ],
+      "rows": 1777
+    },
+    "collection_logs": {
+      "columns": [
+        "id",
+        "at",
+        "level",
+        "job",
+        "subject",
+        "message"
+      ],
+      "rows": 243
+    },
+    "corporate_actions": {
+      "columns": [
+        "symbol",
+        "announcement_date",
+        "action",
+        "fiscal_year",
+        "bonus",
+        "cash",
+        "total",
+        "book_closure_date",
+        "approved_date",
+        "agm_date",
+        "status",
+        "source",
+        "source_id",
+        "retrieved_at"
+      ],
+      "rows": 1449
+    },
+    "data_quality_reports": {
+      "columns": [
+        "id",
+        "at",
+        "symbol",
+        "date",
+        "check_name",
+        "detail"
+      ],
+      "rows": 12205
+    },
+    "historical_ohlcv": {
+      "columns": [
+        "symbol",
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "turnover",
+        "transactions",
+        "average_price",
+        "change",
+        "change_percent",
+        "source",
+        "source_id",
+        "retrieved_at",
+        "quality_status"
+      ],
+      "rows": 218538
+    },
+    "source_metadata": {
+      "columns": [
+        "key",
+        "value",
+        "updated_at"
+      ],
+      "rows": 6
+    },
+    "sqlite_sequence": {
+      "columns": [
+        "name",
+        "seq"
+      ],
+      "rows": 3
+    },
+    "symbol_verification": {
+      "columns": [
+        "symbol",
+        "server_total_items",
+        "server_total_pages",
+        "db_rows",
+        "db_min_date",
+        "db_max_date",
+        "match",
+        "checked_at"
+      ],
+      "rows": 236
+    },
+    "symbols": {
+      "columns": [
+        "symbol",
+        "name",
+        "type",
+        "source",
+        "retrieved_at"
+      ],
+      "rows": 656
+    },
+    "web_crawl_snapshots": {
+      "columns": [
+        "url",
+        "title",
+        "http_status",
+        "fetched_at",
+        "text_length",
+        "text",
+        "screenshot_url",
+        "source",
+        "retrieved_at"
+      ],
+      "rows": 5
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-12-19T22:27:08.008Z",
+  "opsDb": "D:\\nepse\\Action_Nepse_Backup\\audit\\ops\\arthaveda_ops.db",
+  "broker": {
+    "inserted": 138538,
+    "updated": 0,
+    "unchanged": 0
+  },
+  "floorsheet": {
+    "inserted": 496775,
+    "updated": 0,
+    "unchanged": 0
+  },
+  "replay": {
+    "broker": {
+      "inserted": 0,
+      "updated": 0,
+      "unchanged": 138538
+    },
+    "floorsheet": {
+      "inserted": 0,
+      "updated": 0,
+      "unchanged": 496775
+    }
+  },
+  "coverage": {
+    "brokerDates": 12,
+    "brokerFrom": "2026-11-25",
+    "brokerTo": "2026-12-11",
+    "brokerRows": 138538,
+    "floorsheetDates": 12,
+    "floorsheetRows": 496775,
+    "fundamentalRows": 0,
+    "missingDatesEstimate": 0
+  },
+  "dates": {
+    "count": 12,
+    "from": "2026-11-25",
+    "to": "2026-12-11"
+  },
+  "fundamentals": {
+    "rows": 0,
+    "status": "MISSING",
+    "source": "darisir.company_fundamentals"
+  },
+  "missingDatesEstimate": 1,
+  "feedStatus": {
+    "stale": 0,
+    "apiDrop": 0,
+    "missing": 1
+  },
+  "sourceHashesUnchanged": true
+}

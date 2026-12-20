@@ -1,0 +1,446 @@
+{
+  "generatedAt": "2026-12-19T20:31:18.794Z",
+  "window": {
+    "from": "2020-01-01",
+    "to": "2026-12-11"
+  },
+  "capital": 100000,
+  "elapsedMs": 77101,
+  "stackRows": [
+    {
+      "label": "1 Adjusted MERCURY baseline",
+      "n": 61,
+      "winRate": 40.98,
+      "profitFactor": 1.05,
+      "expectancy": 23.78,
+      "maxDrawdownPct": 16.13,
+      "feeDrag": 13.23,
+      "slippageDrag": 2.54,
+      "netPnl": 1450.42,
+      "deltaNetPnl": 0,
+      "lowSample": false
+    },
+    {
+      "label": "2 + Break-Even @ +1.0R (static)",
+      "n": 61,
+      "winRate": 39.34,
+      "profitFactor": 1.15,
+      "expectancy": 73.65,
+      "maxDrawdownPct": 15.15,
+      "feeDrag": 12.48,
+      "slippageDrag": 2.43,
+      "netPnl": 4492.88,
+      "deltaNetPnl": 3042.46,
+      "lowSample": false
+    },
+    {
+      "label": "3 + Agent 01 liquidity floor",
+      "n": 59,
+      "winRate": 40.68,
+      "profitFactor": 1.09,
+      "expectancy": 45.5,
+      "maxDrawdownPct": 16.28,
+      "feeDrag": 12.96,
+      "slippageDrag": 2.53,
+      "netPnl": 2684.34,
+      "deltaNetPnl": 1233.92,
+      "lowSample": false
+    },
+    {
+      "label": "4 + BE@1.0R + liquidity (stack)",
+      "n": 59,
+      "winRate": 38.98,
+      "profitFactor": 1.2,
+      "expectancy": 100.69,
+      "maxDrawdownPct": 15.2,
+      "feeDrag": 12.2,
+      "slippageDrag": 2.42,
+      "netPnl": 5940.75,
+      "deltaNetPnl": 4490.33,
+      "lowSample": false
+    },
+    {
+      "label": "5 Trailing after +1.0R (on stack)",
+      "n": 59,
+      "winRate": 40.68,
+      "profitFactor": 1.09,
+      "expectancy": 45.5,
+      "maxDrawdownPct": 16.28,
+      "feeDrag": 12.96,
+      "slippageDrag": 2.53,
+      "netPnl": 2684.34,
+      "deltaNetPnl": 1233.92,
+      "lowSample": false
+    }
+  ],
+  "plateauRows": [
+    {
+      "trigger": 0.7,
+      "feeBuffer": "none",
+      "n": 62,
+      "winRate": 33.87,
+      "profitFactor": 1.2,
+      "expectancy": 90.94,
+      "maxDrawdownPct": 14.89,
+      "netPnl": 5638.01,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 0.7,
+      "feeBuffer": "cost",
+      "n": 61,
+      "winRate": 29.51,
+      "profitFactor": 1.29,
+      "expectancy": 126.63,
+      "maxDrawdownPct": 14.67,
+      "netPnl": 7724.68,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 0.8,
+      "feeBuffer": "none",
+      "n": 61,
+      "winRate": 36.07,
+      "profitFactor": 1.18,
+      "expectancy": 87.42,
+      "maxDrawdownPct": 15.13,
+      "netPnl": 5332.63,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 0.8,
+      "feeBuffer": "cost",
+      "n": 60,
+      "winRate": 31.67,
+      "profitFactor": 1.26,
+      "expectancy": 117.12,
+      "maxDrawdownPct": 15.22,
+      "netPnl": 7027.43,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 0.9,
+      "feeBuffer": "none",
+      "n": 59,
+      "winRate": 38.98,
+      "profitFactor": 1.25,
+      "expectancy": 118.92,
+      "maxDrawdownPct": 14.33,
+      "netPnl": 7016.52,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 0.9,
+      "feeBuffer": "cost",
+      "n": 59,
+      "winRate": 38.98,
+      "profitFactor": 1.3,
+      "expectancy": 134.6,
+      "maxDrawdownPct": 13.98,
+      "netPnl": 7941.15,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 1,
+      "feeBuffer": "none",
+      "n": 59,
+      "winRate": 38.98,
+      "profitFactor": 1.2,
+      "expectancy": 100.69,
+      "maxDrawdownPct": 15.2,
+      "netPnl": 5940.75,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 1,
+      "feeBuffer": "cost",
+      "n": 59,
+      "winRate": 38.98,
+      "profitFactor": 1.24,
+      "expectancy": 114.2,
+      "maxDrawdownPct": 14.92,
+      "netPnl": 6737.83,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 1.1,
+      "feeBuffer": "none",
+      "n": 59,
+      "winRate": 38.98,
+      "profitFactor": 1.2,
+      "expectancy": 100.69,
+      "maxDrawdownPct": 15.2,
+      "netPnl": 5940.75,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 1.1,
+      "feeBuffer": "cost",
+      "n": 58,
+      "winRate": 39.66,
+      "profitFactor": 1.25,
+      "expectancy": 121.86,
+      "maxDrawdownPct": 14.92,
+      "netPnl": 7067.79,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 1.2,
+      "feeBuffer": "none",
+      "n": 59,
+      "winRate": 40.68,
+      "profitFactor": 1.35,
+      "expectancy": 160.02,
+      "maxDrawdownPct": 15.02,
+      "netPnl": 9440.93,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 1.2,
+      "feeBuffer": "cost",
+      "n": 59,
+      "winRate": 40.68,
+      "profitFactor": 1.35,
+      "expectancy": 163.05,
+      "maxDrawdownPct": 14.91,
+      "netPnl": 9619.84,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 1.5,
+      "feeBuffer": "none",
+      "n": 58,
+      "winRate": 41.38,
+      "profitFactor": 1.35,
+      "expectancy": 164.85,
+      "maxDrawdownPct": 15.04,
+      "netPnl": 9561.05,
+      "pfOk": true,
+      "ddOk": true
+    },
+    {
+      "trigger": 1.5,
+      "feeBuffer": "cost",
+      "n": 58,
+      "winRate": 41.38,
+      "profitFactor": 1.35,
+      "expectancy": 164.85,
+      "maxDrawdownPct": 15.04,
+      "netPnl": 9561.05,
+      "pfOk": true,
+      "ddOk": true
+    }
+  ],
+  "spikeRisk": false,
+  "maxRun": 7,
+  "walkForward": {
+    "windows": [
+      {
+        "label": "W1",
+        "is": {
+          "key": "W1-IS",
+          "n": 12,
+          "wins": 11,
+          "losses": 1,
+          "winRate": 91.67,
+          "avgWin": 2172.76,
+          "avgLoss": 781.33,
+          "expectancy": 1926.58,
+          "expectancyR": 1.9071,
+          "profitFactor": 30.59,
+          "netPnl": 23118.99,
+          "maxDrawdownPct": 0.63,
+          "avgMaeR": -0.103,
+          "avgMfeR": 2.855,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "oos": {
+          "key": "W1-OOS",
+          "n": 4,
+          "wins": 1,
+          "losses": 3,
+          "winRate": 25,
+          "avgWin": 210.22,
+          "avgLoss": 909.96,
+          "expectancy": -629.91,
+          "expectancyR": -0.5288,
+          "profitFactor": 0.08,
+          "netPnl": -2519.65,
+          "maxDrawdownPct": 2.72,
+          "avgMaeR": 0.831,
+          "avgMfeR": 0.49,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "overfitRisk": true,
+        "reasons": [
+          "OOS_PF_BELOW_75PCT_OF_IS",
+          "OOS_WINRATE_DROP_GT_15PTS",
+          "OOS_LOW_SAMPLE"
+        ]
+      },
+      {
+        "label": "W2",
+        "is": {
+          "key": "W2-IS",
+          "n": 16,
+          "wins": 12,
+          "losses": 4,
+          "winRate": 75,
+          "avgWin": 2009.21,
+          "avgLoss": 877.8,
+          "expectancy": 1287.46,
+          "expectancyR": 1.2981,
+          "profitFactor": 6.87,
+          "netPnl": 20599.34,
+          "maxDrawdownPct": 2.66,
+          "avgMaeR": 0.131,
+          "avgMfeR": 2.264,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "oos": {
+          "key": "W2-OOS",
+          "n": 20,
+          "wins": 1,
+          "losses": 19,
+          "winRate": 5,
+          "avgWin": 937.58,
+          "avgLoss": 795.95,
+          "expectancy": -709.27,
+          "expectancyR": -0.7066,
+          "profitFactor": 0.06,
+          "netPnl": -14185.5,
+          "maxDrawdownPct": 14.16,
+          "avgMaeR": 0.85,
+          "avgMfeR": 0.496,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "overfitRisk": true,
+        "reasons": [
+          "OOS_PF_BELOW_75PCT_OF_IS",
+          "OOS_WINRATE_DROP_GT_15PTS",
+          "OOS_LOW_SAMPLE"
+        ]
+      },
+      {
+        "label": "W3",
+        "is": {
+          "key": "W3-IS",
+          "n": 23,
+          "wins": 2,
+          "losses": 21,
+          "winRate": 8.7,
+          "avgWin": 573.9,
+          "avgLoss": 794.57,
+          "expectancy": -675.57,
+          "expectancyR": -0.6548,
+          "profitFactor": 0.07,
+          "netPnl": -15538.14,
+          "maxDrawdownPct": 15.05,
+          "avgMaeR": 0.837,
+          "avgMfeR": 0.437,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "oos": {
+          "key": "W3-OOS",
+          "n": 16,
+          "wins": 5,
+          "losses": 11,
+          "winRate": 31.25,
+          "avgWin": 852.65,
+          "avgLoss": 700.77,
+          "expectancy": -215.33,
+          "expectancyR": -0.2471,
+          "profitFactor": 0.55,
+          "netPnl": -3445.25,
+          "maxDrawdownPct": 3.21,
+          "avgMaeR": 0.637,
+          "avgMfeR": 0.902,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "overfitRisk": false,
+        "reasons": [
+          "OOS_LOW_SAMPLE"
+        ]
+      }
+    ],
+    "anyOverfitRisk": true,
+    "note": "OVERFIT_RISK uses the pre-registered rule: OOS_PF < 0.75 * IS_PF or OOS win rate drops more than 15 points."
+  },
+  "monteCarlo": {
+    "iterations": 1000,
+    "seed": 42,
+    "startingCapital": 100000,
+    "p50MaxDdPct": 7.55,
+    "p95MaxDdPct": 11.45,
+    "worstMaxDdPct": 16.03,
+    "probRuinPct": 0,
+    "netPnlTotal": 5940.75,
+    "note": "Shuffle assumes independence. Total net P&L is invariant under shuffling, so only drawdown and ruin are simulated."
+  },
+  "concentration": {
+    "topSym": [
+      "SIL",
+      3
+    ],
+    "top3SymShare": 13.56,
+    "top3Sec": [
+      [
+        "Commercial Banks",
+        19
+      ],
+      [
+        "Hydro Power",
+        13
+      ],
+      [
+        "Microfinance",
+        8
+      ]
+    ],
+    "top3SecShare": 67.8,
+    "regimeSplit": {
+      "BULLISH_TREND": 58,
+      "BREAKOUT_TRANSITION": 1
+    }
+  },
+  "verdict": "KEEP_BLOCKED",
+  "gateFail": [
+    "PF <= 1.25",
+    "DD >= 15%",
+    "OVERFIT_RISK YES"
+  ],
+  "telemetry": {
+    "inserted": 0,
+    "total": 892
+  }
+}

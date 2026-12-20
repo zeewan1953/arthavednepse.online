@@ -1,0 +1,294 @@
+{
+  "generatedAt": "2026-12-19T22:30:34.312Z",
+  "backfill": {
+    "generatedAt": "2026-12-19T22:27:08.008Z",
+    "opsDb": "D:\\nepse\\Action_Nepse_Backup\\audit\\ops\\arthaveda_ops.db",
+    "broker": {
+      "inserted": 138538,
+      "updated": 0,
+      "unchanged": 0
+    },
+    "floorsheet": {
+      "inserted": 496775,
+      "updated": 0,
+      "unchanged": 0
+    },
+    "replay": {
+      "broker": {
+        "inserted": 0,
+        "updated": 0,
+        "unchanged": 138538
+      },
+      "floorsheet": {
+        "inserted": 0,
+        "updated": 0,
+        "unchanged": 496775
+      }
+    },
+    "coverage": {
+      "brokerDates": 12,
+      "brokerFrom": "2026-11-25",
+      "brokerTo": "2026-12-11",
+      "brokerRows": 138538,
+      "floorsheetDates": 12,
+      "floorsheetRows": 496775,
+      "fundamentalRows": 0,
+      "missingDatesEstimate": 0
+    },
+    "dates": {
+      "count": 12,
+      "from": "2026-11-25",
+      "to": "2026-12-11"
+    },
+    "fundamentals": {
+      "rows": 0,
+      "status": "MISSING",
+      "source": "darisir.company_fundamentals"
+    },
+    "missingDatesEstimate": 1,
+    "feedStatus": {
+      "stale": 0,
+      "apiDrop": 0,
+      "missing": 1
+    },
+    "sourceHashesUnchanged": true
+  },
+  "parsedAblation": [
+    {
+      "variant": "base (A-F)",
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "net": -16365.56,
+      "dd": 17.14
+    },
+    {
+      "variant": "drop trendAlign",
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "net": -16365.56,
+      "dd": 17.14
+    },
+    {
+      "variant": "drop regimeFilter",
+      "n": 29,
+      "winPct": 17.24,
+      "pf": 0.24,
+      "net": -15519.21,
+      "dd": 16.3
+    },
+    {
+      "variant": "drop liquidityGate",
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "net": -16365.56,
+      "dd": 17.14
+    },
+    {
+      "variant": "drop volumeConfirm",
+      "n": 34,
+      "winPct": 11.76,
+      "pf": 0.17,
+      "net": -21257.6,
+      "dd": 21.03
+    },
+    {
+      "variant": "drop consensus",
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "net": -16365.56,
+      "dd": 17.14
+    },
+    {
+      "variant": "drop trendAlign+liquidityGate",
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "net": -16365.56,
+      "dd": 17.14
+    },
+    {
+      "variant": "drop regimeFilter+volumeConfirm",
+      "n": 34,
+      "winPct": 11.76,
+      "pf": 0.17,
+      "net": -21119.68,
+      "dd": 20.89
+    }
+  ],
+  "isolation": [
+    {
+      "bottleneck": "score >= 82 gate",
+      "survivors": 0,
+      "overlapWithBase": 0,
+      "keptN": 0,
+      "kept": {
+        "n": 0,
+        "winPct": 0,
+        "pf": null,
+        "exp": 0,
+        "net": 0,
+        "dd": 0,
+        "lowSample": true
+      },
+      "droppedN": 30,
+      "dropped": {
+        "n": 30,
+        "winPct": 16.67,
+        "pf": 0.23,
+        "exp": -545.52,
+        "net": -16365.56,
+        "dd": 17.14,
+        "lowSample": false
+      }
+    },
+    {
+      "bottleneck": "overshoot > 1.5%",
+      "survivors": 140,
+      "overlapWithBase": 140,
+      "keptN": 5,
+      "kept": {
+        "n": 5,
+        "winPct": 40,
+        "pf": 1.41,
+        "exp": 152.77,
+        "net": 763.87,
+        "dd": 1.33,
+        "lowSample": true
+      },
+      "droppedN": 25,
+      "dropped": {
+        "n": 25,
+        "winPct": 12,
+        "pf": 0.12,
+        "exp": -685.18,
+        "net": -17129.43,
+        "dd": 17.89,
+        "lowSample": true
+      }
+    },
+    {
+      "bottleneck": "FVG proximity <= 1.5%",
+      "survivors": 27,
+      "overlapWithBase": 27,
+      "keptN": 0,
+      "kept": {
+        "n": 0,
+        "winPct": 0,
+        "pf": null,
+        "exp": 0,
+        "net": 0,
+        "dd": 0,
+        "lowSample": true
+      },
+      "droppedN": 30,
+      "dropped": {
+        "n": 30,
+        "winPct": 16.67,
+        "pf": 0.23,
+        "exp": -545.52,
+        "net": -16365.56,
+        "dd": 17.14,
+        "lowSample": false
+      }
+    },
+    {
+      "bottleneck": "ATR compression",
+      "survivors": 16,
+      "overlapWithBase": 16,
+      "keptN": 0,
+      "kept": {
+        "n": 0,
+        "winPct": 0,
+        "pf": null,
+        "exp": 0,
+        "net": 0,
+        "dd": 0,
+        "lowSample": true
+      },
+      "droppedN": 30,
+      "dropped": {
+        "n": 30,
+        "winPct": 16.67,
+        "pf": 0.23,
+        "exp": -545.52,
+        "net": -16365.56,
+        "dd": 17.14,
+        "lowSample": false
+      }
+    },
+    {
+      "bottleneck": "volume drop <= 0.85x",
+      "survivors": 11,
+      "overlapWithBase": 11,
+      "keptN": 1,
+      "kept": {
+        "n": 1,
+        "winPct": 100,
+        "pf": null,
+        "exp": 536.07,
+        "net": 536.07,
+        "dd": 0,
+        "lowSample": true
+      },
+      "droppedN": 29,
+      "dropped": {
+        "n": 29,
+        "winPct": 13.79,
+        "pf": 0.21,
+        "exp": -582.81,
+        "net": -16901.63,
+        "dd": 17.67,
+        "lowSample": true
+      }
+    }
+  ],
+  "tierGroups": [
+    {
+      "weight": 1,
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "exp": -545.52,
+      "net": -16365.56,
+      "dd": 17.14,
+      "lowSample": false,
+      "overshootRate": 16.67,
+      "avgMfe": 0.85,
+      "avgMae": 0.873,
+      "avgHold": 4.1
+    },
+    {
+      "weight": 0.5,
+      "n": 9,
+      "winPct": 0,
+      "pf": 0,
+      "exp": -805.5,
+      "net": -7249.52,
+      "dd": 6.02,
+      "lowSample": true,
+      "overshootRate": 11.11,
+      "avgMfe": 0.858,
+      "avgMae": 1.003,
+      "avgHold": 5.78
+    },
+    {
+      "weight": 0.25,
+      "n": 2,
+      "winPct": 0,
+      "pf": 0,
+      "exp": -551.23,
+      "net": -1102.46,
+      "dd": 0.4,
+      "lowSample": true,
+      "overshootRate": 0,
+      "avgMfe": -0.89,
+      "avgMae": 1.876,
+      "avgHold": 1.5
+    }
+  ],
+  "verdict": "KEEP_BLOCKED / SHADOW_ONLY"
+}
