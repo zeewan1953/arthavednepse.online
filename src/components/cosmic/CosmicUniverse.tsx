@@ -10,7 +10,6 @@ import MarketIntelligenceHud from "./MarketIntelligenceHud";
 import ArthavedaFearGreed from "./ArthavedaFearGreed";
 import { LiveMarketProvider } from "./LiveMarketProvider";
 import SubIndicesPanel from "./SubIndicesPanel";
-import CombinedIntelligencePanel from "./CombinedIntelligencePanel";
 import styles from "./cosmic.module.css";
 
 const PlanetCanvas = dynamic(() => import("./PlanetCanvas"), {
@@ -105,7 +104,7 @@ export default function CosmicUniverse({ initialStats, movers }: { initialStats?
   const parallaxRaf = useRef(0);
   const [armed, setArmed] = useState<PlanetKey | null>(null);
   const [selected, setSelected] = useState<PlanetKey | null>(null);
-  const stats = useUniverseStats(initialStats);
+  const stats = useUniverseStats(initialStats, (movers ?? null) as Parameters<typeof useUniverseStats>[1]);
 
   const selectedPlanet = COSMIC_PLANETS.find((p) => p.key === selected) ?? null;
 
@@ -181,6 +180,7 @@ export default function CosmicUniverse({ initialStats, movers }: { initialStats?
       className={`${styles.cosmic} ${selected ? styles.zooming : ""}`}
       aria-label="ARTHAVED NEPSE cosmic universe — choose a section"
     >
+      <img src="/arthaved-nepse-logo.webp" alt="Arthaved NEPSE" className={styles.cornerLogo} />
       <div className={styles.starCss} aria-hidden="true" />
       <Starfield className={styles.starfield} />
       <div className={`${styles.nebula} ${styles.nebulaA}`} aria-hidden="true" />
@@ -199,21 +199,16 @@ export default function CosmicUniverse({ initialStats, movers }: { initialStats?
       <div className={styles.inner}>
         <header className={styles.head}>
           <span className={styles.eyebrow}>ARTHAVED NEPSE</span>
-          <h2 className={styles.title}>UNIVERSE</h2>
+          <h2 className={styles.title}>NEPAL STOCK EXCHANGE</h2>
           {stats.earth && <div className={styles.index}>{stats.earth}</div>}
         </header>
 
-        <MoversPanel movers={movers} />
-
         <div className={styles.topRow}>
-          <MarketIntelligenceHud />
           <ArthavedaFearGreed />
-          <CombinedIntelligencePanel />
         </div>
 
         <div className={styles.mainRow}>
           <div className={styles.leftCol}>
-            <SubIndicesPanel />
             <div className={styles.compactPanel}>
               <div className={styles.compactTitle}>Quick Stats</div>
               <div className={styles.compactBody}>
@@ -295,6 +290,10 @@ export default function CosmicUniverse({ initialStats, movers }: { initialStats?
             </div>
           </div>
         </div>
+
+        <MoversPanel movers={movers} />
+        <MarketIntelligenceHud />
+        <SubIndicesPanel />
 
       </div>
       </LiveMarketProvider>

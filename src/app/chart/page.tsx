@@ -16,6 +16,7 @@ function ChartPageInner() {
         <div className="absolute inset-0 opacity-60" style={{ backgroundImage: "radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.6), transparent), radial-gradient(1px 1px at 70% 60%, rgba(255,255,255,0.5), transparent), radial-gradient(1.5px 1.5px at 40% 80%, rgba(255,255,255,0.4), transparent), radial-gradient(1px 1px at 85% 20%, rgba(255,255,255,0.5), transparent)" }} />
       </div>
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+        <img src="/arthaved-nepse-logo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 opacity-25" style={{ width: "45%", maxWidth: 360 }} />
         <TradingChart />
       </div>
     </div>

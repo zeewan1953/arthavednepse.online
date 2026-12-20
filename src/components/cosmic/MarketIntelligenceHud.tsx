@@ -84,39 +84,67 @@ function FearGreedGauge({ score, label }: { score: number | null | undefined; la
 
 type StatusKind = "LIVE" | "MARKET CLOSED" | "DELAYED" | "DATA UNAVAILABLE";
 
-export default function MarketIntelligenceHud() {
-  const { summary, ok: dataOk, lastUpdated } = useLiveSummary();
-  const [now, setNow] = useState<Date>(new Date());
+const nptFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kathmandu",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: true,
+});
+const nptDateFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kathmandu",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
 
+/**
+ * The once-per-second NPT clock lives in its own component so ticking it does
+ * not re-render the whole Market Intelligence HUD every second. It starts
+ * empty on the server and fills in after mount (no hydration mismatch).
+ */
+function NptClock({ lastUpdated }: { lastUpdated: number | null }) {
+  const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
+    setNow(new Date());
     const id = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(id);
   }, []);
+  const timeStr = now ? nptFormatter.format(now).toUpperCase() : "--:--:--";
+  const dateStr = now ? nptDateFormatter.format(now).toUpperCase().replace(",", "") : "";
+  const updatedAgo = now && lastUpdated ? Math.max(0, Math.round((now.getTime() - lastUpdated) / 1000)) : null;
+  return (
+    <div className={styles.hudClock}>
+      <span className={styles.hudClockLabel}>NEPAL TIME (NPT)</span>
+      <span className={styles.hudClockTime}>{timeStr}</span>
+      <span className={styles.hudClockDate}>{dateStr}</span>
+      {updatedAgo !== null && (
+        <span className={styles.hudUpdated}>upd {updatedAgo}s ago</span>
+      )}
+    </div>
+  );
+}
 
-  const nptFormatter = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kathmandu",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true,
-  });
-  const nptDateFormatter = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kathmandu",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-  const timeStr = nptFormatter.format(now).toUpperCase();
-  const dateStr = nptDateFormatter.format(now).toUpperCase().replace(",", "");
+export default function MarketIntelligenceHud() {
+  const { summary, ok: dataOk, lastUpdated, stale: snapshotStale } = useLiveSummary();
+  // Coarse clock (30s) for session/staleness only; starts null so the server
+  // and the first client render agree.
+  const [now, setNow] = useState<Date | null>(null);
 
-  const session = getMarketSession(getNPTNow());
+  useEffect(() => {
+    setNow(new Date());
+    const id = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const session = now ? getMarketSession(getNPTNow()) : null;
   const marketOpen = session === "open" || session === "pre-open";
 
-  // stale if last successful fetch older than 90s
-  const stale = lastUpdated !== null && Date.now() - lastUpdated > 90000;
+  // stale if shown from a restored cache or if the last successful fetch is older than 90s
+  const stale = now !== null && (snapshotStale || (lastUpdated !== null && now.getTime() - lastUpdated > 90000));
 
   let status: StatusKind = "DATA UNAVAILABLE";
-  if (!dataOk || !summary) {
+  if (!now || !dataOk || !summary) {
     status = "DATA UNAVAILABLE";
   } else if (!marketOpen) {
     status = "MARKET CLOSED";
@@ -138,8 +166,6 @@ export default function MarketIntelligenceHud() {
   const trend = s?.trend || s?.sentiment || "—";
   const verdict = s?.recommendation || (trend ? `${trend} bias` : "—");
 
-  const updatedAgo = lastUpdated ? Math.max(0, Math.round((Date.now() - lastUpdated) / 1000)) : null;
-
   return (
     <div className={styles.hudRoot}>
       <div className={styles.hudHeader}>
@@ -152,14 +178,7 @@ export default function MarketIntelligenceHud() {
             ● {status}
           </span>
         </div>
-        <div className={styles.hudClock}>
-          <span className={styles.hudClockLabel}>NEPAL TIME (NPT)</span>
-          <span className={styles.hudClockTime}>{timeStr}</span>
-          <span className={styles.hudClockDate}>{dateStr}</span>
-          {updatedAgo !== null && (
-            <span className={styles.hudUpdated}>upd {updatedAgo}s ago</span>
-          )}
-        </div>
+        <NptClock lastUpdated={lastUpdated} />
       </div>
 
       <div className={styles.hudRow}>

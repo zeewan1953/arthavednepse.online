@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { PlanetKey } from "./planets";
 
 // Textures are static files in /public/cosmic/textures. At runtime they are
@@ -143,7 +143,7 @@ const SPEC: Record<PlanetKey, TexSet> = {
 };
 
 /** Realistic slow-rotating planet rendered with Three.js (one canvas per planet). */
-export default function PlanetCanvas({ planet, className = "" }: { planet: PlanetKey; className?: string }) {
+function PlanetCanvas({ planet, className = "" }: { planet: PlanetKey; className?: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
   // Real texture poster: shows immediately on first paint and on refresh,
   // and stays as a permanent fallback if WebGL is unavailable.
@@ -445,6 +445,8 @@ export default function PlanetCanvas({ planet, className = "" }: { planet: Plane
         document.addEventListener("visibilitychange", onVis);
         disposeFns.push(() => document.removeEventListener("visibilitychange", onVis));
 
+        // Keep the loop paused while the planet is scrolled out of view (the
+        // one-shot observer above is disconnected once boot starts).
         if (typeof IntersectionObserver !== "undefined") {
           io = new IntersectionObserver(
             (entries) => {
@@ -457,8 +459,13 @@ export default function PlanetCanvas({ planet, className = "" }: { planet: Plane
           io.observe(host);
         }
       } catch {
-        // WebGL not available: keep the CSS fallback orb.
-        renderer?.dispose();
+        // WebGL not available: release whatever was created and keep the CSS
+        // fallback orb. Nothing half-initialised may stay in the DOM.
+        try {
+          renderer?.dispose();
+          renderer?.forceContextLoss();
+          renderer?.domElement?.remove();
+        } catch {}
         renderer = null;
       }
     };
@@ -518,3 +525,7 @@ export default function PlanetCanvas({ planet, className = "" }: { planet: Plane
     />
   );
 }
+
+// Props are primitives (planet key + class), so the 9 planet canvases never
+// need to re-render when unrelated dashboard state changes.
+export default memo(PlanetCanvas);

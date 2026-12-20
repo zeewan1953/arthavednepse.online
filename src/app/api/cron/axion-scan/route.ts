@@ -12,7 +12,7 @@ export async function GET() {
   const started = Date.now();
   await execute("INSERT INTO job_runs (id, job, started_at, status) VALUES (?,?,?,?)", [runId, "axion-scan", started, "running"]);
   try {
-    const grouped = await getAllCandlesGrouped();
+    const grouped = await getAllCandlesGrouped(260);
     const indexRows = await getIndexDaily("NEPSE Index", 400);
     const indexBars: Bar[] = indexRows.map((r) => ({ date: r.tradeDate, o: r.open, h: r.high, l: r.low, c: r.close, v: r.volume ?? 0 }));
     const symbols = Object.entries(grouped).map(([sym, candles]) => ({

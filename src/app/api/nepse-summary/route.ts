@@ -17,14 +17,15 @@ export const dynamic = "force-dynamic";
  * "Value is not JSON serializable".
  */
 function jsonSafe<T>(value: T): T {
-  return JSON.parse(
-    JSON.stringify(value, (_key, v) => {
-      if (typeof v === "bigint") return Number(v);
-      if (typeof v === "number" && !Number.isFinite(v)) return null;
-      if (v instanceof Date) return v.toISOString();
-      return v;
-    }),
-  ) as T;
+  const json = JSON.stringify(value, (_key, v) => {
+    if (typeof v === "bigint") return Number(v);
+    if (typeof v === "number" && !Number.isFinite(v)) return null;
+    if (v instanceof Date) return v.toISOString();
+    return v;
+  });
+  // JSON.stringify(undefined) returns undefined (not a string) — never feed
+  // that to JSON.parse.
+  return (json === undefined ? undefined : JSON.parse(json)) as T;
 }
 
 type LiveStock = {

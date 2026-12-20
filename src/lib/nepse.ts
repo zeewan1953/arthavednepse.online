@@ -130,7 +130,10 @@ export async function cached<T>(
   const now = Date.now();
   const hit = cache.get(key);
   if (hit) {
-    if (hit.expires > now) return hit.value as T;
+    if (hit.expires > now && hit.value !== undefined) return hit.value as T;
+    // First load still in flight: the placeholder entry holds no value yet, so
+    // wait for the shared promise instead of handing back `undefined`.
+    if (hit.value === undefined && hit.promise) return hit.promise as Promise<T>;
     // Stale: serve now, refresh in the background (one flight only).
     if (!hit.promise) {
       hit.promise = loader()

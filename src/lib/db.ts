@@ -1165,10 +1165,17 @@ export async function getCandlesFromDb(symbol: string, limit = 300): Promise<Ohl
 }
 
 // Bulk fetch all candles grouped by symbol (one query).
-export async function getAllCandlesGrouped(): Promise<Record<string, OhlcvCandle[]>> {
+export async function getAllCandlesGrouped(limitPerSymbol = 0): Promise<Record<string, OhlcvCandle[]>> {
+  const sql = limitPerSymbol > 0
+    ? `SELECT symbol, tradeDate, open, high, low, close, volume FROM (
+         SELECT symbol, tradeDate, open, high, low, close, volume,
+                ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY tradeDate DESC) AS rn
+         FROM stock_daily_ohlcv
+       ) WHERE rn <= ? ORDER BY symbol, tradeDate ASC`
+    : "SELECT symbol, tradeDate, open, high, low, close, volume FROM stock_daily_ohlcv ORDER BY symbol, tradeDate ASC";
   const r = await db.execute({
-    sql: "SELECT symbol, tradeDate, open, high, low, close, volume FROM stock_daily_ohlcv ORDER BY symbol, tradeDate ASC",
-    args: [],
+    sql,
+    args: limitPerSymbol > 0 ? [limitPerSymbol] : [],
   });
   const out: Record<string, OhlcvCandle[]> = {};
   for (const row of r.rows) {

@@ -1,16 +1,27 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { readSnapshot, writeSnapshot } from "@/lib/clientCache";
 
 type State<T> = {
   data: T | null;
   error: string | null;
   loading: boolean;
   updatedAt: number | null;
+  /** True when the displayed data came from the persisted cache and a fresh
+   *  request has not completed yet (or failed). */
+  stale: boolean;
 };
 
 // Re-export from shared market-hours utility
 export { isNepseMarketOpen } from "@/lib/market-hours";
 import { isNepseMarketOpen } from "@/lib/market-hours";
+
+// How long a persisted poll snapshot may be shown after a reload. Fresh data
+// still replaces it as soon as the network responds; this only bounds how old
+// a restored snapshot can be.
+const POLL_CACHE_TTL_MS = 10 * 60_000;
+const POLL_CACHE_SCHEMA = 1;
+const cacheKeyFor = (url: string) => `poll:v1:${url}`;
 
 // Returns true when a payload has no real content (empty arrays / null).
 // Such a payload must never replace already-shown data.
@@ -30,132 +41,223 @@ function isEmptyPayload(j: unknown): boolean {
   return false;
 }
 
-// Polls a JSON endpoint on an interval. Used for live market data — fast while
-// the NEPSE market is open, slower when closed.
-// Fetches fresh data on every load; no localStorage caching, so mobile/single-link
-// opens always show current data. Keeps old data on fetch failure or empty response.
-export function usePoll<T>(url: string, intervalMs: number): State<T> & { refresh: () => void } {
-  const storageKey = `upoll:${url}`;
-  const [state, setState] = useState<State<T>>({
-    data: null,
-    error: null,
-    loading: true,
-    updatedAt: null,
-  });
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const alive = useRef(true);
-  const loadGen = useRef(0);
-  const hydrated = useRef(false);
-  const dataRef = useRef<T | null>(null);
+type Subscriber = {
+  listener: (state: State<unknown>) => void;
+  intervalMs: number;
+  immediate: boolean;
+};
 
-  const load = useCallback(async () => {
-    if (!url) return;
-    if (document.visibilityState === "hidden") return;
-    const thisGen = ++loadGen.current;
-    try {
-      const res = await fetch(url, { cache: "no-store", keepalive: true });
-      const json = await res.json();
-      if (thisGen !== loadGen.current) return;
-      if (!res.ok) {
-        // Keep old data on failure
-        setState((s) => ({ ...s, error: json?.error ?? `HTTP ${res.status}`, loading: false }));
-      } else if (isEmptyPayload(json) && dataRef.current != null) {
-        // Empty response must not wipe the data already on screen.
-        setState((s) => ({ ...s, error: null, loading: false }));
-      } else {
-        const now = Date.now();
-        dataRef.current = json as T;
-        setState({ data: json as T, error: null, loading: false, updatedAt: now });
-      }
-    } catch (e) {
-      if (thisGen === loadGen.current)
-        setState((s) => ({ ...s, error: (e as Error).message, loading: false }));
-    }
-  }, [url, storageKey]);
+type PollEntry = {
+  url: string;
+  state: State<unknown>;
+  subscribers: Set<Subscriber>;
+  timer: ReturnType<typeof setTimeout> | null;
+  inFlight: Promise<void> | null;
+  hydrated: boolean;
+  generation: number;
+};
 
-  useEffect(() => {
-    alive.current = true;
-    load();
-    if (intervalMs <= 0) return;
-    const tick = async () => {
-      await load();
-      if (alive.current) timer.current = setTimeout(tick, intervalMs);
-    };
-    timer.current = setTimeout(tick, intervalMs);
-    return () => {
-      alive.current = false;
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, [load, intervalMs]);
+const registry = new Map<string, PollEntry>();
+let visibilityBound = false;
 
-  return { ...state, refresh: load };
+function initialState<T>(): State<T> {
+  return { data: null, error: null, loading: true, updatedAt: null, stale: false };
 }
 
-// Persistent poll with market-hours awareness (unchanged)
+function emit(entry: PollEntry) {
+  for (const sub of entry.subscribers) sub.listener(entry.state);
+}
+
+function hydrate(entry: PollEntry) {
+  if (entry.hydrated) return;
+  entry.hydrated = true;
+  const snap = readSnapshot<{ data: unknown; updatedAt: number | null }>(cacheKeyFor(entry.url), {
+    maxAgeMs: POLL_CACHE_TTL_MS,
+    validate: (d) => typeof d === "object" && d !== null && "data" in (d as object),
+  });
+  if (!snap) return;
+  const { data, updatedAt } = snap.data;
+  if (data == null || isEmptyPayload(data)) return;
+  // Never let a cached snapshot replace data that is already newer.
+  if (entry.state.data != null && (entry.state.updatedAt ?? 0) >= (updatedAt ?? 0)) return;
+  entry.state = { data, error: null, loading: false, updatedAt: updatedAt ?? snap.savedAt, stale: true };
+  emit(entry);
+}
+
+function persist(url: string, json: unknown, updatedAt: number) {
+  if (json == null || isEmptyPayload(json)) return;
+  writeSnapshot(cacheKeyFor(url), { data: json, updatedAt }, { ttlMs: POLL_CACHE_TTL_MS, schemaVersion: POLL_CACHE_SCHEMA });
+}
+
+function schedule(entry: PollEntry) {
+  if (entry.timer) {
+    clearTimeout(entry.timer);
+    entry.timer = null;
+  }
+  if (entry.subscribers.size === 0) return;
+  let interval = Number.POSITIVE_INFINITY;
+  for (const sub of entry.subscribers) interval = Math.min(interval, sub.intervalMs);
+  if (!Number.isFinite(interval)) return;
+  entry.timer = setTimeout(async () => {
+    entry.timer = null;
+    if (entry.subscribers.size === 0) return;
+    await load(entry);
+    if (entry.subscribers.size > 0) schedule(entry);
+  }, interval);
+}
+
+async function load(entry: PollEntry): Promise<void> {
+  if (!entry.url) return;
+  if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+  if (entry.inFlight) return entry.inFlight;
+  const gen = ++entry.generation;
+  const run = (async () => {
+    try {
+      const res = await fetch(entry.url, { cache: "no-store", keepalive: true });
+      const json = await res.json().catch(() => null);
+      if (gen !== entry.generation) return;
+      if (!res.ok) {
+        // Keep old data on failure; mark it stale only if it was never fresh.
+        const err = (json as { error?: string } | null)?.error ?? `HTTP ${res.status}`;
+        entry.state = { ...entry.state, error: err, loading: false, stale: entry.state.data != null ? entry.state.stale : false };
+        emit(entry);
+      } else if (isEmptyPayload(json) && entry.state.data != null) {
+        // Empty response must not wipe the data already on screen.
+        entry.state = { ...entry.state, error: null, loading: false };
+        emit(entry);
+      } else if (isEmptyPayload(json)) {
+        entry.state = { ...entry.state, error: null, loading: false };
+        emit(entry);
+      } else {
+        const now = Date.now();
+        entry.state = { data: json, error: null, loading: false, updatedAt: now, stale: false };
+        persist(entry.url, json, now);
+        emit(entry);
+      }
+    } catch (e) {
+      if (gen !== entry.generation) return;
+      entry.state = { ...entry.state, error: (e as Error).message, loading: false };
+      emit(entry);
+    }
+  })();
+  entry.inFlight = run;
+  try {
+    await run;
+  } finally {
+    if (entry.inFlight === run) entry.inFlight = null;
+  }
+}
+
+function onVisibility() {
+  if (typeof document === "undefined" || document.visibilityState !== "visible") return;
+  for (const entry of registry.values()) {
+    if (entry.subscribers.size > 0) void load(entry);
+  }
+}
+
+function acquire<T>(url: string, intervalMs: number, listener: (state: State<T>) => void, immediate: boolean): () => void {
+  let entry = registry.get(url);
+  if (!entry) {
+    const created: PollEntry = {
+      url,
+      state: initialState<unknown>(),
+      subscribers: new Set(),
+      timer: null,
+      inFlight: null,
+      hydrated: false,
+      generation: 0,
+    };
+    registry.set(url, created);
+    entry = created;
+  }
+  const sub: Subscriber = { listener: listener as (state: State<unknown>) => void, intervalMs, immediate };
+  entry.subscribers.add(sub);
+  if (!visibilityBound && typeof document !== "undefined") {
+    visibilityBound = true;
+    document.addEventListener("visibilitychange", onVisibility);
+  }
+  // Show the persisted snapshot (if any) right away — before the first fetch.
+  hydrate(entry);
+  // Deliver the current state to the new subscriber synchronously.
+  sub.listener(entry.state);
+  // Fire an immediate fetch for a subscriber that asked for it (once per burst).
+  if (immediate) void load(entry);
+  schedule(entry);
+
+  return () => {
+    const cur = registry.get(url);
+    if (!cur) return;
+    cur.subscribers.delete(sub);
+    if (cur.subscribers.size === 0 && cur.timer) {
+      clearTimeout(cur.timer);
+      cur.timer = null;
+    }
+  };
+}
+
+/**
+ * Polls a JSON endpoint on an interval. Used for live market data.
+ *
+ * - All components polling the same URL share ONE poller and ONE in-flight
+ *   request (the fastest requested interval wins), so mounting AppHeader +
+ *   ticker + summary bar no longer multiplies network traffic.
+ * - The last valid payload is persisted (see clientCache) and restored after a
+ *   browser refresh, so data stays visible while the fresh request is in
+ *   flight. A fresh valid response always replaces the restored snapshot.
+ * - Failures and empty responses never wipe data that is already on screen.
+ */
+export function usePoll<T>(url: string, intervalMs: number): State<T> & { refresh: () => void } {
+  const [state, setState] = useState<State<T>>(() => initialState<T>());
+
+  useEffect(() => {
+    if (!url) return;
+    // setState is stable, so the subscription survives re-renders without a ref.
+    return acquire<T>(url, intervalMs, (s) => setState(s), true);
+  }, [url, intervalMs]);
+
+  const refresh = useCallback(() => {
+    const entry = registry.get(url);
+    if (entry) void load(entry);
+  }, [url]);
+
+  return { ...state, refresh };
+}
+
+/**
+ * Persistent poll with market-hours awareness: poll often while NEPSE is open,
+ * slowly when closed. Shares the same poller/cache as usePoll.
+ */
 export function usePersistentPoll<T>(
   url: string,
   marketIntervalMs: number,
 ): State<T> & { refresh: () => void; isMarketOpen: boolean } {
-  const storageKey = `ppoll:${url}`;
-  const FIVE_MIN = 5 * 60 * 1000;
-
-  const [state, setState] = useState<State<T>>({
-    data: null,
-    error: null,
-    loading: true,
-    updatedAt: null,
-  });
-  const [marketOpen, setMarketOpen] = useState(() => isNepseMarketOpen());
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const alive = useRef(true);
-  const hydrated = useRef(false);
-
-  const load = useCallback(async () => {
-    if (!url) return;
+  const [marketOpen, setMarketOpen] = useState<boolean>(() => {
     try {
-      const res = await fetch(url, { cache: "no-store" });
-      const json = await res.json();
-      if (!alive.current) return;
-      if (!res.ok) {
-        setState((s) => ({ ...s, error: json?.error ?? `HTTP ${res.status}`, loading: false }));
-      } else if (isEmptyPayload(json)) {
-        // Empty response must not wipe the data already on screen.
-        setState((s) => ({ ...s, error: null, loading: false }));
-      } else {
-        const newData = json as T;
-        const now = Date.now();
-        setState({ data: newData, error: null, loading: false, updatedAt: now });
-      }
-    } catch (e) {
-      if (alive.current)
-        setState((s) => ({ ...s, error: (e as Error).message, loading: false }));
+      return isNepseMarketOpen();
+    } catch {
+      return false;
     }
-  }, [url, storageKey]);
+  });
+  const [state, setState] = useState<State<T>>(() => initialState<T>());
 
   useEffect(() => {
-    alive.current = true;
-
     const checkMarket = () => setMarketOpen(isNepseMarketOpen());
     checkMarket();
     const marketCheckTimer = setInterval(checkMarket, 30_000);
+    return () => clearInterval(marketCheckTimer);
+  }, []);
 
-    const tick = async () => {
-      await load();
-      if (alive.current && isNepseMarketOpen()) {
-        timer.current = setTimeout(tick, marketIntervalMs);
-      } else {
-        timer.current = setTimeout(tick, FIVE_MIN);
-      }
-    };
+  const interval = marketOpen ? marketIntervalMs : 5 * 60_000;
 
-    tick();
+  useEffect(() => {
+    if (!url) return;
+    return acquire<T>(url, interval, (s) => setState(s), true);
+  }, [url, interval]);
 
-    return () => {
-      alive.current = false;
-      if (timer.current) clearTimeout(timer.current);
-      clearInterval(marketCheckTimer);
-    };
-  }, [load, marketIntervalMs]);
+  const refresh = useCallback(() => {
+    const entry = registry.get(url);
+    if (entry) void load(entry);
+  }, [url]);
 
-  return { ...state, refresh: load, isMarketOpen: marketOpen };
+  return { ...state, refresh, isMarketOpen: marketOpen };
 }

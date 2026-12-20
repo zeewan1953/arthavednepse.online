@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { Skeleton } from "@/components/Skeleton";
+import Week52Panel from "@/components/Week52Panel";
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -24,6 +25,8 @@ type CompanyFundamental = {
   pbv: number | null;
   debt_equity: number | null;
   fifty_two_week_range: string | null;
+  week52High: number | null;
+  week52Low: number | null;
   last_updated: string;
   source: string;
   bonus_pct: number | null;
@@ -237,7 +240,8 @@ function DetailPanel({ symbol, onBack }: { symbol: string; onBack: () => void })
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <MetricCard label="120D Avg" value={f.avg_120day !== null ? f.avg_120day.toLocaleString() : "\u2014"} color="purple" />
-        {f.fifty_two_week_range && <MetricCard label="52W Range" value={f.fifty_two_week_range} color="orange" />}
+        {f.week52High !== null && <MetricCard label="52W High" value={f.week52High.toFixed(2)} color="orange" />}
+        {f.week52Low !== null && <MetricCard label="52W Low" value={f.week52Low.toFixed(2)} color="orange" />}
       </div>
 
       {/* Quarterly EPS from MeroLagani */}
@@ -437,6 +441,9 @@ export default function FundamentalPage() {
         <a href="/fundamental/dividend-analysis" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Dividend Analysis</a>
       </div>
 
+      {/* 52-week high/low for all stocks */}
+      <Week52Panel />
+
       {/* View switcher */}
       <div className="flex gap-1 rounded-full border border-border bg-surface-2 p-1 w-fit">
         <button onClick={() => setView("search")}
@@ -459,6 +466,7 @@ export default function FundamentalPage() {
       ) : (
         <TableView />
       )}
+
     </div>
   );
 }

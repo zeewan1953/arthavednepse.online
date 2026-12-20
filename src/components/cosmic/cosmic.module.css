@@ -1218,17 +1218,17 @@
 
   .grid {
 
-    max-width: min(100%, 360px);
+    max-width: min(100%, 420px);
 
-    gap: 0;
+    gap: clamp(4px, 1.5vw, 8px);
 
-    padding: 0;
+    padding: clamp(2px, 0.8vw, 6px);
 
   }
 
   .planetBtn {
 
-    width: clamp(58px, 18.6vw, 82px);
+    width: clamp(68px, 20vw, 92px);
 
   }
 
@@ -2478,13 +2478,60 @@
     max-width: 100%;
   }
   .grid {
-    max-width: 240px;
+    max-width: min(100%, 320px);
+    gap: clamp(3px, 1.2vw, 6px);
+  }
+  .planetBtn {
+    width: clamp(56px, 18vw, 78px);
   }
 }
 
 @media (max-width: 640px) {
-  .inner { display: flex; flex-direction: column; }
-  .movers { order: 0; }
-  .topRow { order: 2; margin-top: 12px; }
+  .inner { display: flex; flex-direction: column; gap: 8px; }
+  .movers { order: 3; }
+  .topRow { order: 2; margin-top: 8px; }
   .mainRow { order: 1; }
+}
+
+.cornerLogo {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 80px;
+  height: auto;
+  z-index: 6;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .cornerLogo {
+    width: 64px;
+    top: 8px;
+    left: 8px;
+  }
+}
+
+.themeToggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(120, 140, 220, 0.4);
+  background: rgba(7, 13, 27, 0.72);
+  color: #f4f6ff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  z-index: 6;
+  backdrop-filter: blur(8px);
+}
+@media (max-width: 640px) {
+  .themeToggle {
+    width: 36px;
+    height: 36px;
+    top: 8px;
+    right: 8px;
+    font-size: 16px;
+  }
 }

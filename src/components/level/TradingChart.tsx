@@ -15,7 +15,7 @@ import LowerPane from "./chart/LowerPane";
 import { Icon } from "./chart/icons";
 import { loadJson, saveJson, LS } from "./chart/storage";
 import { isNepseRegularSession } from "@/lib/market-hours";
-import { chartCacheKey, readChartCache, writeChartCache, purgeOldCacheVersions } from "@/lib/chart-cache";
+import { chartCacheKey, chartHistKey, readChartCache, writeChartCache, purgeOldCacheVersions } from "@/lib/chart-cache";
 import type { SymRow } from "./chart/SymbolSearch";
 import {
   DEFAULT_SETTINGS, COMPARE_COLORS,
@@ -89,22 +89,29 @@ function mapPayload(j: UdfResp | null | undefined): Bar[] | null {
 
 // Drop legacy cache versions once when the chart module loads.
 if (typeof window !== "undefined") { void purgeOldCacheVersions().catch(() => undefined); }
-async function fetchHistoryCached(url: string, signal?: AbortSignal): Promise<UdfResp> {
-  const cached = HIST_CACHE.get(url);
+async function fetchHistoryCached(url: string, _signal?: AbortSignal): Promise<UdfResp> {
+  // Cache by series identity, not by the request URL: `to=now+86400` changes
+  // every second and used to make every lookup miss.
+  const key = chartHistKey(url);
+  const cached = HIST_CACHE.get(key);
   const now = Date.now();
   if (cached && now - cached.ts < histTtlMs(url)) return cached.data;
-  const existing = HIST_INFLIGHT.get(url);
+  const existing = HIST_INFLIGHT.get(key);
   if (existing) return existing;
   const p = (async () => {
-    const r = await fetch(url, { cache: "no-store", signal });
+    // The shared request is intentionally NOT tied to one caller's abort
+    // signal: if caller A switches symbol mid-flight, caller B still gets its
+    // data instead of a shared AbortError. Each caller ignores stale results
+    // via its own `alive` flag.
+    const r = await fetch(url, { cache: "no-store" });
     const j = (await r.json()) as UdfResp;
     if (r.ok && j && j.s === "ok" && j.t?.length) {
-      HIST_CACHE.set(url, { data: j, ts: Date.now() });
+      HIST_CACHE.set(key, { data: j, ts: Date.now() });
     }
     return j;
   })();
-  HIST_INFLIGHT.set(url, p);
-  try { await p; } finally { HIST_INFLIGHT.delete(url); }
+  HIST_INFLIGHT.set(key, p);
+  try { await p; } finally { HIST_INFLIGHT.delete(key); }
   return p;
 }
 
@@ -513,7 +520,7 @@ export default function TradingChart() {
 
     (async () => {
       // STEP 1: fresh in-memory cache -> instant render.
-      const mem = HIST_CACHE.get(url);
+      const mem = HIST_CACHE.get(chartHistKey(url));
       if (mem && Date.now() - mem.ts < histTtlMs(url) && mem.data.t?.length) {
         apply(mem.data);
         setLoading(false);

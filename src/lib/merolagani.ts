@@ -65,8 +65,23 @@ export type MeroMarketSummary = {
   };
 };
 
-// Fetch market summary from MeroLagani
-export async function fetchMeroLaganiSummary(): Promise<MeroMarketSummary | null> {
+// Short shared cache for the market summary. A single page load can ask for
+// it from several places at once (/api/nepse-summary, /api/movers, /api/live
+// slow path); without this each one made its own 1.3-2s upstream request.
+// Only successful responses are cached, and callers share one in-flight
+// request. The TTL is deliberately small so live data stays near real-time.
+const SUMMARY_TTL_MS = 8_000;
+type SummaryCache = { value: MeroMarketSummary | null; expires: number; promise?: Promise<MeroMarketSummary | null> };
+declare global {
+  // eslint-disable-next-line no-var
+  var __meroSummaryCache: SummaryCache | undefined;
+}
+function summaryCache(): SummaryCache {
+  if (!globalThis.__meroSummaryCache) globalThis.__meroSummaryCache = { value: null, expires: 0 };
+  return globalThis.__meroSummaryCache;
+}
+
+async function fetchMeroLaganiSummaryUncached(): Promise<MeroMarketSummary | null> {
   try {
     const res = await fetch(`${MERO_BASE}/handlers/webrequesthandler.ashx?type=market_summary`, {
       signal: AbortSignal.timeout(10000),
@@ -81,6 +96,27 @@ export async function fetchMeroLaganiSummary(): Promise<MeroMarketSummary | null
     // MeroLagani fetch failed
   }
   return null;
+}
+
+// Fetch market summary from MeroLagani
+export async function fetchMeroLaganiSummary(): Promise<MeroMarketSummary | null> {
+  const c = summaryCache();
+  const now = Date.now();
+  if (c.value && c.expires > now) return c.value;
+  if (c.promise) return c.promise;
+  const p = fetchMeroLaganiSummaryUncached()
+    .then((value) => {
+      if (value) {
+        c.value = value;
+        c.expires = Date.now() + SUMMARY_TTL_MS;
+      }
+      return value;
+    })
+    .finally(() => {
+      if (c.promise === p) c.promise = undefined;
+    });
+  c.promise = p;
+  return p;
 }
 
 // Calculate top gainers from MeroLagani stock data

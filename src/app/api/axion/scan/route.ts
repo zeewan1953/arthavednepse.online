@@ -6,9 +6,16 @@ import type { Bar } from "@/lib/scanner2/types";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+let _cache: { ts: number; data: any } | null = null;
+const CACHE_TTL_MS = 60_000;
+
+export async function GET(req: Request) {
+  const refresh = new URL(req.url).searchParams.get("refresh") === "1";
+  if (!refresh && _cache && Date.now() - _cache.ts < CACHE_TTL_MS) {
+    return NextResponse.json(_cache.data);
+  }
   try {
-    const grouped = await getAllCandlesGrouped();
+    const grouped = await getAllCandlesGrouped(260);
     const indexRows = await getIndexDaily("NEPSE Index", 400);
     const indexBars: Bar[] = indexRows.map((r) => ({
       date: r.tradeDate, o: r.open, h: r.high, l: r.low, c: r.close, v: r.volume ?? 0,
@@ -22,6 +29,7 @@ export async function GET() {
     }));
 
     const out = runScan(symbols, indexBars, DEFAULT_CONFIG);
+    _cache = { ts: Date.now(), data: out };
     return NextResponse.json(out);
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

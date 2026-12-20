@@ -113,6 +113,12 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
     }
   }, []);
 
+  useEffect(() => {
+    // Default to ADBL in the fundamental search bar
+    loadStock("ADBL").catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const dividendRows = useMemo(() => {
     return [...companies]
       .filter((c) => c.dividend_pct !== null && c.dividend_pct !== undefined)
@@ -226,7 +232,8 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
             <Metric label="Market Cap" value={detail.market_cap ? String(detail.market_cap) : "—"} />
             <Metric label="Paid-Up Cap" value={detail.paid_up_capital ? String(detail.paid_up_capital) : "—"} />
             <Metric label="Dividend" value={num(detail.dividend_pct) !== null ? `${detail.dividend_pct}%` : "—"} />
-            <Metric label="52W Range" value={detail.fifty_two_week_range || "—"} />
+            <Metric label="52W High" value={num(detail.week52High) !== null ? num(detail.week52High)!.toFixed(2) : "—"} />
+            <Metric label="52W Low" value={num(detail.week52Low) !== null ? num(detail.week52Low)!.toFixed(2) : "—"} />
           </div>
         </div>
       )}

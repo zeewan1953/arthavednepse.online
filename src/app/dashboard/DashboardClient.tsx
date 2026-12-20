@@ -1,11 +1,9 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import InstallAppPrompt from "@/components/InstallAppPrompt";
 import TermsBanner from "@/components/TermsBanner";
 import CosmicUniverse from "@/components/cosmic/CosmicUniverse";
 import type { UniverseStats } from "@/components/cosmic/universeStats";
-import { usePoll } from "@/lib/useLive";
-import type { LiveMarketData } from "@/lib/types";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type Mover = {
@@ -147,20 +145,30 @@ type IndexRow = { index: string; currentValue?: number; close?: number; change?:
 
 export default function DashboardClient({ initialMovers, initialStats }: { initialMovers: MoversResp | null; initialStats?: UniverseStats }) {
   const [movers, setMovers] = useState<MoversResp | null>(initialMovers);
-  const live = usePoll<{ data: LiveMarketData[]; count: number }>("/api/live", 30_000);
 
+  // Movers are already server-rendered (initialMovers). Only fetch immediately
+  // when we have nothing; otherwise poll once a minute and keep the last good
+  // payload on failure/empty responses (an empty payload never wipes the list).
   useEffect(() => {
-    const load = () => fetch("/api/movers").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && (d.gainers?.length || d.losers?.length || d.volume?.length)) setMovers(d); }).catch(() => {});
-    load();
-    const id = setInterval(load, 60_000);
-    return () => clearInterval(id);
-  }, []);
-
-  const tickerStocks = live.data?.data ?? [];
-  const symbolList = useMemo(
-    () => ["NEPSE", ...tickerStocks.map((t) => t.symbol).filter(Boolean).sort()],
-    [tickerStocks],
-  );
+    let alive = true;
+    const hasInitial = !!(initialMovers && (initialMovers.gainers?.length || initialMovers.losers?.length || initialMovers.volume?.length));
+    const load = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      fetch("/api/movers", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (alive && d && (d.gainers?.length || d.losers?.length || d.volume?.length || d.turnover?.length)) setMovers(d);
+        })
+        .catch(() => {});
+    };
+    const first = hasInitial ? window.setTimeout(load, 60_000) : window.setTimeout(load, 0);
+    const id = window.setInterval(load, 60_000);
+    return () => {
+      alive = false;
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
+  }, [initialMovers]);
 
   return (
     <div className="mx-auto flex w-full max-w-[1600px] flex-col space-y-2.5">

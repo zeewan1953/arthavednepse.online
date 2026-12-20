@@ -28,7 +28,47 @@ const CACHE_VERSION = "v1";
 const MAX_ENTRIES = 120;
 
 export function chartCacheKey(symbol: string, resolution: string, adjust: string): string {
-  return `chart:${symbol.toUpperCase()}:${resolution}:${adjust}:${CACHE_VERSION}`;
+  return `chart:${symbol.trim().toUpperCase()}:${resolution}:${adjust}:${CACHE_VERSION}`;
+}
+
+/**
+ * Structural validation for a cached UDF payload. Every cached entry is
+ * checked before being handed to the chart: it must be an "ok" payload whose
+ * t/o/h/l/c arrays all exist, have the same non-zero length, and every candle
+ * must be finite and positive with a valid high/low envelope. A corrupt entry
+ * is treated as a cache miss (never rendered, never crashes the chart).
+ */
+export function isValidCachedPayload(data: unknown): data is CachedPayload {
+  if (!data || typeof data !== "object") return false;
+  const p = data as Partial<CachedPayload>;
+  if (p.s !== "ok") return false;
+  const t = p.t, o = p.o, h = p.h, l = p.l, c = p.c;
+  if (!Array.isArray(t) || !Array.isArray(o) || !Array.isArray(h) || !Array.isArray(l) || !Array.isArray(c)) return false;
+  const n = t.length;
+  if (n === 0 || o.length !== n || h.length !== n || l.length !== n || c.length !== n) return false;
+  if (p.v !== undefined && (!Array.isArray(p.v) || p.v.length !== n)) return false;
+  for (let i = 0; i < n; i++) {
+    const tv = t[i], ov = o[i], hv = h[i], lv = l[i], cv = c[i];
+    if (![tv, ov, hv, lv, cv].every((x) => typeof x === "number" && Number.isFinite(x) && x > 0)) return false;
+    if (hv < Math.max(ov, cv) || lv > Math.min(ov, cv) || hv < lv) return false;
+    if (p.v !== undefined && (typeof p.v[i] !== "number" || !Number.isFinite(p.v[i]))) return false;
+  }
+  return true;
+}
+
+/**
+ * Stable in-memory cache key for a UDF history URL. The request window
+ * (from/to) changes on every tick, so it is excluded; symbol, resolution,
+ * adjust and countback identify the series and its length.
+ */
+export function chartHistKey(url: string): string {
+  try {
+    const u = new URL(url, "http://chart.local");
+    const p = u.searchParams;
+    return `hist:${p.get("symbol") ?? ""}:${p.get("resolution") ?? ""}:${p.get("adjust") ?? ""}:${p.get("countback") ?? ""}`;
+  } catch {
+    return `hist:${url}`;
+  }
 }
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -63,9 +103,17 @@ export async function readChartCache(key: string): Promise<CachedPayload | null>
       const tx = db.transaction(STORE, "readonly");
       const req = tx.objectStore(STORE).get(key);
       req.onsuccess = () => {
-        const row = req.result as { data?: CachedPayload } | undefined;
-        if (row?.data && Array.isArray(row.data.t) && row.data.t.length) resolve(row.data);
-        else resolve(null);
+        const row = req.result as { data?: unknown } | undefined;
+        if (row && isValidCachedPayload(row.data)) resolve(row.data);
+        else {
+          // Corrupt / incompatible row: drop it so it is never served again.
+          if (row) {
+            try {
+              db.transaction(STORE, "readwrite").objectStore(STORE).delete(key);
+            } catch { /* ignore */ }
+          }
+          resolve(null);
+        }
       };
       req.onerror = () => resolve(null);
     } catch {
@@ -114,7 +162,8 @@ export async function pruneChartCache(maxEntries = MAX_ENTRIES): Promise<void> {
 }
 
 export async function writeChartCache(key: string, data: CachedPayload): Promise<void> {
-  if (!data || data.s !== "ok" || !Array.isArray(data.t) || !data.t.length) return;
+  // Never persist a payload the reader would reject.
+  if (!isValidCachedPayload(data)) return;
   const db = await openDB();
   if (!db) return;
   const ok = await put(db, key, data);
