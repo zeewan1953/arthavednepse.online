@@ -1,0 +1,14 @@
+[
+  {
+    "exitReason": "EXPIRED",
+    "count": 81
+  },
+  {
+    "exitReason": "STOP_LOSS_HIT",
+    "count": 117
+  },
+  {
+    "exitReason": "TARGET_3_HIT",
+    "count": 4
+  }
+]

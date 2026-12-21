@@ -1,0 +1,106 @@
+{
+  "rulesVersion": "venus-ema-rsi-adx-2026-12-v1",
+  "createdAt": "2026-12-20T20:44:15.508Z",
+  "cutoff": "2026-12-20",
+  "source": "Configured NEPSE chart daily OHLCV",
+  "symbols": 360,
+  "bars": 431120,
+  "targetWinPct": 70,
+  "earlyPassed": false,
+  "passed": false,
+  "train": {
+    "from": "2012-01-01",
+    "to": "2019-12-31",
+    "portfolioReturnPct": -2.6979945290611873,
+    "winPct": 37.5,
+    "profitFactor": 0.6748058907752941,
+    "maxDrawdownPct": 3.158861339119053,
+    "trades": 32,
+    "wins": 12,
+    "endingEquity": 973020.0547093882,
+    "halted": false,
+    "forcedExits": 0,
+    "haltedOn": null,
+    "lastTradeDate": "2019-09-03",
+    "bySetup": {
+      "TREND_PULLBACK": {
+        "trades": 24,
+        "wins": 8,
+        "net": -24148.623376340613
+      },
+      "BASE_BREAKOUT": {
+        "trades": 8,
+        "wins": 4,
+        "net": -2831.321914271648
+      }
+    }
+  },
+  "validation": {
+    "from": "2020-01-01",
+    "to": "2022-12-29",
+    "portfolioReturnPct": 13.322551708294128,
+    "winPct": 62.06896551724138,
+    "profitFactor": 2.285901530015008,
+    "maxDrawdownPct": 3.3898836464826445,
+    "trades": 58,
+    "wins": 36,
+    "endingEquity": 1133225.5170829413,
+    "halted": false,
+    "forcedExits": 0,
+    "haltedOn": null,
+    "lastTradeDate": "2021-08-31",
+    "bySetup": {
+      "TREND_PULLBACK": {
+        "trades": 44,
+        "wins": 25,
+        "net": 61146.68867910399
+      },
+      "BASE_BREAKOUT": {
+        "trades": 14,
+        "wins": 11,
+        "net": 72078.82840383779
+      }
+    }
+  },
+  "holdout": {
+    "from": "2023-01-01",
+    "to": "2026-12-18",
+    "portfolioReturnPct": -8.699329050719395,
+    "winPct": 29.577464788732392,
+    "profitFactor": 0.5353269437429411,
+    "maxDrawdownPct": 10.114852332231642,
+    "trades": 71,
+    "wins": 21,
+    "endingEquity": 913006.709492806,
+    "halted": true,
+    "forcedExits": 0,
+    "haltedOn": "2026-06-02",
+    "lastTradeDate": "2026-06-02",
+    "bySetup": {
+      "TREND_PULLBACK": {
+        "trades": 45,
+        "wins": 12,
+        "net": -64927.02033779926
+      },
+      "BASE_BREAKOUT": {
+        "trades": 26,
+        "wins": 9,
+        "net": -22066.270169394447
+      }
+    }
+  },
+  "assumptions": {
+    "initial": 1000000,
+    "feePerSide": 0.003,
+    "slippage": 0.001,
+    "maxPositions": 5,
+    "positionFraction": 0.1,
+    "riskFraction": 0.005,
+    "maxHold": 10,
+    "drawdownHalt": 0.1,
+    "dailyPause": 0.02,
+    "entry": "Next indexed session open within the signal entry zone; otherwise no fill.",
+    "exits": "Stop first if both levels touched, target after entry day, or 10 sessions.",
+    "limitations": "Daily bars cannot establish intraday fills. Current stock universe introduces survivorship bias. Corporate actions, queues and market impact are not modeled. Fees and slippage are estimates. The holdout is retrospective."
+  }
+}

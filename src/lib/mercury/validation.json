@@ -1,0 +1,20 @@
+{
+  "rulesVersion": "mercury-sweep-2026-12-v1",
+  "generatedAt": "2026-12-21T04:55:35.329Z",
+  "holdout": {
+    "rulesVersion": "mercury-sweep-2026-12-v1",
+    "from": "2012-01-02",
+    "to": "2026-12-11",
+    "trades": 1500,
+    "winPct": 47,
+    "portfolioReturnPct": -14.527730989805864,
+    "profitFactor": 1.0888827931471792,
+    "maxDrawdownPct": 51.34737392186748,
+    "avgR": 0.09566262711659321,
+    "expectancyR": 0.09566262711659321,
+    "feePct": 0.6,
+    "slippagePct": 0.2,
+    "equityStart": 1000000,
+    "equityEnd": 854722.6901019413
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "totalTrades": 202,
+  "winningTrades": 41,
+  "losingTrades": 161,
+  "breakevenTrades": 0,
+  "winRatePct": 20.3,
+  "lossRatePct": 79.7,
+  "grossProfit": 30188.59,
+  "grossLoss": 129186.5,
+  "netPnl": -98997.91,
+  "profitFactor": 0.2337,
+  "avgWin": 736.31,
+  "avgLoss": 802.4,
+  "expectancy": -490.09,
+  "maxDrawdownPct": 0,
+  "maxConsecutiveLosses": 23,
+  "ambiguousTrades": 4,
+  "uniqueSymbolsTraded": 140,
+  "symbolsWithAnyTrade": 140
+}

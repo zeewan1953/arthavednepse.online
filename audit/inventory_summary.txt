@@ -1,0 +1,7 @@
+symbols=504
+records=148994
+global_dates=455
+first=2024-12-18
+last=2026-12-18
+invalid_rows=1252
+total_missing_symbol_days=80326

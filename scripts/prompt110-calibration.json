@@ -1,0 +1,177 @@
+{
+  "generatedAt": "2026-12-12T23:07:14.818Z",
+  "scannedSymbols": 134,
+  "events": 5001,
+  "base": {
+    "n": 5001,
+    "sustainRate": 61.7,
+    "failureRate": 3.3
+  },
+  "ablation": [
+    {
+      "module": "volume",
+      "withModule": {
+        "n": 3469,
+        "sustainRate": 63,
+        "failureRate": 2.6
+      },
+      "withoutModule": {
+        "n": 1532,
+        "sustainRate": 58.6,
+        "failureRate": 4.8
+      },
+      "liftSustainPp": 1.3,
+      "failureReductionPp": 0.7
+    },
+    {
+      "module": "fib hold 0.382-0.618",
+      "withModule": {
+        "n": 0,
+        "sustainRate": null,
+        "failureRate": null
+      },
+      "withoutModule": {
+        "n": 5001,
+        "sustainRate": 61.7,
+        "failureRate": 3.3
+      },
+      "liftSustainPp": null,
+      "failureReductionPp": null
+    },
+    {
+      "module": "fib golden pocket",
+      "withModule": {
+        "n": 0,
+        "sustainRate": null,
+        "failureRate": null
+      },
+      "withoutModule": {
+        "n": 5001,
+        "sustainRate": 61.7,
+        "failureRate": 3.3
+      },
+      "liftSustainPp": null,
+      "failureReductionPp": null
+    },
+    {
+      "module": "pivot clear PP+R1",
+      "withModule": {
+        "n": 4813,
+        "sustainRate": 62.1,
+        "failureRate": 3
+      },
+      "withoutModule": {
+        "n": 188,
+        "sustainRate": 50,
+        "failureRate": 10.6
+      },
+      "liftSustainPp": 0.4,
+      "failureReductionPp": 0.3
+    },
+    {
+      "module": "confluence",
+      "withModule": {
+        "n": 7,
+        "sustainRate": null,
+        "failureRate": null
+      },
+      "withoutModule": {
+        "n": 4994,
+        "sustainRate": 61.6,
+        "failureRate": 3.3
+      },
+      "liftSustainPp": null,
+      "failureReductionPp": null
+    }
+  ],
+  "perRegime": {
+    "BULL": {
+      "volume": {
+        "n": 2813,
+        "sustainRate": 64.5,
+        "failureRate": 2
+      },
+      "fib hold 0.382-0.618": {
+        "n": 0,
+        "sustainRate": null,
+        "failureRate": null
+      },
+      "fib golden pocket": {
+        "n": 0,
+        "sustainRate": null,
+        "failureRate": null
+      },
+      "pivot clear PP+R1": {
+        "n": 3934,
+        "sustainRate": 63.6,
+        "failureRate": 2.4
+      },
+      "confluence": {
+        "n": 2,
+        "sustainRate": null,
+        "failureRate": null
+      }
+    },
+    "TRANSITION": {
+      "volume": {
+        "n": 189,
+        "sustainRate": 45.5,
+        "failureRate": 6.3
+      },
+      "fib hold 0.382-0.618": {
+        "n": 0,
+        "sustainRate": null,
+        "failureRate": null
+      },
+      "fib golden pocket": {
+        "n": 0,
+        "sustainRate": null,
+        "failureRate": null
+      },
+      "pivot clear PP+R1": {
+        "n": 274,
+        "sustainRate": 47.8,
+        "failureRate": 5.5
+      },
+      "confluence": {
+        "n": 1,
+        "sustainRate": null,
+        "failureRate": null
+      }
+    },
+    "BEAR": {
+      "volume": {
+        "n": 467,
+        "sustainRate": 61.2,
+        "failureRate": 4.9
+      },
+      "fib hold 0.382-0.618": {
+        "n": 0,
+        "sustainRate": null,
+        "failureRate": null
+      },
+      "fib golden pocket": {
+        "n": 0,
+        "sustainRate": null,
+        "failureRate": null
+      },
+      "pivot clear PP+R1": {
+        "n": 605,
+        "sustainRate": 58.8,
+        "failureRate": 6
+      },
+      "confluence": {
+        "n": 4,
+        "sustainRate": null,
+        "failureRate": null
+      }
+    }
+  },
+  "orderBlocks": {
+    "n": 269,
+    "respectRate": 0.9405204460966543,
+    "randomN": 174,
+    "randomRespectRate": 0.5804597701149425,
+    "verdict": "beats random by >5pp — candidate to keep (needs your confirmation)"
+  }
+}

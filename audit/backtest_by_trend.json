@@ -1,0 +1,29 @@
+[
+  {
+    "regime": "BULL",
+    "trades": 160,
+    "wins": 29,
+    "losses": 131,
+    "winRatePct": 18.13,
+    "netPnl": -80859.3,
+    "profitFactor": 0.219
+  },
+  {
+    "regime": "SIDEWAYS",
+    "trades": 41,
+    "wins": 12,
+    "losses": 29,
+    "winRatePct": 29.27,
+    "netPnl": -17751.73,
+    "profitFactor": 0.2975
+  },
+  {
+    "regime": "UNKNOWN",
+    "trades": 1,
+    "wins": 0,
+    "losses": 1,
+    "winRatePct": 0,
+    "netPnl": -386.88,
+    "profitFactor": 0
+  }
+]

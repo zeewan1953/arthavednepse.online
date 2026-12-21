@@ -1,0 +1,3899 @@
+{
+  "generatedAt": "2026-12-19T21:31:44.808Z",
+  "window": {
+    "from": "2020-01-01",
+    "to": "2026-12-11"
+  },
+  "baseline": {
+    "n": 59,
+    "winPct": 40.68,
+    "pf": 1.35,
+    "net": 9619.84,
+    "maxDd": 14.91
+  },
+  "readyAlert": {
+    "totalReady": 0,
+    "totalConfirmed": 0,
+    "totalFalse": 0,
+    "falseAlertRate": 0,
+    "stateCounts": {
+      "SCANNING": 0,
+      "APPROACHING_ZONE": 213627,
+      "READY_ALERT": 0,
+      "CONFIRMED_SIGNAL": 0,
+      "INVALIDATED": 4169
+    },
+    "scoreBuckets": {
+      "lt60": 0,
+      "60-74": 0,
+      "75-81": 0,
+      "gte82": 0
+    }
+  },
+  "perSymbol": [
+    {
+      "symbol": "ACLBSL",
+      "sector": "Microfinance",
+      "bars": 1171,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ADBL",
+      "sector": "Commercial Banks",
+      "bars": 2768,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ADLB",
+      "sector": "Microfinance",
+      "bars": 107,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "AHL",
+      "sector": "Hydro Power",
+      "bars": 710,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "AHPC",
+      "sector": "Hydro Power",
+      "bars": 2740,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "AIL",
+      "sector": "Non Life Insurance",
+      "bars": 479,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "AKBSL",
+      "sector": "Microfinance",
+      "bars": 120,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "AKJCL",
+      "sector": "Hydro Power",
+      "bars": 1493,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "AKPL",
+      "sector": "Hydro Power",
+      "bars": 1798,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ALBSL",
+      "sector": "Microfinance",
+      "bars": 1453,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ALICL",
+      "sector": "Life Insurance",
+      "bars": 2715,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "AMFI",
+      "sector": "Microfinance",
+      "bars": 177,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ANLB",
+      "sector": "Microfinance",
+      "bars": 688,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "APHL",
+      "sector": "Hydro Power",
+      "bars": 118,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "API",
+      "sector": "Hydro Power",
+      "bars": 2065,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "AVU",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "AVYAN",
+      "sector": "Microfinance",
+      "bars": 794,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BANDIPUR",
+      "sector": "Hotels And Tourism",
+      "bars": 233,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BARUN",
+      "sector": "Hydro Power",
+      "bars": 2011,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BBC",
+      "sector": "Tradings",
+      "bars": 1553,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BEDC",
+      "sector": "Hydro Power",
+      "bars": 669,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BFC",
+      "sector": "Finance",
+      "bars": 1555,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BGWT",
+      "sector": "Hydro Power",
+      "bars": 603,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BHBL",
+      "sector": "Development Banks",
+      "bars": 553,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BHCL",
+      "sector": "Hydro Power",
+      "bars": 263,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BHDC",
+      "sector": "Hydro Power",
+      "bars": 831,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BHL",
+      "sector": "Hydro Power",
+      "bars": 876,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BHPL",
+      "sector": "Hydro Power",
+      "bars": 748,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BJHL",
+      "sector": "Hydro Power",
+      "bars": 169,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BNHC",
+      "sector": "Hydro Power",
+      "bars": 942,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BNL",
+      "sector": "Manufacturing And Processing",
+      "bars": 480,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BNT",
+      "sector": "Manufacturing And Processing",
+      "bars": 1704,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BOKL",
+      "sector": "Commercial Banks",
+      "bars": 1053,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BPCL",
+      "sector": "Hydro Power",
+      "bars": 2625,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BPW",
+      "sector": "Microfinance",
+      "bars": 151,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BSL",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BSM",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "BUNGAL",
+      "sector": "Hydro Power",
+      "bars": 234,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CBBL",
+      "sector": "Microfinance",
+      "bars": 2570,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CBL",
+      "sector": "Commercial Banks",
+      "bars": 1454,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CCBL",
+      "sector": "Commercial Banks",
+      "bars": 1471,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CEFL",
+      "sector": "Finance",
+      "bars": 193,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CFCL",
+      "sector": "Finance",
+      "bars": 1987,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CFL",
+      "sector": "Finance",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CGH",
+      "sector": "Hotels And Tourism",
+      "bars": 1127,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CHCL",
+      "sector": "Hydro Power",
+      "bars": 2773,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CHDC",
+      "sector": "Investment",
+      "bars": 1060,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CHL",
+      "sector": "Hydro Power",
+      "bars": 1709,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CIT",
+      "sector": "Investment",
+      "bars": 2514,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CITY",
+      "sector": "Hotels And Tourism",
+      "bars": 668,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CKHL",
+      "sector": "Hydro Power",
+      "bars": 571,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CLI",
+      "sector": "Life Insurance",
+      "bars": 608,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CMB",
+      "sector": "Finance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CORBL",
+      "sector": "Development Banks",
+      "bars": 1629,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CREST",
+      "sector": "Life Insurance",
+      "bars": 334,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CYCL",
+      "sector": "Microfinance",
+      "bars": 720,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "CZBIL",
+      "sector": "Commercial Banks",
+      "bars": 2764,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "DBBL",
+      "sector": "Development Banks",
+      "bars": 817,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "DDBL",
+      "sector": "Microfinance",
+      "bars": 2525,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "DHEL",
+      "sector": "Hydro Power",
+      "bars": 235,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "DHPL",
+      "sector": "Hydro Power",
+      "bars": 1762,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "DLBS",
+      "sector": "Microfinance",
+      "bars": 748,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "DOLTI",
+      "sector": "Hydro Power",
+      "bars": 669,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "DORDI",
+      "sector": "Hydro Power",
+      "bars": 841,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "EBL",
+      "sector": "Commercial Banks",
+      "bars": 2772,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ECL",
+      "sector": "Manufacturing And Processing",
+      "bars": 91,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "EDBL",
+      "sector": "Development Banks",
+      "bars": 2338,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "EHPL",
+      "sector": "Hydro Power",
+      "bars": 759,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "EIC",
+      "sector": "Non Life Insurance",
+      "bars": 1203,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ENL",
+      "sector": "Investment",
+      "bars": 918,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "FHL",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "FMDBL",
+      "sector": "Microfinance",
+      "bars": 2401,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "FOWAD",
+      "sector": "Microfinance",
+      "bars": 1769,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GBBL",
+      "sector": "Development Banks",
+      "bars": 2537,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GBIME",
+      "sector": "Commercial Banks",
+      "bars": 2288,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GBLBS",
+      "sector": "Microfinance",
+      "bars": 1592,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GCIL",
+      "sector": "Manufacturing And Processing",
+      "bars": 633,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GFCL",
+      "sector": "Finance",
+      "bars": 2103,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GHL",
+      "sector": "Hydro Power",
+      "bars": 1354,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GIC",
+      "sector": "Non Life Insurance",
+      "bars": 347,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GILB",
+      "sector": "Microfinance",
+      "bars": 1635,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GLBSL",
+      "sector": "Microfinance",
+      "bars": 1390,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GLH",
+      "sector": "Hydro Power",
+      "bars": 1107,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GLICL",
+      "sector": "Life Insurance",
+      "bars": 1621,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GMFBS",
+      "sector": "Microfinance",
+      "bars": 1394,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GMFIL",
+      "sector": "Finance",
+      "bars": 1916,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GMLI",
+      "sector": "Life Insurance",
+      "bars": 364,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GRDBL",
+      "sector": "Development Banks",
+      "bars": 1841,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GRU",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GUFL",
+      "sector": "Finance",
+      "bars": 1777,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "GVL",
+      "sector": "Hydro Power",
+      "bars": 897,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HAMRO",
+      "sector": "Development Banks",
+      "bars": 332,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HATHY",
+      "sector": "Investment",
+      "bars": 604,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HBL",
+      "sector": "Commercial Banks",
+      "bars": 2544,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HBT",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HDHPC",
+      "sector": "Hydro Power",
+      "bars": 1253,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HDL",
+      "sector": "Manufacturing And Processing",
+      "bars": 1857,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HEI",
+      "sector": "Non Life Insurance",
+      "bars": 822,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HFIN",
+      "sector": "Hotels And Tourism",
+      "bars": 173,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HFL",
+      "sector": "Finance",
+      "bars": 333,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HHL",
+      "sector": "Hydro Power",
+      "bars": 824,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HIDCL",
+      "sector": "Investment",
+      "bars": 1944,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HIMSTAR",
+      "sector": "Hydro Power",
+      "bars": 257,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HLBSL",
+      "sector": "Microfinance",
+      "bars": 1749,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HLI",
+      "sector": "Life Insurance",
+      "bars": 661,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HPPL",
+      "sector": "Hydro Power",
+      "bars": 1729,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HRL",
+      "sector": "Others",
+      "bars": 564,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "HURJA",
+      "sector": "Hydro Power",
+      "bars": 1411,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ICFC",
+      "sector": "Finance",
+      "bars": 2523,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "IGI",
+      "sector": "Non Life Insurance",
+      "bars": 1649,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "IHL",
+      "sector": "Hydro Power",
+      "bars": 663,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ILBS",
+      "sector": "Microfinance",
+      "bars": 1383,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ILI",
+      "sector": "Life Insurance",
+      "bars": 637,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "JALPA",
+      "sector": "Microfinance",
+      "bars": 446,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "JBBL",
+      "sector": "Development Banks",
+      "bars": 2583,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "JBLB",
+      "sector": "Microfinance",
+      "bars": 1032,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "JFL",
+      "sector": "Finance",
+      "bars": 2405,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "JHAPA",
+      "sector": "Others",
+      "bars": 230,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "JLI",
+      "sector": "Life Insurance",
+      "bars": 241,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "JOSHI",
+      "sector": "Hydro Power",
+      "bars": 1415,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "JSLBB",
+      "sector": "Microfinance",
+      "bars": 1864,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "JSM",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KADBL",
+      "sector": "Development Banks",
+      "bars": 478,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KAHL",
+      "sector": "Hydro Power",
+      "bars": 102,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KBL",
+      "sector": "Commercial Banks",
+      "bars": 2592,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KBSH",
+      "sector": "Hydro Power",
+      "bars": 629,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KDL",
+      "sector": "Hotels And Tourism",
+      "bars": 710,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KHPL",
+      "sector": "Hydro Power",
+      "bars": 127,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KKHC",
+      "sector": "Hydro Power",
+      "bars": 1813,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KLBS",
+      "sector": "Microfinance",
+      "bars": 115,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KMCDB",
+      "sector": "Microfinance",
+      "bars": 2161,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KNBL",
+      "sector": "Development Banks",
+      "bars": 615,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KPCL",
+      "sector": "Hydro Power",
+      "bars": 1507,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KRBL",
+      "sector": "Development Banks",
+      "bars": 2178,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "KSBBL",
+      "sector": "Development Banks",
+      "bars": 431,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "LBBL",
+      "sector": "Development Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "LEC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "LFC",
+      "sector": "Finance",
+      "bars": 207,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "LGIL",
+      "sector": "Non Life Insurance",
+      "bars": 1432,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "LICN",
+      "sector": "Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "LLBS",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "LSL",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MABEL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MAKAR",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MANDU",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MATRI",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MBJC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MBL",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MCHL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MDB",
+      "sector": "Development Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MEGA",
+      "sector": "Commercial Banks",
+      "bars": 1083,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MEHL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MEL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MEN",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MEPDL",
+      "sector": "Hydro Power",
+      "bars": 73,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MERO",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MFIL",
+      "sector": "Finance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MHCL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MHL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MHNL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MKCL",
+      "sector": "Others",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MKHC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MKHL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MKJC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MKLB",
+      "sector": "Microfinance",
+      "bars": 556,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MLBBL",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MLBL",
+      "sector": "Development Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MLBS",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MLBSL",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MMFDB",
+      "sector": "Microfinance",
+      "bars": 1210,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MMKJL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MNBBL",
+      "sector": "Development Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MPFL",
+      "sector": "Finance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MSHL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MSLB",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "MSMBS",
+      "sector": "Microfinance",
+      "bars": 783,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NABBC",
+      "sector": "Development Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NABIL",
+      "sector": "Commercial Banks",
+      "bars": 2767,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NADEP",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NAGRO",
+      "sector": "Microfinance",
+      "bars": 62,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NBB",
+      "sector": "Commercial Banks",
+      "bars": 1600,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NBBL",
+      "sector": "Microfinance",
+      "bars": 612,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NBBU",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NBL",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NCCB",
+      "sector": "Commercial Banks",
+      "bars": 1493,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NCDB",
+      "sector": "Development Banks",
+      "bars": 429,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NESDO",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NFD",
+      "sector": "Others",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NFS",
+      "sector": "Finance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NGPL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NHDL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NHPC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NICA",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NICL",
+      "sector": "Non Life Insurance",
+      "bars": 2362,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NICLBSL",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NIFRA",
+      "sector": "Investment",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NIL",
+      "sector": "Non Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NIMB",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NKU",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NLG",
+      "sector": "Non Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NLIC",
+      "sector": "Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NLICL",
+      "sector": "Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NLO",
+      "sector": "Manufacturing And Processing",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NMB",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NMBMF",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NMFBS",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NMIC",
+      "sector": "Non Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NMLBBL",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NRIC",
+      "sector": "Others",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NRM",
+      "sector": "Others",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NRN",
+      "sector": "Investment",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NSLB",
+      "sector": "Microfinance",
+      "bars": 528,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NSM",
+      "sector": "Finance",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NTC",
+      "sector": "Others",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NTL",
+      "sector": "Tradings",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NUBL",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NVG",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NWC",
+      "sector": "Tradings",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NWCL",
+      "sector": "Others",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "NYADI",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ODBL",
+      "sector": "Development Banks",
+      "bars": 248,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "OHL",
+      "sector": "Hotels And Tourism",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "OMPL",
+      "sector": "Manufacturing And Processing",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PCBL",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PCIL",
+      "sector": "Manufacturing And Processing",
+      "bars": 157,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PFL",
+      "sector": "Finance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PHCL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PICL",
+      "sector": "Non Life Insurance",
+      "bars": 1315,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PMHPL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PMLI",
+      "sector": "Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PPCL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PPL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PRIN",
+      "sector": "Non Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PROFL",
+      "sector": "Finance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PRVU",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PURBL",
+      "sector": "Development Banks",
+      "bars": 710,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "PURE",
+      "sector": "Others",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RADHI",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RAWA",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RBCL",
+      "sector": "Non Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RFPL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RHGCL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RHPL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RIDI",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RJM",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RLEL",
+      "sector": "Hydro Power",
+      "bars": 165,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RLFL",
+      "sector": "Finance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RLI",
+      "sector": "Life Insurance",
+      "bars": 416,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RMDC",
+      "sector": "Microfinance",
+      "bars": 1592,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RNLI",
+      "sector": "Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RRHP",
+      "sector": "Hydro Power",
+      "bars": 592,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RSDC",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RSML",
+      "sector": "Manufacturing And Processing",
+      "bars": 183,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RULB",
+      "sector": "Microfinance",
+      "bars": 265,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "RURU",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SABBL",
+      "sector": "Development Banks",
+      "bars": 183,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SABSL",
+      "sector": "Microfinance",
+      "bars": 891,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SADBL",
+      "sector": "Development Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SAGAR",
+      "sector": "Manufacturing And Processing",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SAHAS",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SAIL",
+      "sector": "Manufacturing And Processing",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SALICO",
+      "sector": "Non Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SANIMA",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SANVI",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SAPDBL",
+      "sector": "Development Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SAPIL",
+      "sector": "Manufacturing And Processing",
+      "bars": 72,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SARBTM",
+      "sector": "Manufacturing And Processing",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SBBLJ",
+      "sector": "Development Banks",
+      "bars": 534,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SBI",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SBL",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SBPP",
+      "sector": "Manufacturing And Processing",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SCB",
+      "sector": "Commercial Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SDESI",
+      "sector": "Microfinance",
+      "bars": 409,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SFC",
+      "sector": "Finance",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SFCL",
+      "sector": "Finance",
+      "bars": 167,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SFFIL",
+      "sector": "Finance",
+      "bars": 417,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SGHC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SGHL",
+      "sector": "Hydro Power",
+      "bars": 102,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SGIC",
+      "sector": "Non Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SHBL",
+      "sector": "Development Banks",
+      "bars": 121,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SHEL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SHINE",
+      "sector": "Development Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SHIVM",
+      "sector": "Manufacturing And Processing",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SHL",
+      "sector": "Hotels And Tourism",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SHLB",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SHPC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SICL",
+      "sector": "Non Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SIFC",
+      "sector": "Finance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SIKLES",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SIL",
+      "sector": "Non Life Insurance",
+      "bars": 1457,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SINDU",
+      "sector": "Development Banks",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SIPD",
+      "sector": "Hydro Power",
+      "bars": 157,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SJCL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SJLIC",
+      "sector": "Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SKBBL",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SKHEL",
+      "sector": "Hydro Power",
+      "bars": 165,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SKHL",
+      "sector": "Hydro Power",
+      "bars": 167,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SLBBL",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SLBS",
+      "sector": "Microfinance",
+      "bars": 499,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SLBSL",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SMATA",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SMB",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SMFBS",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SMFDB",
+      "sector": "Microfinance",
+      "bars": 1296,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SMH",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SMHL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SMJC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SMPDA",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SNLI",
+      "sector": "Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SNORL",
+      "sector": "Hydro Power",
+      "bars": 106,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SOHL",
+      "sector": "Hydro Power",
+      "bars": 172,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SONA",
+      "sector": "Manufacturing And Processing",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SOPL",
+      "sector": "Manufacturing And Processing",
+      "bars": 120,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SPARS",
+      "sector": "Microfinance",
+      "bars": 224,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SPC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SPDL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SPHL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SPIL",
+      "sector": "Non Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SPL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SRBL",
+      "sector": "Commercial Banks",
+      "bars": 1934,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SRLI",
+      "sector": "Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SRS",
+      "sector": "Manufacturing And Processing",
+      "bars": 222,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SSHL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "STC",
+      "sector": "Tradings",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SWASTIK",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SWBBL",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SWMF",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SYFL",
+      "sector": "Finance",
+      "bars": 398,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "SYPNL",
+      "sector": "Manufacturing And Processing",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "TAMOR",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "TMDBL",
+      "sector": "Development Banks",
+      "bars": 152,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "TPC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "TPKHL",
+      "sector": "Hydro Power",
+      "bars": 110,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "TRH",
+      "sector": "Hotels And Tourism",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "TSHL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "TTL",
+      "sector": "Others",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "TVCL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "UAIL",
+      "sector": "Non Life Insurance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "UFL",
+      "sector": "Finance",
+      "bars": 760,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "UHEWA",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ULBSL",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ULHC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "ULI",
+      "sector": "Life Insurance",
+      "bars": 198,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "UMHL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "UMRH",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "UNHPL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "UNL",
+      "sector": "Manufacturing And Processing",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "UNLB",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "UPCL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "UPPER",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "USHEC",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "USHL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "USLB",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "VLBS",
+      "sector": "Microfinance",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "VLUCL",
+      "sector": "Hydro Power",
+      "bars": 216,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "WNLB",
+      "sector": "Microfinance",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "YHL",
+      "sector": "Hotels And Tourism",
+      "bars": 215,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    },
+    {
+      "symbol": "YMHL",
+      "sector": "Hydro Power",
+      "bars": 110,
+      "readyAlerts": 0,
+      "confirmed": 0,
+      "falseAlerts": 0,
+      "falseAlertRate": 0,
+      "avgLeadBars": null
+    }
+  ],
+  "config": {
+    "swingLookback": 2,
+    "atrPeriod": 14,
+    "zoneToleranceAtr": 0.5,
+    "entryMinPct": 0.005,
+    "entryMaxPct": 0.015,
+    "momentumDecelBars": 3,
+    "volumeDropPct": 0.15,
+    "gateScore": 75,
+    "drawdownGateScore": 82,
+    "falseAlertWindowBars": 10
+  },
+  "walkForward": {
+    "windows": [
+      {
+        "oosStart": "2021-03-20",
+        "oosEnd": "2021-06-18",
+        "n": 3,
+        "wr": 66.67,
+        "pf": 0.5,
+        "passWr": true,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2021-04-19",
+        "oosEnd": "2021-07-18",
+        "n": 3,
+        "wr": 66.67,
+        "pf": 0.5,
+        "passWr": true,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2021-05-19",
+        "oosEnd": "2021-08-17",
+        "n": 4,
+        "wr": 50,
+        "pf": 0.22,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2021-06-18",
+        "oosEnd": "2021-09-16",
+        "n": 1,
+        "wr": 0,
+        "pf": 0,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2021-07-18",
+        "oosEnd": "2021-10-16",
+        "n": 1,
+        "wr": 0,
+        "pf": 0,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2024-05-03",
+        "oosEnd": "2024-08-01",
+        "n": 11,
+        "wr": 100,
+        "pf": null,
+        "passWr": true,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2024-06-02",
+        "oosEnd": "2024-08-31",
+        "n": 11,
+        "wr": 100,
+        "pf": null,
+        "passWr": true,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2024-07-02",
+        "oosEnd": "2024-09-30",
+        "n": 11,
+        "wr": 100,
+        "pf": null,
+        "passWr": true,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2024-10-30",
+        "oosEnd": "2025-01-28",
+        "n": 1,
+        "wr": 0,
+        "pf": 0,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2024-11-29",
+        "oosEnd": "2025-02-27",
+        "n": 1,
+        "wr": 0,
+        "pf": 0,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2024-12-29",
+        "oosEnd": "2025-03-29",
+        "n": 1,
+        "wr": 0,
+        "pf": 0,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2025-04-28",
+        "oosEnd": "2025-07-27",
+        "n": 2,
+        "wr": 50,
+        "pf": 0.78,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2025-05-28",
+        "oosEnd": "2025-08-26",
+        "n": 3,
+        "wr": 33.33,
+        "pf": 0.19,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2025-06-27",
+        "oosEnd": "2025-09-25",
+        "n": 4,
+        "wr": 25,
+        "pf": 0.08,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2025-07-27",
+        "oosEnd": "2025-10-25",
+        "n": 2,
+        "wr": 0,
+        "pf": 0,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2025-08-26",
+        "oosEnd": "2025-11-24",
+        "n": 1,
+        "wr": 0,
+        "pf": 0,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2025-11-24",
+        "oosEnd": "2026-02-22",
+        "n": 9,
+        "wr": 11.11,
+        "pf": 0.14,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2025-12-24",
+        "oosEnd": "2026-03-24",
+        "n": 18,
+        "wr": 5.56,
+        "pf": 0.07,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2026-01-23",
+        "oosEnd": "2026-04-23",
+        "n": 18,
+        "wr": 5.56,
+        "pf": 0.07,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2026-02-22",
+        "oosEnd": "2026-05-23",
+        "n": 10,
+        "wr": 0,
+        "pf": 0,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2026-03-24",
+        "oosEnd": "2026-06-22",
+        "n": 2,
+        "wr": 0,
+        "pf": 0,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2026-04-23",
+        "oosEnd": "2026-07-22",
+        "n": 2,
+        "wr": 0,
+        "pf": 0,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2026-05-23",
+        "oosEnd": "2026-08-21",
+        "n": 2,
+        "wr": 0,
+        "pf": 0,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2026-06-22",
+        "oosEnd": "2026-09-20",
+        "n": 2,
+        "wr": 50,
+        "pf": 0.52,
+        "passWr": false,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2026-07-22",
+        "oosEnd": "2026-10-20",
+        "n": 6,
+        "wr": 66.67,
+        "pf": 1.44,
+        "passWr": true,
+        "passPf": false,
+        "lowSample": true
+      },
+      {
+        "oosStart": "2026-08-21",
+        "oosEnd": "2026-11-19",
+        "n": 11,
+        "wr": 54.55,
+        "pf": 3.32,
+        "passWr": false,
+        "passPf": true,
+        "lowSample": true
+      }
+    ],
+    "pass": 0,
+    "allPass": false
+  },
+  "monteCarlo": {
+    "runs": 10000,
+    "seed": 42,
+    "p5MaxDd": 4.197066630351387,
+    "pass": true
+  }
+}

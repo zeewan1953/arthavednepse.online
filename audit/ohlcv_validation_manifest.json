@@ -1,0 +1,17 @@
+{
+  "inputRows": 148994,
+  "valid": 139983,
+  "warning": 7226,
+  "suspicious": 533,
+  "invalid": 1252,
+  "quarantineRows": 1252,
+  "cleanedRows": 147742,
+  "reasonCounts": {
+    "FLAT_OHLC_WARNING": 7282,
+    "CIRCUIT_OR_CORP_ACTION_SUSPICIOUS": 544,
+    "HIGH_LT_O_OR_C": 713,
+    "LOW_GT_O_OR_C": 539
+  },
+  "inputHash": "d000f949407daabe7ad74e5e642f639322097d69d86ddd3e2894eefd3477d848\nrows=148994",
+  "scriptVersion": "audit-validate-1.0"
+}

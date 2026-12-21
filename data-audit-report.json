@@ -1,0 +1,144 @@
+{
+  "generatedAt": "2026-12-16T04:09:10.986Z",
+  "symbols": 807,
+  "stocks": 635,
+  "totalOhlcvRows": 629158,
+  "distinctTradeDays": 6656,
+  "dateRange": [
+    "1997-07-20",
+    "2026-12-15"
+  ],
+  "nullVolumeRows": 12322,
+  "zeroVolumeRows": 36087,
+  "duplicateSymbolDateRows": 0,
+  "stocksWithBars": 494,
+  "stocksWithoutBars": 141,
+  "perStockBars": {
+    "min": 9,
+    "max": 3413,
+    "avg": 1024.2
+  },
+  "stocksWithUnder21Bars": 50,
+  "thinSample": [
+    {
+      "symbol": "AVU",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "BSL",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "BSM",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "CFL",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "CITPO",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "CLIP",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "CRESTP",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "DLBSP",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "FHL",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "GBLBSP",
+      "bars": 15,
+      "first": "2020-12-28",
+      "last": "2025-12-22"
+    },
+    {
+      "symbol": "GLBSLP",
+      "bars": 9,
+      "first": "2026-11-30",
+      "last": "2026-12-10"
+    },
+    {
+      "symbol": "GMLIP",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "GRU",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "HBT",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "HLBSLP",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "HRLP",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "JSM",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "KSBBLPNP",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "LLBSPO",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    },
+    {
+      "symbol": "MBLPNP",
+      "bars": 10,
+      "first": "2026-12-02",
+      "last": "2026-12-15"
+    }
+  ]
+}

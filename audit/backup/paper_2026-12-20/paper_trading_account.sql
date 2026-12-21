@@ -1,0 +1,1 @@
+INSERT INTO paper_trading_account (id,user_id,cash_balance,starting_balance,created_at,reset_count,last_reset_at) VALUES (1,'default',1000000,1000000,1796767438344,2,1797053725463);

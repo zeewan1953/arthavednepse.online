@@ -1,0 +1,2692 @@
+/* ── NEPAL AI MEDIA FACTORY-style cosmic universe theme for ARTHAVED NEPSE ──
+
+   Self-contained dark cosmic section. Scoped inside .cosmic so it never
+
+   touches the existing light/dark app theme. */
+
+
+
+.cosmic {
+
+  --c-bg: #03040a;
+
+  --c-navy: #070d1b;
+
+  --c-blue: #101a35;
+
+  --c-purple: #7654d6;
+
+  --c-cyan: #55ddf4;
+
+  --c-softblue: #648dff;
+
+  --c-text: #f4f6ff;
+
+  --c-muted: #9ca8c5;
+
+  position: relative;
+
+  isolation: isolate;
+
+  overflow: hidden;
+
+  width: 100%;
+
+  border-radius: 20px;
+
+  border: 1px solid rgba(120, 140, 220, 0.24);
+
+  background:
+
+    radial-gradient(1100px 620px at 14% 8%, rgba(118, 84, 214, 0.24), transparent 62%),
+
+    radial-gradient(900px 560px at 88% 92%, rgba(85, 221, 244, 0.18), transparent 62%),
+
+    linear-gradient(180deg, #03040a 0%, #070d1b 55%, #050812 100%);
+
+  color: var(--c-text);
+
+  box-shadow: 0 20px 60px rgba(3, 4, 10, 0.35);
+
+  min-height: 0;
+
+  display: flex;
+
+  align-items: stretch;
+
+  isolation: isolate;
+
+}
+
+
+
+/* Static deep-space backdrop image layer (procedural star dust, no seam). */
+
+.cosmic::before {
+
+  content: "";
+
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 0;
+
+  background-image:
+
+    radial-gradient(1px 1px at 12% 24%, rgba(255, 255, 255, 0.8), transparent 60%),
+
+    radial-gradient(1px 1px at 72% 14%, rgba(200, 220, 255, 0.7), transparent 60%),
+
+    radial-gradient(1.2px 1.2px at 38% 68%, rgba(255, 255, 255, 0.65), transparent 60%),
+
+    radial-gradient(1px 1px at 86% 58%, rgba(190, 210, 255, 0.7), transparent 60%),
+
+    radial-gradient(1px 1px at 56% 88%, rgba(255, 255, 255, 0.6), transparent 60%),
+
+    radial-gradient(1.4px 1.4px at 22% 84%, rgba(210, 190, 255, 0.6), transparent 60%),
+
+    radial-gradient(1px 1px at 92% 34%, rgba(255, 255, 255, 0.55), transparent 60%),
+
+    radial-gradient(1px 1px at 6% 56%, rgba(160, 220, 255, 0.6), transparent 60%);
+
+  background-size: 520px 420px, 640px 520px, 480px 460px, 720px 540px, 560px 500px, 680px 620px, 600px 440px, 540px 480px;
+
+  opacity: 0.85;
+
+  pointer-events: none;
+
+}
+
+
+
+.starfield {
+
+  position: absolute;
+
+  inset: 0;
+
+  width: 100%;
+
+  height: 100%;
+
+  z-index: 1;
+
+  pointer-events: none;
+
+}
+
+
+
+/* Immediate twinkling star layer: shows the starry sky before any JS loads. */
+
+.starCss {
+
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 0;
+
+  pointer-events: none;
+
+  background-image:
+
+    radial-gradient(1.2px 1.2px at 10% 18%, #fff, transparent 60%),
+
+    radial-gradient(1px 1px at 28% 42%, #dce8ff, transparent 60%),
+
+    radial-gradient(1.4px 1.4px at 44% 12%, #fff, transparent 60%),
+
+    radial-gradient(1px 1px at 62% 34%, #cfe0ff, transparent 60%),
+
+    radial-gradient(1.2px 1.2px at 78% 22%, #fff, transparent 60%),
+
+    radial-gradient(1px 1px at 90% 52%, #e6dcff, transparent 60%),
+
+    radial-gradient(1.3px 1.3px at 16% 72%, #fff, transparent 60%),
+
+    radial-gradient(1px 1px at 36% 86%, #dce8ff, transparent 60%),
+
+    radial-gradient(1.2px 1.2px at 58% 76%, #fff, transparent 60%),
+
+    radial-gradient(1px 1px at 74% 88%, #cfe0ff, transparent 60%),
+
+    radial-gradient(1.4px 1.4px at 88% 70%, #fff, transparent 60%),
+
+    radial-gradient(1px 1px at 50% 54%, #fff, transparent 60%),
+
+    radial-gradient(1px 1px at 6% 94%, #e6dcff, transparent 60%),
+
+    radial-gradient(1.2px 1.2px at 96% 8%, #fff, transparent 60%);
+
+  background-size: 300px 240px, 380px 300px, 420px 280px, 340px 320px, 460px 360px, 320px 260px, 400px 320px, 440px 280px, 360px 340px, 480px 380px, 300px 280px, 520px 420px, 440px 360px, 360px 300px;
+
+  animation: starTwinkle 5.5s ease-in-out infinite alternate;
+
+}
+
+@keyframes starTwinkle {
+
+  0% { opacity: 0.5; }
+
+  50% { opacity: 0.95; }
+
+  100% { opacity: 0.65; }
+
+}
+
+
+
+/* Slow evolving nebula clouds */
+
+.nebula {
+
+  position: absolute;
+
+  border-radius: 50%;
+
+  filter: blur(64px);
+
+  pointer-events: none;
+
+  z-index: 0;
+
+  will-change: transform, opacity;
+
+  mix-blend-mode: screen;
+
+}
+
+.nebulaA {
+
+  width: 62%;
+
+  height: 62%;
+
+  left: -14%;
+
+  top: -18%;
+
+  background: radial-gradient(circle at 50% 50%, rgba(118, 84, 214, 0.5), rgba(70, 60, 180, 0.22) 48%, transparent 72%);
+
+  animation: nebulaDriftA 42s ease-in-out infinite alternate;
+
+}
+
+.nebulaB {
+
+  width: 56%;
+
+  height: 58%;
+
+  right: -12%;
+
+  top: 4%;
+
+  background: radial-gradient(circle at 50% 50%, rgba(85, 221, 244, 0.34), rgba(100, 141, 255, 0.2) 46%, transparent 72%);
+
+  animation: nebulaDriftB 50s ease-in-out infinite alternate;
+
+}
+
+.nebulaC {
+
+  width: 70%;
+
+  height: 58%;
+
+  left: 16%;
+
+  bottom: -26%;
+
+  background: radial-gradient(circle at 50% 50%, rgba(100, 141, 255, 0.34), rgba(118, 84, 214, 0.2) 45%, transparent 72%);
+
+  animation: nebulaDriftC 58s ease-in-out infinite alternate;
+
+}
+
+.vignette {
+
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 2;
+
+  pointer-events: none;
+
+  background: radial-gradient(ellipse at 50% 48%, transparent 45%, rgba(3, 4, 10, 0.6) 100%);
+
+}
+
+
+
+@keyframes nebulaDriftA {
+
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
+
+  100% { transform: translate3d(8%, 6%, 0) scale(1.16); opacity: 1; }
+
+}
+
+@keyframes nebulaDriftB {
+
+  0% { transform: translate3d(0, 0, 0) scale(1.05); opacity: 0.7; }
+
+  100% { transform: translate3d(-9%, 8%, 0) scale(1.18); opacity: 0.95; }
+
+}
+
+@keyframes nebulaDriftC {
+
+  0% { transform: translate3d(-4%, 0, 0) scale(1); opacity: 0.65; }
+
+  100% { transform: translate3d(6%, -8%, 0) scale(1.14); opacity: 0.9; }
+
+}
+
+
+
+.inner {
+
+  position: relative;
+
+  z-index: 3;
+
+  width: 100%;
+
+  max-width: 900px;
+
+  margin: 0 auto;
+
+  padding: clamp(10px, 1.8vw, 20px) clamp(12px, 2vw, 22px) clamp(14px, 2vw, 22px);
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: clamp(8px, 1.2vw, 13px);
+
+  justify-content: flex-start;
+
+}
+
+
+
+.head {
+
+  text-align: center;
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 2px;
+
+  align-items: center;
+
+}
+
+.eyebrow {
+
+  font-size: 9px;
+
+  letter-spacing: 0.3em;
+
+  text-transform: uppercase;
+
+  font-weight: 700;
+
+  color: var(--c-cyan);
+
+  opacity: 0.9;
+
+}
+
+.title {
+
+  font-family: var(--font-space, "Space Grotesk", system-ui, sans-serif);
+
+  font-size: clamp(18px, 2.4vw, 27px);
+
+  font-weight: 700;
+
+  letter-spacing: -0.01em;
+
+  line-height: 1.05;
+
+  background: linear-gradient(180deg, #ffffff 20%, #b9c7f2 100%);
+
+  -webkit-background-clip: text;
+
+  background-clip: text;
+
+  color: transparent;
+
+}
+
+.hint {
+
+  font-size: clamp(10px, 1.1vw, 12px);
+
+  color: var(--c-muted);
+
+  max-width: 46ch;
+
+  line-height: 1.35;
+
+}
+
+
+
+/* 3 × 3 square planet grid (nine Solar System objects) */
+
+.grid {
+
+  position: relative;
+
+  display: grid;
+
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  grid-template-rows: repeat(3, auto);
+
+  gap: clamp(1px, 0.4vw, 4px);
+
+  justify-items: center;
+
+  align-items: center;
+
+  max-width: 336px;
+
+  width: 100%;
+
+  margin: 0 auto;
+
+  padding: 2px;
+
+  perspective: 900px;
+
+  transform-style: preserve-3d;
+
+  transform: rotateX(calc(var(--my, 0) * -3.5deg)) rotateY(calc(var(--mx, 0) * 3.5deg));
+
+  transition: transform 160ms ease-out;
+
+  will-change: transform;
+
+}
+
+
+
+.slot {
+
+  position: relative;
+
+  z-index: 1;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  gap: 2px;
+
+  width: 100%;
+
+  cursor: pointer;
+
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 0.75, 0.2, 1), filter 0.25s ease;
+
+  transform: translate3d(calc(var(--mx, 0) * -5px * var(--depth, 1)), calc(var(--my, 0) * -4px * var(--depth, 1)), 0);
+
+}
+
+
+
+.planetBtn {
+
+  position: relative;
+
+  display: block;
+
+  width: clamp(38px, 5.4vw, 62px);
+
+  aspect-ratio: 1 / 1;
+
+  border-radius: 50%;
+
+  border: 0;
+
+  padding: 0;
+
+  background: transparent;
+
+  cursor: pointer;
+
+  outline: none;
+
+  -webkit-tap-highlight-color: transparent;
+
+  touch-action: manipulation;
+
+  transition: transform 240ms cubic-bezier(0.22, 0.8, 0.25, 1), filter 240ms ease;
+
+  transform: translateZ(0) scale(1);
+
+  will-change: transform;
+
+}
+
+
+
+.halo {
+
+  position: absolute;
+
+  inset: -16%;
+
+  border-radius: 50%;
+
+  background: radial-gradient(circle at 50% 50%, var(--accent, #55ddf4) 0%, transparent 64%);
+
+  opacity: 0.1;
+
+  filter: blur(18px);
+
+  transition: opacity 240ms ease, transform 240ms ease;
+
+  pointer-events: none;
+
+}
+
+
+
+.orb {
+
+  position: absolute;
+
+  inset: 0;
+
+  border-radius: 50%;
+
+  overflow: visible;
+
+  /* Stable planet-like backdrop so the orb never looks empty before WebGL loads. */
+
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.16), rgba(90, 120, 200, 0.12) 42%, rgba(10, 16, 36, 0.55) 78%, rgba(3, 4, 10, 0.85) 100%);
+
+  transition: filter 240ms ease;
+
+}
+
+.orbInner {
+
+  position: absolute;
+
+  inset: 0;
+
+}
+
+
+
+/* Hover (mouse) + armed (touch) highlight */
+
+@media (hover: hover) {
+
+  .planetBtn:hover,
+
+  .planetBtn:focus-visible {
+
+    transform: scale(1.12) translateY(-4px);
+
+  }
+
+  .planetBtn:hover .halo,
+
+  .planetBtn:focus-visible .halo {
+
+    opacity: 0.32;
+
+    transform: scale(1.08);
+
+  }
+
+  .planetBtn:hover .orb,
+
+  .planetBtn:focus-visible .orb {
+
+    filter: brightness(1.14);
+
+  }
+
+}
+
+
+
+.armed .planetBtn,
+
+.planetBtn:focus-visible {
+
+  transform: scale(1.1) translateY(-3px);
+
+}
+
+.armed .halo {
+
+  opacity: 0.3;
+
+  transform: scale(1.06);
+
+}
+
+.armed .orb {
+
+  filter: brightness(1.12);
+
+}
+
+
+
+.planetBtn:focus-visible {
+
+  box-shadow: 0 0 0 2px #03040a, 0 0 0 4px var(--accent, #55ddf4);
+
+}
+
+
+
+.label {
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  gap: 1px;
+
+  text-align: center;
+
+  min-height: 28px;
+
+}
+
+.name {
+
+  font-family: var(--font-space, "Space Grotesk", system-ui, sans-serif);
+
+  font-size: clamp(8px, 0.95vw, 10px);
+
+  font-weight: 700;
+
+  letter-spacing: 0.18em;
+
+  color: var(--c-text);
+
+  padding-left: 0.18em;
+
+}
+
+.topic {
+
+  font-size: clamp(7px, 0.8vw, 9px);
+
+  font-weight: 500;
+
+  letter-spacing: 0.08em;
+
+  color: var(--c-muted, rgba(226,232,240,0.7));
+
+  text-transform: capitalize;
+
+  margin-top: 1px;
+
+}
+
+
+
+.dept {
+
+  max-width: 100%;
+
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+
+  font-size: clamp(8px, 0.95vw, 10px);
+
+  font-weight: 500;
+
+  color: var(--c-muted);
+
+  letter-spacing: 0.01em;
+
+}
+
+.stat {
+
+  margin-top: 1px;
+
+  max-width: 100%;
+
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+
+  font-size: clamp(7.5px, 0.9vw, 9.5px);
+
+  font-weight: 600;
+
+  font-variant-numeric: tabular-nums;
+
+  letter-spacing: 0.01em;
+
+  color: var(--c-cyan, #55ddf4);
+
+  opacity: 0.92;
+
+}
+
+.enter {
+
+  margin-top: 4px;
+
+  padding: 3px 10px;
+
+  border-radius: 999px;
+
+  border: 1px solid rgba(85, 221, 244, 0.45);
+
+  background: rgba(85, 221, 244, 0.12);
+
+  color: #dff8ff;
+
+  font-size: 10px;
+
+  font-weight: 700;
+
+  letter-spacing: 0.06em;
+
+  cursor: pointer;
+
+  -webkit-tap-highlight-color: transparent;
+
+  touch-action: manipulation;
+
+  animation: enterPop 260ms ease both;
+
+}
+
+.enter:hover {
+
+  background: rgba(85, 221, 244, 0.22);
+
+}
+
+@keyframes enterPop {
+
+  from { opacity: 0; transform: translateY(4px) scale(0.96); }
+
+  to { opacity: 1; transform: translateY(0) scale(1); }
+
+}
+
+
+
+/* ── Click zoom (planet pops toward camera, others fade) ── */
+
+.zooming .slot {
+
+  opacity: 0.12;
+
+  filter: blur(2px);
+
+  transform: scale(0.9);
+
+}
+
+.zooming .slotSelected {
+
+  opacity: 1;
+
+  filter: none;
+
+  z-index: 5;
+
+  transform: translate3d(0, 0, 0) scale(1.65);
+
+  transition: transform 0.35s cubic-bezier(0.22, 0.8, 0.2, 1), opacity 0.25s ease;
+
+}
+
+.zooming .slotSelected .planetBtn {
+
+  transform: scale(1.22);
+
+  transition: transform 0.35s cubic-bezier(0.22, 0.8, 0.2, 1);
+
+}
+
+.zooming .slotSelected .halo {
+
+  opacity: 0.5;
+
+  transform: scale(1.25);
+
+}
+
+.zooming .slotSelected .orb {
+
+  filter: brightness(1.2);
+
+}
+
+.zooming .head,
+
+.zooming .label {
+
+  opacity: 0.25;
+
+  transition: opacity 0.25s ease;
+
+}
+
+
+
+.zoomVeil {
+
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 4;
+
+  pointer-events: none;
+
+  opacity: 0;
+
+  background: radial-gradient(circle at 50% 48%, rgba(118, 84, 214, 0.22), rgba(3, 4, 10, 0.86) 72%);
+
+  transition: opacity 0.3s ease;
+
+}
+
+.zooming .zoomVeil {
+
+  opacity: 1;
+
+}
+
+
+
+/* Back / cancel control during zoom */
+
+.backBtn {
+
+  position: absolute;
+
+  z-index: 8;
+
+  top: 14px;
+
+  left: 14px;
+
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 6px;
+
+  padding: 7px 12px;
+
+  border-radius: 999px;
+
+  border: 1px solid rgba(156, 168, 197, 0.35);
+
+  background: rgba(7, 13, 27, 0.72);
+
+  color: var(--c-text);
+
+  font-size: 11px;
+
+  font-weight: 600;
+
+  letter-spacing: 0.03em;
+
+  cursor: pointer;
+
+  backdrop-filter: blur(8px);
+
+  animation: enterPop 260ms ease both;
+
+  -webkit-tap-highlight-color: transparent;
+
+}
+
+.backBtn:hover {
+
+  border-color: rgba(85, 221, 244, 0.6);
+
+  background: rgba(16, 26, 53, 0.9);
+
+}
+
+
+
+/* Market Movers inside the cosmic space (glass panel, not a plain app card) */
+
+.movers {
+
+  position: relative;
+
+  z-index: 3;
+
+  width: 100%;
+
+  max-width: 520px;
+
+  margin: 0 auto;
+
+  padding: 6px 8px;
+
+  border-radius: 12px;
+
+  border: 1px solid rgba(120, 140, 220, 0.28);
+
+  background: linear-gradient(180deg, rgba(10, 18, 40, 0.62), rgba(5, 9, 22, 0.72));
+
+  box-shadow: inset 0 0 36px rgba(85, 221, 244, 0.06), 0 14px 40px rgba(3, 4, 10, 0.4);
+
+  backdrop-filter: blur(10px);
+
+  transition: opacity 0.4s ease;
+
+}
+
+.zooming .movers {
+
+  opacity: 0.15;
+
+  pointer-events: none;
+
+}
+
+.moversHead {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 6px;
+
+  margin-bottom: 4px;
+
+}
+
+.moversTitle {
+
+  font-family: var(--font-space, "Space Grotesk", system-ui, sans-serif);
+
+  font-size: clamp(9px, 1vw, 11px);
+
+  font-weight: 700;
+
+  letter-spacing: 0.12em;
+
+  text-transform: uppercase;
+
+  color: var(--c-cyan);
+
+}
+
+.moversTabs {
+
+  display: flex;
+
+  gap: 4px;
+
+  flex-wrap: wrap;
+
+  justify-content: flex-end;
+
+}
+
+.moversTab {
+
+  padding: 2px 8px;
+
+  border-radius: 999px;
+
+  border: 1px solid rgba(156, 168, 197, 0.25);
+
+  background: rgba(16, 26, 53, 0.55);
+
+  color: var(--c-muted);
+
+  font-size: clamp(8px, 0.9vw, 10px);
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  outline: none;
+
+  -webkit-tap-highlight-color: transparent;
+
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+
+}
+
+.moversTab:hover {
+
+  color: var(--c-text);
+
+}
+
+.moversTabActive {
+
+  border-color: rgba(85, 221, 244, 0.55);
+
+  background: rgba(85, 221, 244, 0.16);
+
+  color: #dff8ff;
+
+}
+
+.moversList {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 0;
+
+  max-height: 128px;
+
+  overflow-y: auto;
+
+  overscroll-behavior: contain;
+
+  scrollbar-width: thin;
+
+  scrollbar-color: rgba(120, 140, 220, 0.4) transparent;
+
+}
+
+.moversList::-webkit-scrollbar {
+
+  width: 4px;
+
+}
+
+.moversList::-webkit-scrollbar-thumb {
+
+  background: rgba(120, 140, 220, 0.4);
+
+  border-radius: 4px;
+
+}
+
+.moversEmpty {
+
+  padding: 12px 0;
+
+  text-align: center;
+
+  font-size: 11px;
+
+  color: var(--c-muted);
+
+}
+
+.moverRow {
+
+  display: grid;
+
+  grid-template-columns: 1fr auto auto auto;
+
+  align-items: center;
+
+  gap: 6px;
+
+  padding: 1.5px 5px;
+
+  border-radius: 6px;
+
+  font-size: clamp(8.5px, 0.9vw, 10px);
+
+  text-decoration: none;
+
+  color: var(--c-text);
+
+  transition: background 0.2s ease;
+
+}
+
+.moverRow:hover {
+
+  background: rgba(85, 221, 244, 0.08);
+
+}
+
+.moverSym {
+
+  font-weight: 700;
+
+  letter-spacing: 0.02em;
+
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+
+}
+
+.moverLtp,
+
+.moverPt,
+
+.moverPct {
+
+  text-align: right;
+
+  font-variant-numeric: tabular-nums;
+
+}
+
+.moverLtp {
+
+  font-weight: 600;
+
+  color: #dbe4ff;
+
+}
+
+.moverPt {
+
+  min-width: 42px;
+
+  color: var(--c-muted);
+
+}
+
+.moverUp {
+
+  color: #6ee7b7;
+
+}
+
+.moverDown {
+
+  color: #fca5a5;
+
+}
+
+.moverPct {
+
+  min-width: 58px;
+
+  padding: 1px 5px;
+
+  border-radius: 5px;
+
+  font-weight: 700;
+
+  font-size: 0.92em;
+
+}
+
+.moverUpPill {
+
+  background: rgba(34, 197, 94, 0.16);
+
+  color: #86efac;
+
+}
+
+.moverDownPill {
+
+  background: rgba(248, 113, 113, 0.16);
+
+  color: #fca5a5;
+
+}
+
+
+
+/* Small screens: keep the 3 × 3 grid, shrink planets and labels */
+
+@media (max-width: 640px) {
+
+  .cosmic {
+
+    min-height: 0;
+
+    border-radius: 14px;
+
+  }
+
+  .inner {
+
+    max-width: 100%;
+
+    padding: 8px 6px 10px;
+
+    gap: 6px;
+
+  }
+
+  .head {
+
+    gap: 0;
+
+  }
+
+  .eyebrow {
+
+    font-size: 8px;
+
+    letter-spacing: 0.22em;
+
+  }
+
+  .title {
+
+    font-size: clamp(16px, 5vw, 22px);
+
+  }
+
+  .hint {
+
+    font-size: 9px;
+
+    max-width: 100%;
+
+    line-height: 1.3;
+
+  }
+
+  .grid {
+
+    max-width: min(100%, 360px);
+
+    gap: 0;
+
+    padding: 0;
+
+  }
+
+  .planetBtn {
+
+    width: clamp(58px, 18.6vw, 82px);
+
+  }
+
+  .slot {
+
+    gap: 1px;
+
+  }
+
+  .label {
+
+    min-height: 20px;
+
+    gap: 0;
+
+  }
+
+  .name {
+
+    font-size: 7.5px;
+
+    letter-spacing: 0.08em;
+
+    padding-left: 0.08em;
+
+  }
+
+  .dept {
+
+    font-size: 7px;
+
+    line-height: 1.1;
+
+  }
+
+  .stat {
+
+    font-size: 6.5px;
+
+  }
+
+  .enter {
+
+    margin-top: 1px;
+
+    padding: 1px 6px;
+
+    font-size: 8px;
+
+  }
+
+  .movers {
+
+    max-width: 100%;
+
+    padding: 5px 5px 6px;
+
+    border-radius: 10px;
+
+  }
+
+  .moversHead {
+
+    margin-bottom: 3px;
+
+    gap: 4px;
+
+  }
+
+  .moversTitle {
+
+    font-size: 8px;
+
+    letter-spacing: 0.08em;
+
+  }
+
+  .moversTab {
+
+    padding: 1px 6px;
+
+    font-size: 8px;
+
+  }
+
+  .moversList {
+
+    max-height: 102px;
+
+  }
+
+  .moverRow {
+
+    gap: 4px;
+
+    padding: 1px 3px;
+
+    font-size: 8.5px;
+
+  }
+
+  .moverPt {
+
+    min-width: 34px;
+
+  }
+
+  .moverPct {
+
+    min-width: 44px;
+
+    padding: 0.5px 3px;
+
+  }
+
+  .starfield {
+    display: none;
+  }
+
+  .cosmic * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .grid {
+    transform: none !important;
+    perspective: none !important;
+    will-change: auto !important;
+  }
+
+}
+
+
+
+/* Very small phones: keep everything inside the screen without sideways scroll */
+
+@media (max-width: 380px) {
+
+  .inner {
+
+    padding: 6px 4px 8px;
+
+    gap: 5px;
+
+  }
+
+  .grid {
+
+    max-width: min(100%, 260px);
+
+  }
+
+  .planetBtn {
+
+    width: clamp(44px, 15vw, 60px);
+
+  }
+
+  .name {
+
+    font-size: 7px;
+
+    letter-spacing: 0.04em;
+
+  }
+
+  .dept {
+
+    font-size: 6.5px;
+
+  }
+
+  .stat {
+
+    font-size: 6px;
+
+  }
+
+  .moversTab {
+
+    padding: 1px 4px;
+
+    font-size: 7.5px;
+
+  }
+
+  .moverRow {
+
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+
+    gap: 3px;
+
+    font-size: 8px;
+
+  }
+
+  .moverPct {
+
+    min-width: 40px;
+
+  }
+
+}
+
+
+
+/* Tablet default (641–1023px): medium size. */
+
+@media (min-width: 641px) and (max-width: 1023px) {
+
+  .grid {
+
+        max-width: 720px;
+  }
+
+  .planetBtn {
+
+    width: clamp(91px, 12vw, 139px);
+
+  }
+
+}
+
+
+
+/* Big desktop screens: scale the whole universe up so it does not look tiny. */
+
+@media (min-width: 1024px) and (min-height: 780px) {
+
+  .inner {
+
+    max-width: 1280px;
+
+    padding: clamp(18px, 2vw, 30px) clamp(16px, 2.5vw, 32px) clamp(18px, 2vw, 28px);
+
+    gap: clamp(12px, 1.4vw, 20px);
+
+  }
+
+  .head {
+
+    gap: 4px;
+
+  }
+
+  .eyebrow {
+
+    font-size: 11px;
+
+    letter-spacing: 0.34em;
+
+  }
+
+  .title {
+
+    font-size: clamp(26px, 2.4vw, 40px);
+
+  }
+
+  .hint {
+
+    font-size: clamp(11px, 1vw, 14px);
+
+    max-width: 52ch;
+
+  }
+
+  .grid {
+
+    max-width: 1080px;
+
+    gap: clamp(6px, 1vw, 14px);
+
+    padding: clamp(4px, 0.6vw, 10px);
+
+  }
+
+  .planetBtn {
+
+    width: clamp(144px, 11.4vw, 216px);
+
+  }
+
+  .slot {
+
+    gap: 6px;
+
+  }
+
+  .label {
+
+    min-height: 34px;
+
+    gap: 2px;
+
+  }
+
+  .name {
+
+    font-size: clamp(10px, 0.85vw, 12px);
+
+    letter-spacing: 0.22em;
+
+    padding-left: 0.22em;
+
+  }
+
+  .dept {
+
+    font-size: clamp(10px, 0.85vw, 12px);
+
+  }
+
+  .stat {
+
+    font-size: clamp(9px, 0.75vw, 11px);
+
+  }
+
+  .movers {
+
+    max-width: 720px;
+
+    padding: 10px 12px 12px;
+
+    border-radius: 16px;
+
+  }
+
+  .moversHead {
+
+    margin-bottom: 6px;
+
+  }
+
+  .moversTitle {
+
+    font-size: clamp(11px, 0.9vw, 14px);
+
+  }
+
+  .moversTab {
+
+    padding: 3px 10px;
+
+    font-size: clamp(9px, 0.75vw, 12px);
+
+  }
+
+  .moversList {
+
+    max-height: 190px;
+
+  }
+
+  .moverRow {
+
+    gap: 10px;
+
+    padding: 3px 8px;
+
+    font-size: clamp(10px, 0.8vw, 12.5px);
+
+  }
+
+  .moverPt {
+
+    min-width: 54px;
+
+  }
+
+  .moverPct {
+
+    min-width: 66px;
+
+    padding: 2px 6px;
+
+  }
+
+}
+
+
+
+/* Very large / 4K screens: one more step up. */
+
+@media (min-width: 1600px) and (min-height: 900px) {
+
+  .inner {
+
+    max-width: 1320px;
+
+  }
+
+  .grid {
+
+    max-width: 900px;
+
+  }
+
+  .planetBtn {
+
+    width: clamp(130px, 8vw, 184px);
+
+  }
+
+  .movers {
+
+    max-width: 820px;
+
+  }
+
+}
+
+
+
+/* WebGL canvas host fills the planet orb.
+
+   Canvas layers must never capture pointer events: the planet button owns the click. */
+
+.cosmic canvas {
+
+  pointer-events: none !important;
+
+}
+
+.canvasHost {
+
+  position: absolute;
+
+  inset: 0;
+
+  width: 100%;
+
+  height: 100%;
+
+  border-radius: 50%;
+
+  pointer-events: none;
+
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.14), rgba(90, 120, 200, 0.1) 42%, rgba(10, 16, 36, 0.5) 78%, rgba(3, 4, 10, 0.8) 100%);
+
+}
+
+.canvasLoading {
+
+  position: absolute;
+
+  inset: 0;
+
+  border-radius: 50%;
+
+  pointer-events: none;
+
+  background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.12), transparent 58%);
+
+}
+
+
+
+/* Reduced motion: stop drifting / scaling animations */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .nebulaA, .nebulaB, .nebulaC, .starCss, .grid {
+
+    animation: none;
+
+  }
+
+  .grid {
+
+    transform: none;
+
+  }
+
+  .slot, .planetBtn, .halo, .orb, .zoomVeil, .head, .label, .movers {
+
+    transition-duration: 0.01ms !important;
+
+  }
+
+}
+
+
+
+.index {
+
+  font-size: clamp(16px, 2vw, 24px);
+
+  font-weight: 700;
+
+  color: #ffffff;
+
+  letter-spacing: 0.02em;
+
+  margin-top: 2px;
+
+}
+
+
+
+/* Side panels flanking the planet grid (3D glass/holographic) */
+
+.layoutRow {
+
+  display: flex;
+
+  flex-direction: row;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: clamp(8px, 1.5vw, 18px);
+
+  width: 100%;
+
+}
+
+.sideCol {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: clamp(6px, 1vw, 12px);
+
+  flex: 0 0 auto;
+
+  max-width: 180px;
+
+}
+
+.glassPanel {
+
+  position: relative;
+
+  background: linear-gradient(135deg, rgba(56,189,248,0.08), rgba(124,58,237,0.06));
+
+  border: 1px solid rgba(56,189,248,0.25);
+
+  border-radius: 12px;
+
+  padding: 10px 12px;
+
+  backdrop-filter: blur(10px);
+
+  -webkit-backdrop-filter: blur(10px);
+
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
+
+  transform: translateZ(20px) rotateY(0deg);
+
+  transform-style: preserve-3d;
+
+  transition: transform 200ms ease, box-shadow 200ms ease;
+
+}
+
+.glassPanel:hover {
+
+  transform: translateZ(30px);
+
+  box-shadow: 0 12px 32px rgba(56,189,248,0.25), inset 0 1px 0 rgba(255,255,255,0.12);
+
+}
+
+.panelTitle {
+
+  font-size: 10px;
+
+  font-weight: 700;
+
+  letter-spacing: 0.18em;
+
+  text-transform: uppercase;
+
+  color: var(--c-accent, #38bdf8);
+
+  margin-bottom: 6px;
+
+}
+
+.panelBody {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 4px;
+
+}
+
+.panelLink {
+
+  font-size: 11px;
+
+  color: var(--c-text, #e2e8f0);
+
+  text-decoration: none;
+
+  padding: 2px 0;
+
+  transition: color 150ms ease;
+
+}
+
+.panelLink:hover {
+
+  color: var(--c-accent, #38bdf8);
+
+}
+
+
+
+@media (max-width: 768px) {
+
+  .layoutRow {
+
+    flex-direction: column;
+
+  }
+
+  .sideCol {
+
+    flex-direction: row;
+
+    flex-wrap: wrap;
+
+    max-width: 100%;
+
+    justify-content: center;
+
+  }
+
+  .glassPanel {
+
+    flex: 1 1 40%;
+
+    min-width: 120px;
+
+  }
+
+}
+
+
+
+/* Market Intelligence HUD — floating 3D text, no panel (compact, wide & short) */
+
+.hudRoot {
+
+  transform: scale(1.1);
+  transform-origin: top left;
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 2px;
+
+  width: 100%;
+
+  max-width: 100%;
+
+  color: var(--c-text);
+
+  text-shadow: 0 1px 0 rgba(255,255,255,0.08), 0 0 8px rgba(56,189,248,0.3);
+
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  padding: 6px 8px;
+
+}
+
+.hudHeader {
+
+  margin-top: 6px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 8px;
+
+  flex-wrap: wrap;
+
+}
+
+.hudHeaderLeft {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  flex-wrap: wrap;
+
+}
+
+.hudTitle {
+
+  font-size: 12px;
+
+  font-weight: 800;
+
+  letter-spacing: 0.12em;
+
+  color: #38bdf8;
+
+  text-shadow: 0 0 6px rgba(56,189,248,0.6);
+
+}
+
+.hudStatus {
+
+  font-size: 11px;
+
+  font-weight: 700;
+
+  letter-spacing: 0.08em;
+
+}
+
+.hudPulse {
+
+  animation: hudPulse 1.6s ease-in-out infinite;
+
+}
+
+@keyframes hudPulse {
+
+  0%, 100% { opacity: 1; }
+
+  50% { opacity: 0.55; }
+
+}
+
+.hudClock {
+
+  display: flex;
+
+  align-items: flex-end;
+
+  gap: 0;
+
+  text-align: right;
+
+  flex-direction: column;
+
+}
+
+.hudClockLabel {
+
+  font-size: 7px;
+
+  letter-spacing: 0.1em;
+
+  color: var(--c-muted);
+
+}
+
+.hudClockTime {
+
+  font-size: 11px;
+
+  font-weight: 700;
+
+  color: #e2e8f0;
+
+  text-shadow: 0 0 6px rgba(56,189,248,0.4);
+
+  line-height: 1.1;
+
+}
+
+.hudClockDate {
+
+  font-size: 8px;
+
+  color: var(--c-muted);
+
+}
+
+.hudUpdated {
+
+  font-size: 7px;
+
+  color: var(--c-muted);
+
+}
+
+.hudRow {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 6px;
+
+}
+
+.hudBlock {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 0;
+
+}
+
+.hudLabel {
+
+  font-size: 7px;
+
+  letter-spacing: 0.1em;
+
+  color: var(--c-muted);
+
+  text-transform: uppercase;
+
+}
+
+.hudValue {
+
+  font-size: 14px;
+
+  font-weight: 800;
+
+  color: #f8fafc;
+
+  text-shadow: 0 1px 0 rgba(0,0,0,0.6), 0 0 8px rgba(56,189,248,0.4);
+
+  line-height: 1.05;
+
+}
+
+.hudSub {
+
+  font-size: 8px;
+
+  color: var(--c-muted);
+
+  line-height: 1.1;
+
+}
+
+.hudUp { color: #22c55e; }
+
+.hudDown { color: #ef4444; }
+
+.hudDivider {
+
+  height: 1px;
+
+  background: linear-gradient(90deg, transparent, rgba(56,189,248,0.3), transparent);
+
+  margin: 1px 0;
+
+}
+
+.hudLine {
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  gap: 4px 10px;
+
+  font-size: 8px;
+
+  color: var(--c-text);
+
+  line-height: 1.2;
+
+}
+
+.hudLine span {
+
+  text-shadow: 0 0 4px rgba(56,189,248,0.2);
+
+}
+
+.hudGauge {
+
+  position: relative;
+
+  width: 52px;
+
+  height: 52px;
+
+  flex-shrink: 0;
+
+}
+
+.hudGaugeCenter {
+
+  position: absolute;
+
+  inset: 0;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 0;
+
+}
+
+.hudGaugeScore {
+
+  font-size: 12px;
+
+  font-weight: 800;
+
+  color: #f8fafc;
+
+  text-shadow: 0 0 6px rgba(56,189,248,0.5);
+
+}
+
+.hudGaugeLabel {
+
+  font-size: 6px;
+
+  letter-spacing: 0.06em;
+
+  color: var(--c-muted);
+
+  text-transform: uppercase;
+
+}
+
+.hudVerdict {
+
+  display: flex;
+
+  align-items: baseline;
+
+  gap: 6px;
+
+  flex-wrap: wrap;
+
+}
+
+.hudVerdictText {
+
+  font-size: 9px;
+
+  font-weight: 700;
+
+  color: #e2e8f0;
+
+  text-shadow: 0 0 6px rgba(124,58,237,0.4);
+
+}
+
+
+
+.hudSlot {
+
+  padding: 0;
+
+  background: transparent;
+
+  border: none;
+
+  box-shadow: none;
+
+  backdrop-filter: none;
+
+}
+
+
+
+.hudOverlay {
+
+  position: static;
+
+  z-index: 6;
+
+  max-width: 510px;
+
+  width: calc(100% - 20px);
+
+  pointer-events: auto;
+
+}
+
+@media (max-width: 768px) {
+
+  .hudRoot {
+    transform: scale(1);
+  }
+
+  .hudOverlay {
+
+    position: static;
+
+    max-width: 100%;
+
+    width: 100%;
+
+    margin-bottom: 8px;
+
+  }
+
+}
+
+
+/* ── Arthaveda Fear & Greed Intelligence gauge (Section 1 replacement) ── */
+.fgRoot {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  color: var(--c-text);
+  padding: 4px 2px;
+}
+.fgTitle {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #38bdf8;
+  text-shadow: 0 0 6px rgba(56,189,248,0.5);
+  text-align: center;
+}
+.fgBody {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+.fgGaugeWrap {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+.fgSvg {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+}
+.fgScoreLabel {
+  font-size: 6px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  fill: var(--c-muted);
+}
+.fgScoreValue {
+  font-size: 16px;
+  font-weight: 800;
+  font-family: var(--font-space, "Space Grotesk", system-ui, sans-serif);
+}
+.fgSentiment {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.fgInfo {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 60px;
+}
+.fgBias {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.fgTodayLabel {
+  font-size: 7px;
+  letter-spacing: 0.1em;
+  color: var(--c-muted);
+  text-transform: uppercase;
+}
+.fgTodayValue {
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  line-height: 1.1;
+}
+.fgUp { color: #22c55e; }
+.fgDown { color: #ef4444; }
+.fgNa {
+  font-size: 8px;
+  color: #9ca8c5;
+}
+@media (max-width: 768px) {
+  .fgBody {
+    flex-direction: column;
+    align-items: center;
+  }
+  .fgInfo {
+    align-items: center;
+    text-align: center;
+  }
+  .fgTodayValue { text-align: center; }
+}
+
+
+.fgOverlay {
+  position: static;
+  z-index: 6;
+  max-width: 260px;
+  width: 260px;
+  pointer-events: auto;
+}
+@media (max-width: 768px) {
+  .fgOverlay {
+    position: static;
+    max-width: 100%;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+}
+
+.hudLogo {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  margin-right: 4px;
+  filter: drop-shadow(0 0 4px rgba(56,189,248,0.5));
+}
+
+
+/* ── New dashboard arrangement: title top-center, panels in flow ── */
+.topRow {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.topRow > * {
+  flex: 1 1 320px;
+  min-width: 260px;
+}
+.mainRow {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.leftCol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 0 0 auto;
+  max-width: 520px;
+  width: 100%;
+}
+.centerCol {
+  flex: 1 1 0;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.compactPanel {
+  border: 1px solid rgba(120, 140, 220, 0.28);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: linear-gradient(180deg, rgba(10, 18, 40, 0.62), rgba(5, 9, 22, 0.72));
+  backdrop-filter: blur(10px);
+}
+.compactTitle {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-cyan);
+  margin-bottom: 4px;
+}
+.compactBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--c-text);
+}
+@media (max-width: 768px) {
+  .topRow {
+    flex-direction: column;
+  }
+  .topRow > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .mainRow {
+    flex-direction: column;
+  }
+  .leftCol {
+    max-width: 100%;
+  }
+  .centerCol {
+    min-width: 0;
+  }
+}
+
+/* ── Mobile fit: prevent horizontal overflow, stack and shrink ── */
+@media (max-width: 480px) {
+  .inner {
+    padding: 8px 8px 12px;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  .movers {
+    max-width: 100%;
+  }
+  .topRow > * {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  .mainRow {
+    gap: 8px;
+  }
+  .leftCol {
+    max-width: 100%;
+  }
+  .centerCol {
+    min-width: 0;
+  }
+  .fgSvg {
+    max-width: 100%;
+  }
+  .grid {
+    max-width: 240px;
+  }
+}
+
+@media (max-width: 640px) {
+  .inner { display: flex; flex-direction: column; }
+  .movers { order: 0; }
+  .topRow { order: 2; margin-top: 12px; }
+  .mainRow { order: 1; }
+}
+
+.cornerLogo {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 120px;
+  height: auto;
+  z-index: 6;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 12px rgba(85, 221, 244, 0.35));
+  opacity: 0.95;
+}
+@media (max-width: 640px) {
+  .cornerLogo {
+    width: 88px;
+    top: 8px;
+    left: 8px;
+  }
+}
+
+
+/* Responsive market universe */
+.cosmic { border-radius: 22px; background: radial-gradient(ellipse at 15% 0%, #26204b 0%, transparent 48%), radial-gradient(ellipse at 95% 75%, #0b3446 0%, transparent 45%), #070b17; }
+.inner { box-sizing: border-box; max-width: 1480px; padding: clamp(14px, 2vw, 32px); gap: clamp(14px, 1.7vw, 26px); overflow: visible; }
+.head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; text-align: left; }
+.brand { display: flex; align-items: center; gap: clamp(10px, 1.5vw, 22px); min-width: 0; }
+.cornerLogo { position: static; width: clamp(70px, 8vw, 118px); height: auto; flex: 0 0 auto; opacity: 1; }
+.eyebrow, .cardEyebrow { display: block; font-size: 10px; line-height: 1.4; font-weight: 700; letter-spacing: .14em; color: #8cdcec; text-transform: uppercase; }
+.title { font-family: var(--font-inter, system-ui, sans-serif); font-size: clamp(22px, 2.6vw, 40px); line-height: 1.13; letter-spacing: -.045em; font-weight: 750; margin: 2px 0 0; }
+.displayControls { position: relative; flex: 0 0 auto; z-index: 9; color: #e0e9fa; font-size: 13px; }
+.displayControls summary, .contextDetails summary { cursor: pointer; list-style: none; border: 1px solid #394562; border-radius: 10px; background: #152038; padding: 10px 13px; font-weight: 650; }
+.displayControls summary::-webkit-details-marker, .contextDetails summary::-webkit-details-marker { display: none; }
+.displayControls summary::after, .contextDetails summary::after { content: "⌄"; margin-left: 8px; color: #8cdcec; }
+.controlBody { position: absolute; right: 0; top: calc(100% + 8px); width: min(260px, 75vw); padding: 15px; border-radius: 14px; border: 1px solid #394562; background: #121b31; box-shadow: 0 12px 30px #0008; display: grid; gap: 16px; }
+.controlBody label { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+.controlBody label:last-child { flex-direction: column; align-items: stretch; gap: 8px; }
+.controlBody label span { display: flex; justify-content: space-between; gap: 8px; }
+.controlBody input { accent-color: #52d8ea; cursor: pointer; }
+.controlBody input[type="checkbox"] { width: 34px; height: 20px; appearance: none; border-radius: 20px; background: #45536b; position: relative; flex: 0 0 auto; }
+.controlBody input[type="checkbox"]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.controlBody input[type="checkbox"]:checked { background: #168aa4; }
+.controlBody input[type="checkbox"]:checked::before { left: 17px; }
+.controlBody input[type="range"] { width: 100%; }
+.controlBody small { color: #aebcd3; }
+.topRow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .85fr); gap: clamp(12px, 1.4vw, 22px); align-items: stretch; margin: 0; width: 100%; }
+.topRow > * { min-width: 0; width: auto; }
+.marketCard, .sentimentCard, .tableCard, .centerCol { box-sizing: border-box; min-width: 0; border: 1px solid #30405f; border-radius: 18px; background: linear-gradient(145deg, rgba(22, 34, 59, .96), rgba(11, 19, 37, .94)); box-shadow: inset 0 1px 0 #ffffff0b, 0 10px 30px #0002; color: #eef3ff; }
+.marketCard, .sentimentCard, .tableCard { padding: clamp(14px, 1.6vw, 24px); }
+.sentimentCard { background: radial-gradient(ellipse at 50% 20%, #3a293c 0%, transparent 65%), linear-gradient(145deg, #18223c, #0b1325); border-color: #493c56; display: flex; flex-direction: column; }
+.cardHeading { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.cardHeading h3, .planetHeading h3 { font-family: var(--font-inter, system-ui, sans-serif); font-size: clamp(18px, 1.7vw, 25px); font-weight: 700; line-height: 1.25; letter-spacing: -.035em; margin: 3px 0 0; color: #f2f6ff; }
+.sentimentBadge, .marketStatus { border: 1px solid #394964; border-radius: 999px; padding: 5px 9px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.marketStatus { display: inline-flex; align-items: center; gap: 6px; color: #a9bdd5; background: #17253b; }
+.marketStatus i { width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
+.marketStatus[data-status="Live"] { color: #4ce3ad; }
+.marketStatus[data-status="Delayed"] { color: #f2c65e; }
+.indexLine { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; margin: 14px 0; }
+.indexLine strong { font-size: clamp(29px, 3.6vw, 52px); line-height: 1; font-weight: 750; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+.indexLine > span { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.positive { color: #4ce0ae !important; }
+.negative { color: #ff8396 !important; }
+.breadth { margin: 12px 0; }
+.breadthLabels { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 600; color: #aebbd0; }
+.breadthTrack { display: flex; overflow: hidden; height: 8px; border-radius: 20px; background: #25324a; margin-top: 7px; }
+.breadthTrack i { height: 100%; }
+.marketMetrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 15px; }
+.marketMetrics > div, .sentimentStats > div { display: flex; flex-direction: column; gap: 3px; background: #ffffff08; border: 1px solid #ffffff10; border-radius: 10px; padding: 9px 10px; min-width: 0; }
+.marketMetrics span, .sentimentStats span, .marketFoot, .dataNote { color: #aebbd0; font-size: 11px; font-weight: 550; }
+.marketMetrics strong, .sentimentStats strong { color: #eef4ff; font-size: clamp(12px, 1.1vw, 16px); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.marketFoot { display: flex; justify-content: space-between; margin-top: 10px; }
+.sentimentGauge { display: flex; justify-content: center; align-items: center; flex: 1; padding: 9px 0; }
+.sentimentGauge svg { display: block; width: min(100%, 310px); height: auto; overflow: visible; }
+.gaugeNumber { font-family: var(--font-inter, system-ui, sans-serif); font-size: 44px; font-weight: 750; letter-spacing: -2px; }
+.gaugeCaption { fill: #b6c2d9; font-size: 9px; font-weight: 650; letter-spacing: 1px; }
+.sentimentStats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; }
+.dataNote { margin: 8px 0 0; }
+.mainRow { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: clamp(12px, 1.4vw, 22px); align-items: start; width: 100%; }
+.leftCol, .centerCol { width: 100%; max-width: none; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.centerCol { padding: clamp(14px, 1.6vw, 24px); background: radial-gradient(ellipse at 45% 40%, #20294c99, transparent 70%), #0d1629df; }
+.planetHeading p { margin: 4px 0 0; color: #aebbd0; font-size: 13px; }
+.grid { width: 100%; max-width: none; margin: 0; padding: 0; gap: clamp(7px, .85vw, 14px); grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; }
+.slot { min-width: 0; width: 100%; gap: 0; cursor: default; }
+.planetTile { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: clamp(8px, 1vw, 15px) 3px 9px; border: 1px solid #31405b; border-radius: 14px; background: linear-gradient(155deg, #26335380, #121c32a0); cursor: pointer; color: #f3f6ff; touch-action: manipulation; }
+.planetTile:hover, .planetTile:focus-visible { border-color: var(--accent); background: linear-gradient(155deg, #304269b0, #14213c); }
+.planetTile:focus-visible, .displayControls summary:focus-visible, .marketTable button:focus-visible, .tableTabs button:focus-visible { outline: 2px solid #66d9ee; outline-offset: 2px; }
+.planetBtn { width: min(100%, clamp(76px, 10.5vw, 158px)); max-width: 100%; aspect-ratio: 1; display: block; cursor: inherit; }
+.planetTile:hover .halo { opacity: .28; }
+.halo { filter: blur(12px); }
+.orb { background: transparent; box-shadow: none; }
+.canvasHost { overflow: hidden; }
+.canvasHost[data-ready="false"] { background-size: 200% 100% !important; background-repeat: repeat-x !important; }
+.canvasHost[data-ready="false"]::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 28% 22%, #ffffff38, transparent 31%), radial-gradient(circle at 30% 30%, transparent 32%, #02071755 66%, #020511df 96%); box-shadow: inset -2px -3px 9px #0008, inset 1px 1px 2px #ffffff66; pointer-events: none; }
+.canvasHost[data-ready="false"][data-motion="on"] { animation: globeTurn 26s linear infinite; }
+@keyframes globeTurn { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
+.label { min-height: 0; gap: 2px; }
+.name { font-size: clamp(10px, .9vw, 14px); letter-spacing: .10em; padding: 0; font-weight: 750; }
+.topic { font-size: clamp(10px, .85vw, 13px); color: #afbdd5; letter-spacing: 0; margin: 0; }
+.tableTabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 12px 0 8px; }
+.tableTabs button { border: 1px solid #34425d; border-radius: 8px; padding: 6px 9px; color: #b8c7dc; background: #172239; font-size: 11px; font-weight: 650; cursor: pointer; }
+.tableTabs button[aria-pressed="true"] { color: #a4f2fa; border-color: #3596ad; background: #164156; }
+.tableScroll { width: 100%; overflow-x: auto; margin-top: 8px; }
+.marketTable { width: 100%; border-collapse: collapse; font-size: clamp(11px, .9vw, 14px); font-variant-numeric: tabular-nums; }
+.marketTable th { color: #aabbd3; text-align: left; border-bottom: 1px solid #35445d; font-weight: 600; white-space: nowrap; }
+.marketTable th button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; padding: 8px 2px; cursor: pointer; }
+.marketTable th button span { color: #75d5e6; }
+.marketTable td { padding: 8px 2px; border-bottom: 1px solid #ffffff0e; color: #e5edfa; white-space: nowrap; }
+.marketTable tbody tr:last-child td { border-bottom: 0; }
+.marketTable .alignRight { text-align: right; }
+.marketTable a { color: #8be5f2; font-weight: 700; }
+.marketTable a:hover { text-decoration: underline; }
+.marketTable .emptyTable { color: #aebbd0; white-space: normal; }
+.contextDetails { color: #d8e3f6; font-size: 13px; }
+.contextDetails > div { margin-top: 8px; }
+.starfield { opacity: var(--star-intensity, .7); }
+.starCss { opacity: calc(var(--star-intensity, .7) * .65); }
+.cosmic[data-motion="off"] *, .cosmic[data-motion="off"] *::before, .cosmic[data-motion="off"] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+.cosmic[data-motion="off"] .grid { transform: none; }
+@media (max-width: 900px) {
+  .mainRow { grid-template-columns: minmax(0, 1fr); }
+  .leftCol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .contextDetails { grid-column: 1 / -1; }
+  .planetBtn { width: min(100%, clamp(76px, 15vw, 150px)); }
+}
+@media (max-width: 640px) {
+  .cosmic { border-radius: 14px; }
+  .inner { display: flex; flex-direction: column; padding: 12px; gap: 12px; max-width: 100%; }
+  .head { align-items: center; flex-wrap: wrap; gap: 9px; }
+  .brand { gap: 8px; }
+  .cornerLogo { width: 66px; }
+  .eyebrow, .cardEyebrow { font-size: 9px; letter-spacing: .10em; }
+  .title { font-size: clamp(19px, 5.3vw, 26px); }
+  .displayControls summary { padding: 7px 9px; font-size: 11px; }
+  .topRow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; }
+  .topRow, .mainRow { order: 0; }
+  .marketCard, .sentimentCard, .tableCard, .centerCol { padding: 13px; border-radius: 14px; }
+  .marketMetrics { gap: 5px; }
+  .marketMetrics > div, .sentimentStats > div { padding: 7px; }
+  .mainRow, .leftCol { gap: 12px; }
+  .leftCol { display: flex; flex-direction: column; }
+  .grid { gap: 6px; padding: 0; max-width: none; }
+  .planetTile { padding: 7px 2px; border-radius: 11px; gap: 3px; }
+  .planetBtn { width: min(100%, clamp(63px, 21vw, 110px)); }
+  .name { font-size: 10px; letter-spacing: .06em; padding: 0; }
+  .topic { font-size: 10px; }
+  .sentimentGauge svg { width: min(100%, 245px); }
+  .marketTable { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .canvasHost[data-ready="false"] { animation: none !important; }
+}
+
+
+/* Compact, paired market tables */
+.mainRow { display: flex; flex-direction: column; align-items: stretch; gap: clamp(12px, 1.5vw, 22px); }
+.leftCol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; width: 100%; gap: clamp(10px, 1.4vw, 20px); }
+.leftCol > * { min-width: 0; width: 100%; }
+.contextDetails { grid-column: 1 / -1; }
+.tableCard { container-type: inline-size; display: flex; flex-direction: column; padding: clamp(12px, 1.35vw, 20px); }
+.leftCol .tableCard:first-child { background: radial-gradient(ellipse at 0% 0%, #173d49, transparent 62%), #101c30; border-color: #2d5262; }
+.leftCol .tableCard:nth-child(2) { background: radial-gradient(ellipse at 100% 0%, #38294d, transparent 62%), #141a30; border-color: #494060; }
+.leftCol .tableCard:first-child .cardEyebrow { color: #72dfcf; }
+.leftCol .tableCard:nth-child(2) .cardEyebrow { color: #c7a7ff; }
+.tableScroll { max-height: 290px; overflow: auto; scrollbar-width: thin; scrollbar-color: #435472 transparent; }
+.marketTable th { position: sticky; top: 0; z-index: 1; background: #17243a; }
+.marketTable td:first-child { font-weight: 650; }
+.compactLabel { display: none; }
+.title { background: linear-gradient(105deg, #fff 0%, #a2e8f6 48%, #c5b2ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cornerLogo { padding: 4px; border-radius: 9px; background: #f4f8ff; }
+.centerCol { width: 100%; }
+@media (min-width: 1100px) {
+  .grid { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 9px; }
+  .planetBtn { width: min(100%, clamp(66px, 6.7vw, 105px)); }
+  .planetTile { padding: 8px 2px; }
+  .name { font-size: 11px; letter-spacing: .07em; }
+  .topic { font-size: 11px; }
+}
+@container (max-width: 420px) {
+  .marketTable .compactHidden { display: none; }
+  .marketTable .fullLabel { display: none; }
+  .marketTable .compactLabel { display: inline; }
+  .marketTable td .compactLabel { display: flex; flex-direction: column; gap: 2px; }
+  .marketTable td:first-child { white-space: normal; overflow-wrap: anywhere; padding-right: 5px; }
+  .marketTable small { display: block; color: #aebbd0; font-size: 10px; font-weight: 500; }
+  .marketTable { font-size: 12px; }
+  .marketTable td { padding: 7px 1px; }
+  .tableTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tableTabs button { padding: 5px 3px; font-size: 10px; }
+}
+@media (max-width: 640px) {
+  .leftCol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 8px; }
+  .leftCol .tableCard { padding: 9px; border-radius: 12px; }
+  .leftCol .cardHeading h3 { font-size: clamp(15px, 4.2vw, 20px); }
+  .leftCol .cardEyebrow { font-size: 8px; letter-spacing: .06em; }
+  .leftCol .tableScroll { max-height: 270px; }
+  .leftCol .marketTable { font-size: 11px; }
+  .leftCol .marketTable th button { font-size: 10px; }
+  .cornerLogo { padding: 3px; border-radius: 6px; }
+}
+@media (max-width: 350px) {
+  .leftCol { grid-template-columns: minmax(0, 1fr); }
+}
+

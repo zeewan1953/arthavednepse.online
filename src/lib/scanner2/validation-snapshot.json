@@ -1,0 +1,550 @@
+{
+  "rulesVersion": "axion-entry-2026-12-v2",
+  "createdAt": "2026-12-20T20:03:46.578Z",
+  "cutoff": "2026-12-20",
+  "source": "Configured chart OHLCV and recent app index",
+  "selectedPolicy": "baseline",
+  "selectionPassed": false,
+  "data": {
+    "symbols": 360,
+    "historyReady": 309,
+    "rawRows": 480406,
+    "validEquityBars": 431120,
+    "calendarDropped": 27268,
+    "indexBars": 3425,
+    "confirmedSignals": 1228,
+    "firstIndex": "2011-01-02",
+    "lastIndex": "2026-12-18"
+  },
+  "assumptions": {
+    "initial": 1000000,
+    "feePerSide": 0.003,
+    "slippage": 0.001,
+    "maxPositions": 5,
+    "positionFraction": 0.1,
+    "riskFraction": 0.005,
+    "maxHold": 10,
+    "drawdownHalt": 0.1,
+    "dailyPause": 0.02,
+    "entry": "Next indexed session open within zone, or a limit touched for support retests. Limit fills use the limit or better.",
+    "exits": "Stop first when both levels touched; targets begin after entry day; T1 full exit or 10 observed sessions; end marks liquidated",
+    "selection": "Minimum 30 trades and profit factor above 1 in both early periods, ranked by validation return divided by drawdown. Fallback is baseline.",
+    "limitations": "Current equity list creates survivorship bias. Daily OHLC cannot prove fills. No settlement, price-limit queue, corporate-action adjustment or market impact model. Fees are estimates. Historical split is retrospective."
+  },
+  "comparisons": [
+    {
+      "id": "baseline",
+      "train": {
+        "from": "2012-01-01",
+        "to": "2019-12-31",
+        "portfolioReturnPct": -9.9090128920591,
+        "winPct": 40.476190476190474,
+        "profitFactor": 0.6460249234631004,
+        "maxDrawdownPct": 10.69181572770109,
+        "trades": 84,
+        "wins": 34,
+        "endingEquity": 900909.871079409,
+        "halted": true,
+        "forcedExits": 0,
+        "haltedOn": "2019-08-07",
+        "lastTradeDate": "2019-08-07",
+        "bySetup": {
+          "TREND_PULLBACK": {
+            "trades": 80,
+            "wins": 31,
+            "net": -102702.14094751979
+          },
+          "BASE_BREAKOUT": {
+            "trades": 4,
+            "wins": 3,
+            "net": 3612.0120269286563
+          }
+        }
+      },
+      "validation": {
+        "from": "2020-01-01",
+        "to": "2022-12-29",
+        "portfolioReturnPct": 9.10354477195301,
+        "winPct": 49.494949494949495,
+        "profitFactor": 1.3869225640068952,
+        "maxDrawdownPct": 4.406426537476245,
+        "trades": 99,
+        "wins": 49,
+        "endingEquity": 1091035.4477195302,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2022-01-18",
+        "bySetup": {
+          "TREND_PULLBACK": {
+            "trades": 93,
+            "wins": 44,
+            "net": 66260.12997210181
+          },
+          "BASE_BREAKOUT": {
+            "trades": 6,
+            "wins": 5,
+            "net": 24775.317747428708
+          }
+        }
+      }
+    },
+    {
+      "id": "rebound_1r",
+      "train": {
+        "from": "2012-01-01",
+        "to": "2019-12-31",
+        "portfolioReturnPct": -4.771754563174257,
+        "winPct": 23.52941176470588,
+        "profitFactor": 0.2917542183656595,
+        "maxDrawdownPct": 4.8636032448328335,
+        "trades": 17,
+        "wins": 4,
+        "endingEquity": 952282.4543682574,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2019-06-23",
+        "bySetup": {
+          "TREND_PULLBACK": {
+            "trades": 17,
+            "wins": 4,
+            "net": -47717.54563174256
+          }
+        }
+      },
+      "validation": {
+        "from": "2020-01-01",
+        "to": "2022-12-29",
+        "portfolioReturnPct": -1.0121086972609383,
+        "winPct": 52.63157894736842,
+        "profitFactor": 0.7696364440567935,
+        "maxDrawdownPct": 2.3984430989305414,
+        "trades": 19,
+        "wins": 10,
+        "endingEquity": 989878.9130273906,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2021-09-20",
+        "bySetup": {
+          "TREND_PULLBACK": {
+            "trades": 19,
+            "wins": 10,
+            "net": -10121.086972609628
+          }
+        }
+      }
+    },
+    {
+      "id": "rebound_075r",
+      "train": {
+        "from": "2012-01-01",
+        "to": "2019-12-31",
+        "portfolioReturnPct": -5.2057035996271095,
+        "winPct": 23.52941176470588,
+        "profitFactor": 0.2269461882844429,
+        "maxDrawdownPct": 5.205703599627107,
+        "trades": 17,
+        "wins": 4,
+        "endingEquity": 947942.9640037289,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2019-06-23",
+        "bySetup": {
+          "TREND_PULLBACK": {
+            "trades": 17,
+            "wins": 4,
+            "net": -52057.035996271145
+          }
+        }
+      },
+      "validation": {
+        "from": "2020-01-01",
+        "to": "2022-12-29",
+        "portfolioReturnPct": -1.9049336867193234,
+        "winPct": 52.63157894736842,
+        "profitFactor": 0.5643766749579975,
+        "maxDrawdownPct": 2.719728899367715,
+        "trades": 19,
+        "wins": 10,
+        "endingEquity": 980950.6631328068,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2021-09-20",
+        "bySetup": {
+          "TREND_PULLBACK": {
+            "trades": 19,
+            "wins": 10,
+            "net": -19049.336867193022
+          }
+        }
+      }
+    },
+    {
+      "id": "rebound_125r",
+      "train": {
+        "from": "2012-01-01",
+        "to": "2019-12-31",
+        "portfolioReturnPct": -4.341905128382129,
+        "winPct": 23.52941176470588,
+        "profitFactor": 0.3564019301357297,
+        "maxDrawdownPct": 4.8636032448328335,
+        "trades": 17,
+        "wins": 4,
+        "endingEquity": 956580.9487161788,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2019-06-23",
+        "bySetup": {
+          "TREND_PULLBACK": {
+            "trades": 17,
+            "wins": 4,
+            "net": -43419.051283821136
+          }
+        }
+      },
+      "validation": {
+        "from": "2020-01-01",
+        "to": "2022-12-29",
+        "portfolioReturnPct": -0.9235488378733892,
+        "winPct": 52.63157894736842,
+        "profitFactor": 0.7897775254154347,
+        "maxDrawdownPct": 2.1327529694889833,
+        "trades": 19,
+        "wins": 10,
+        "endingEquity": 990764.5116212661,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2021-09-20",
+        "bySetup": {
+          "TREND_PULLBACK": {
+            "trades": 19,
+            "wins": 10,
+            "net": -9235.488378733731
+          }
+        }
+      }
+    },
+    {
+      "id": "breakout_1r",
+      "train": {
+        "from": "2012-01-01",
+        "to": "2019-12-31",
+        "portfolioReturnPct": -0.24372766812856828,
+        "winPct": 60,
+        "profitFactor": 0.8029385552675382,
+        "maxDrawdownPct": 1.1880082356492778,
+        "trades": 5,
+        "wins": 3,
+        "endingEquity": 997562.7233187143,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2019-05-23",
+        "bySetup": {
+          "BASE_BREAKOUT": {
+            "trades": 5,
+            "wins": 3,
+            "net": -2437.276681285679
+          }
+        }
+      },
+      "validation": {
+        "from": "2020-01-01",
+        "to": "2022-12-29",
+        "portfolioReturnPct": 2.862860482875007,
+        "winPct": 100,
+        "profitFactor": null,
+        "maxDrawdownPct": 0.542074657202138,
+        "trades": 7,
+        "wins": 7,
+        "endingEquity": 1028628.60482875,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2021-08-09",
+        "bySetup": {
+          "BASE_BREAKOUT": {
+            "trades": 7,
+            "wins": 7,
+            "net": 28628.604828750147
+          }
+        }
+      }
+    },
+    {
+      "id": "breakout_075r",
+      "train": {
+        "from": "2012-01-01",
+        "to": "2019-12-31",
+        "portfolioReturnPct": 0.9455145415856903,
+        "winPct": 80,
+        "profitFactor": 7.8989790510475,
+        "maxDrawdownPct": 0.2109187918146085,
+        "trades": 5,
+        "wins": 4,
+        "endingEquity": 1009455.145415857,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2019-05-16",
+        "bySetup": {
+          "BASE_BREAKOUT": {
+            "trades": 5,
+            "wins": 4,
+            "net": 9455.145415857172
+          }
+        }
+      },
+      "validation": {
+        "from": "2020-01-01",
+        "to": "2022-12-29",
+        "portfolioReturnPct": 2.3782138509348183,
+        "winPct": 100,
+        "profitFactor": null,
+        "maxDrawdownPct": 0.5432978382275527,
+        "trades": 7,
+        "wins": 7,
+        "endingEquity": 1023782.1385093483,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2021-08-08",
+        "bySetup": {
+          "BASE_BREAKOUT": {
+            "trades": 7,
+            "wins": 7,
+            "net": 23782.13850934834
+          }
+        }
+      }
+    },
+    {
+      "id": "support_1r",
+      "train": {
+        "from": "2012-01-01",
+        "to": "2019-12-31",
+        "portfolioReturnPct": -10.24604865726837,
+        "winPct": 33.33333333333333,
+        "profitFactor": 0.2935389631654598,
+        "maxDrawdownPct": 10.458722890219498,
+        "trades": 54,
+        "wins": 18,
+        "endingEquity": 897539.5134273163,
+        "halted": true,
+        "forcedExits": 0,
+        "haltedOn": "2019-06-25",
+        "lastTradeDate": "2019-07-03",
+        "bySetup": {
+          "SUPPORT_RETEST": {
+            "trades": 54,
+            "wins": 18,
+            "net": -102460.48657268379
+          }
+        }
+      },
+      "validation": {
+        "from": "2020-01-01",
+        "to": "2022-12-29",
+        "portfolioReturnPct": -10.649916971262863,
+        "winPct": 47.82608695652174,
+        "profitFactor": 0.6221418316183327,
+        "maxDrawdownPct": 10.862684014505573,
+        "trades": 115,
+        "wins": 55,
+        "endingEquity": 893500.8302873714,
+        "halted": true,
+        "forcedExits": 0,
+        "haltedOn": "2022-02-24",
+        "lastTradeDate": "2022-03-02",
+        "bySetup": {
+          "SUPPORT_RETEST": {
+            "trades": 115,
+            "wins": 55,
+            "net": -106499.16971262854
+          }
+        }
+      }
+    },
+    {
+      "id": "support_15r",
+      "train": {
+        "from": "2012-01-01",
+        "to": "2019-12-31",
+        "portfolioReturnPct": -9.27702631414088,
+        "winPct": 30.357142857142854,
+        "profitFactor": 0.3855341684246574,
+        "maxDrawdownPct": 9.491996669774679,
+        "trades": 56,
+        "wins": 17,
+        "endingEquity": 907229.7368585912,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2019-07-07",
+        "bySetup": {
+          "SUPPORT_RETEST": {
+            "trades": 56,
+            "wins": 17,
+            "net": -92770.26314140887
+          }
+        }
+      },
+      "validation": {
+        "from": "2020-01-01",
+        "to": "2022-12-29",
+        "portfolioReturnPct": -9.527488319280042,
+        "winPct": 36.84210526315789,
+        "profitFactor": 0.4730791962277706,
+        "maxDrawdownPct": 10.115442339762847,
+        "trades": 57,
+        "wins": 21,
+        "endingEquity": 904725.1168071995,
+        "halted": true,
+        "forcedExits": 0,
+        "haltedOn": "2021-03-15",
+        "lastTradeDate": "2021-03-22",
+        "bySetup": {
+          "SUPPORT_RETEST": {
+            "trades": 57,
+            "wins": 21,
+            "net": -95274.88319280035
+          }
+        }
+      }
+    },
+    {
+      "id": "support_2r",
+      "train": {
+        "from": "2012-01-01",
+        "to": "2019-12-31",
+        "portfolioReturnPct": -9.582803669341878,
+        "winPct": 28.57142857142857,
+        "profitFactor": 0.3881438510979126,
+        "maxDrawdownPct": 9.797049477883336,
+        "trades": 56,
+        "wins": 16,
+        "endingEquity": 904171.9633065813,
+        "halted": false,
+        "forcedExits": 0,
+        "haltedOn": null,
+        "lastTradeDate": "2019-07-07",
+        "bySetup": {
+          "SUPPORT_RETEST": {
+            "trades": 56,
+            "wins": 16,
+            "net": -95828.0366934187
+          }
+        }
+      },
+      "validation": {
+        "from": "2020-01-01",
+        "to": "2022-12-29",
+        "portfolioReturnPct": -9.413598198093108,
+        "winPct": 33.92857142857143,
+        "profitFactor": 0.4861155485960756,
+        "maxDrawdownPct": 10.122505933440673,
+        "trades": 56,
+        "wins": 19,
+        "endingEquity": 905864.0180190689,
+        "halted": true,
+        "forcedExits": 0,
+        "haltedOn": "2021-03-15",
+        "lastTradeDate": "2021-03-22",
+        "bySetup": {
+          "SUPPORT_RETEST": {
+            "trades": 56,
+            "wins": 19,
+            "net": -94135.98198093113
+          }
+        }
+      }
+    }
+  ],
+  "train": {
+    "from": "2012-01-01",
+    "to": "2019-12-31",
+    "portfolioReturnPct": -9.9090128920591,
+    "winPct": 40.476190476190474,
+    "profitFactor": 0.6460249234631004,
+    "maxDrawdownPct": 10.69181572770109,
+    "trades": 84,
+    "wins": 34,
+    "endingEquity": 900909.871079409,
+    "halted": true,
+    "forcedExits": 0,
+    "haltedOn": "2019-08-07",
+    "lastTradeDate": "2019-08-07",
+    "bySetup": {
+      "TREND_PULLBACK": {
+        "trades": 80,
+        "wins": 31,
+        "net": -102702.14094751979
+      },
+      "BASE_BREAKOUT": {
+        "trades": 4,
+        "wins": 3,
+        "net": 3612.0120269286563
+      }
+    }
+  },
+  "validation": {
+    "from": "2020-01-01",
+    "to": "2022-12-29",
+    "portfolioReturnPct": 9.10354477195301,
+    "winPct": 49.494949494949495,
+    "profitFactor": 1.3869225640068952,
+    "maxDrawdownPct": 4.406426537476245,
+    "trades": 99,
+    "wins": 49,
+    "endingEquity": 1091035.4477195302,
+    "halted": false,
+    "forcedExits": 0,
+    "haltedOn": null,
+    "lastTradeDate": "2022-01-18",
+    "bySetup": {
+      "TREND_PULLBACK": {
+        "trades": 93,
+        "wins": 44,
+        "net": 66260.12997210181
+      },
+      "BASE_BREAKOUT": {
+        "trades": 6,
+        "wins": 5,
+        "net": 24775.317747428708
+      }
+    }
+  },
+  "holdout": {
+    "from": "2023-01-01",
+    "to": "2026-12-18",
+    "portfolioReturnPct": -9.972219750950584,
+    "winPct": 36.7816091954023,
+    "profitFactor": 0.7838033320406425,
+    "maxDrawdownPct": 11.552359819292928,
+    "trades": 174,
+    "wins": 64,
+    "endingEquity": 900277.8024904942,
+    "halted": true,
+    "forcedExits": 0,
+    "haltedOn": "2026-12-08",
+    "lastTradeDate": "2026-12-15",
+    "bySetup": {
+      "TREND_PULLBACK": {
+        "trades": 168,
+        "wins": 61,
+        "net": -105157.63139512815
+      },
+      "BASE_BREAKOUT": {
+        "trades": 6,
+        "wins": 3,
+        "net": 5435.433885621562
+      }
+    }
+  }
+}

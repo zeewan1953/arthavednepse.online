@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "include": [
+    "src/lib/scanner2/**/*.ts",
+    "src/lib/live-polling.ts",
+    "src/instrumentation.ts",
+    "src/app/api/axion/scan/**/*.ts",
+    "src/app/api/axion/quotes/**/*.ts",
+    "src/app/api/axion/scanner-results/**/*.ts",
+    "src/app/api/axion/paper-automation/**/*.ts",
+    "src/app/api/cron/axion-scan/**/*.ts",
+    "src/app/scanner/**/*.tsx",
+    "src/components/cosmic/PaperAutomationStatus.tsx",
+    "scripts/validate-scanner-entry.ts",
+    "tests/scanner-entry.test.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "generatedAt": "2026-12-20T19:23:34.514Z",
+  "source": "local chart.db raw daily OHLCV, current equity universe",
+  "symbols": 490,
+  "skipped": 347,
+  "cuts": [
+    "2021-03-03",
+    "2024-01-23"
+  ],
+  "cost": {
+    "roundTrip": 0.006,
+    "slip": 0.001
+  },
+  "development": [
+    {
+      "config": 0,
+      "train": {
+        "n": 257,
+        "w": 148,
+        "winPct": 57.59,
+        "wilsonLowerPct": 51.48,
+        "profitFactor": 0.618,
+        "maxDrawdownPct": 24.56,
+        "meanR": -0.208
+      },
+      "validation": {
+        "n": 168,
+        "w": 86,
+        "winPct": 51.19,
+        "wilsonLowerPct": 43.69,
+        "profitFactor": 0.56,
+        "maxDrawdownPct": 22.07,
+        "meanR": -0.25
+      }
+    },
+    {
+      "config": 1,
+      "train": {
+        "n": 238,
+        "w": 127,
+        "winPct": 53.36,
+        "wilsonLowerPct": 47.02,
+        "profitFactor": 0.722,
+        "maxDrawdownPct": 20.76,
+        "meanR": -0.166
+      },
+      "validation": {
+        "n": 149,
+        "w": 67,
+        "winPct": 44.97,
+        "wilsonLowerPct": 37.21,
+        "profitFactor": 0.597,
+        "maxDrawdownPct": 21.41,
+        "meanR": -0.257
+      }
+    },
+    {
+      "config": 2,
+      "train": {
+        "n": 223,
+        "w": 126,
+        "winPct": 56.5,
+        "wilsonLowerPct": 49.94,
+        "profitFactor": 0.868,
+        "maxDrawdownPct": 20.42,
+        "meanR": -0.072
+      },
+      "validation": {
+        "n": 141,
+        "w": 67,
+        "winPct": 47.52,
+        "wilsonLowerPct": 39.45,
+        "profitFactor": 0.699,
+        "maxDrawdownPct": 20.11,
+        "meanR": -0.175
+      }
+    },
+    {
+      "config": 3,
+      "train": {
+        "n": 460,
+        "w": 251,
+        "winPct": 54.57,
+        "wilsonLowerPct": 50,
+        "profitFactor": 0.792,
+        "maxDrawdownPct": 35.09,
+        "meanR": -0.12
+      },
+      "validation": {
+        "n": 291,
+        "w": 141,
+        "winPct": 48.45,
+        "wilsonLowerPct": 42.77,
+        "profitFactor": 0.735,
+        "maxDrawdownPct": 20.81,
+        "meanR": -0.154
+      }
+    },
+    {
+      "config": 4,
+      "train": {
+        "n": 402,
+        "w": 228,
+        "winPct": 56.72,
+        "wilsonLowerPct": 51.83,
+        "profitFactor": 1.226,
+        "maxDrawdownPct": 14.36,
+        "meanR": 0.115
+      },
+      "validation": {
+        "n": 244,
+        "w": 120,
+        "winPct": 49.18,
+        "wilsonLowerPct": 42.97,
+        "profitFactor": 1.04,
+        "maxDrawdownPct": 15.47,
+        "meanR": 0.021
+      }
+    }
+  ],
+  "chosen": 4,
+  "config": {
+    "mode": "breakout",
+    "stopAtr": 2,
+    "reward": 1.25,
+    "maxBars": 15,
+    "volumeRatio": 1.5
+  },
+  "holdout": {
+    "n": 340,
+    "w": 159,
+    "winPct": 46.76,
+    "wilsonLowerPct": 41.53,
+    "profitFactor": 0.939,
+    "maxDrawdownPct": 27,
+    "meanR": -0.033
+  },
+  "pass": false,
+  "limitations": [
+    "Survivorship and corporate actions are not fully accounted for",
+    "Per-symbol non-overlapping trades; drawdown is sequential fixed-risk approximation, not a capital-constrained portfolio",
+    "Daily OHLC cannot establish intraday order; stop wins ties",
+    "No guarantee of future accuracy"
+  ]
+}

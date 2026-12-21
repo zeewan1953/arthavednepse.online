@@ -1,0 +1,2324 @@
+[
+  {
+    "sym": "ACEDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "ACLBSLP",
+    "server": 3,
+    "fetched": 3,
+    "span": "2024-10-22..2026-07-17",
+    "insD": 0,
+    "insS": 0,
+    "after": "217[2024-10-22..2026-12-10]"
+  },
+  {
+    "sym": "ADLB",
+    "server": 136,
+    "fetched": 136,
+    "span": "2022-01-02..2023-06-15",
+    "insD": 29,
+    "insS": 136,
+    "after": "136[2022-01-02..2023-06-15]"
+  },
+  {
+    "sym": "AEFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "AFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "AHL",
+    "server": 851,
+    "fetched": 851,
+    "span": "2023-03-23..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "851[2023-03-23..2026-12-11]"
+  },
+  {
+    "sym": "ALBSLP",
+    "server": 8,
+    "fetched": 8,
+    "span": "2024-06-27..2025-08-25",
+    "insD": 0,
+    "insS": 0,
+    "after": "223[2024-06-27..2026-12-10]"
+  },
+  {
+    "sym": "ALDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "ANLB",
+    "server": 823,
+    "fetched": 823,
+    "span": "2023-05-02..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "823[2023-05-02..2026-12-11]"
+  },
+  {
+    "sym": "ANLBP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "APEX",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "APHL",
+    "server": 118,
+    "fetched": 118,
+    "span": "2026-06-10..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "118[2026-06-10..2026-12-11]"
+  },
+  {
+    "sym": "ARDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "AVU",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "AVYAN",
+    "server": 954,
+    "fetched": 954,
+    "span": "2022-09-25..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "954[2022-09-25..2026-12-11]"
+  },
+  {
+    "sym": "AVYANP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "AXIS",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BANDIPUR",
+    "server": 251,
+    "fetched": 251,
+    "span": "2025-11-11..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "251[2025-11-11..2026-12-11]"
+  },
+  {
+    "sym": "BBBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BBBLN",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BEDC",
+    "server": 799,
+    "fetched": 799,
+    "span": "2023-06-08..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "799[2023-06-08..2026-12-11]"
+  },
+  {
+    "sym": "BENH",
+    "server": 32,
+    "fetched": 32,
+    "span": "2026-10-15..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "32[2026-10-15..2026-12-11]"
+  },
+  {
+    "sym": "BFCL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BFIL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BGDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BGWT",
+    "server": 715,
+    "fetched": 715,
+    "span": "2023-10-12..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "715[2023-10-12..2026-12-11]"
+  },
+  {
+    "sym": "BHCL",
+    "server": 291,
+    "fetched": 291,
+    "span": "2025-08-20..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "291[2025-08-20..2026-12-11]"
+  },
+  {
+    "sym": "BHDC",
+    "server": 997,
+    "fetched": 997,
+    "span": "2022-07-28..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "998[2022-07-28..2026-12-11]"
+  },
+  {
+    "sym": "BHL",
+    "server": 1049,
+    "fetched": 1049,
+    "span": "2022-05-25..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "1049[2022-05-25..2026-12-11]"
+  },
+  {
+    "sym": "BHPL",
+    "server": 897,
+    "fetched": 897,
+    "span": "2023-01-04..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "897[2023-01-04..2026-12-11]"
+  },
+  {
+    "sym": "BJFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BJHL",
+    "server": 172,
+    "fetched": 172,
+    "span": "2026-03-22..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "172[2026-03-22..2026-12-11]"
+  },
+  {
+    "sym": "BJM",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BLDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BNHC",
+    "server": 1129,
+    "fetched": 1129,
+    "span": "2022-01-18..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "1129[2022-01-18..2026-12-11]"
+  },
+  {
+    "sym": "BOAN",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BPW",
+    "server": 190,
+    "fetched": 190,
+    "span": "2023-05-04..2024-03-06",
+    "insD": 39,
+    "insS": 190,
+    "after": "190[2023-05-04..2024-03-06]"
+  },
+  {
+    "sym": "BRTBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BSL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BSM",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BUDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "BUNGAL",
+    "server": 252,
+    "fetched": 252,
+    "span": "2025-11-10..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "252[2025-11-10..2026-12-11]"
+  },
+  {
+    "sym": "CEDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "CFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "CITPO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "CITY",
+    "server": 798,
+    "fetched": 798,
+    "span": "2023-06-11..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "798[2023-06-11..2026-12-11]"
+  },
+  {
+    "sym": "CIVIC",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "CKHL",
+    "server": 677,
+    "fetched": 677,
+    "span": "2023-12-21..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "677[2023-12-21..2026-12-11]"
+  },
+  {
+    "sym": "CLI",
+    "server": 722,
+    "fetched": 722,
+    "span": "2023-10-01..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "722[2023-10-01..2026-12-11]"
+  },
+  {
+    "sym": "CLIP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "CMBF",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "CMBSL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "CNDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "CORBLP",
+    "server": 2,
+    "fetched": 2,
+    "span": "2026-06-24..2026-08-12",
+    "insD": 0,
+    "insS": 0,
+    "after": "215[2025-12-11..2026-12-10]"
+  },
+  {
+    "sym": "CREST",
+    "server": 379,
+    "fetched": 379,
+    "span": "2025-04-10..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "379[2025-04-10..2026-12-11]"
+  },
+  {
+    "sym": "CRESTP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "CSDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "CTBNL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "CYCL",
+    "server": 860,
+    "fetched": 860,
+    "span": "2022-01-02..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "860[2022-01-02..2026-12-11]"
+  },
+  {
+    "sym": "CYCLP",
+    "server": 8,
+    "fetched": 7,
+    "span": "2025-12-24..2026-04-09",
+    "insD": 0,
+    "insS": 0,
+    "after": "216[2025-01-23..2026-12-10]"
+  },
+  {
+    "sym": "DHEL",
+    "server": 254,
+    "fetched": 254,
+    "span": "2025-11-06..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "254[2025-11-06..2026-12-11]"
+  },
+  {
+    "sym": "DLBS",
+    "server": 898,
+    "fetched": 898,
+    "span": "2022-10-23..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "899[2022-10-23..2026-12-11]"
+  },
+  {
+    "sym": "DLBSP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "DOLTI",
+    "server": 799,
+    "fetched": 799,
+    "span": "2023-06-08..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "799[2023-06-08..2026-12-11]"
+  },
+  {
+    "sym": "DORDI",
+    "server": 1011,
+    "fetched": 1011,
+    "span": "2022-07-14..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "1011[2022-07-14..2026-12-11]"
+  },
+  {
+    "sym": "ECL",
+    "server": 91,
+    "fetched": 91,
+    "span": "2026-07-17..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "91[2026-07-17..2026-12-11]"
+  },
+  {
+    "sym": "EFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "EHPL",
+    "server": 910,
+    "fetched": 910,
+    "span": "2022-12-14..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "910[2022-12-14..2026-12-11]"
+  },
+  {
+    "sym": "EKBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "ENL",
+    "server": 1099,
+    "fetched": 1099,
+    "span": "2022-03-06..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "1099[2022-03-06..2026-12-11]"
+  },
+  {
+    "sym": "ESC",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "FFCL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "FHL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "FOWADP",
+    "server": 7,
+    "fetched": 7,
+    "span": "2024-03-21..2026-07-17",
+    "insD": 0,
+    "insS": 0,
+    "after": "218[2024-03-21..2026-12-10]"
+  },
+  {
+    "sym": "GABL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GCIL",
+    "server": 754,
+    "fetched": 754,
+    "span": "2023-08-13..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "754[2023-08-13..2026-12-11]"
+  },
+  {
+    "sym": "GDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GDBL1",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GDBNL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GFLK",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GGBSL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GILBPO",
+    "server": 4,
+    "fetched": 4,
+    "span": "2022-07-04..2025-04-10",
+    "insD": 0,
+    "insS": 0,
+    "after": "219[2022-07-04..2026-12-10]"
+  },
+  {
+    "sym": "GLBSLP",
+    "server": 1,
+    "fetched": 1,
+    "span": "2026-12-01..2026-12-01",
+    "insD": 0,
+    "insS": 0,
+    "after": "9[2026-11-30..2026-12-10]"
+  },
+  {
+    "sym": "GMFBSP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GMLI",
+    "server": 417,
+    "fetched": 417,
+    "span": "2025-02-09..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "417[2025-02-09..2026-12-11]"
+  },
+  {
+    "sym": "GMLIP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GRAND",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GRU",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GSDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GULMI",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "GVL",
+    "server": 1072,
+    "fetched": 1072,
+    "span": "2022-04-19..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "1072[2022-04-19..2026-12-11]"
+  },
+  {
+    "sym": "HAMA",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "HATH",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "HATHY",
+    "server": 716,
+    "fetched": 716,
+    "span": "2023-10-11..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "716[2023-10-11..2026-12-11]"
+  },
+  {
+    "sym": "HBT",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "HEI",
+    "server": 989,
+    "fetched": 989,
+    "span": "2022-01-02..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "989[2022-01-02..2026-12-11]"
+  },
+  {
+    "sym": "HEIP",
+    "server": 809,
+    "fetched": 809,
+    "span": "2022-01-02..2026-12-10",
+    "insD": 0,
+    "insS": 0,
+    "after": "839[2022-01-02..2026-12-10]"
+  },
+  {
+    "sym": "HFIN",
+    "server": 177,
+    "fetched": 177,
+    "span": "2026-03-12..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "177[2026-03-12..2026-12-11]"
+  },
+  {
+    "sym": "HHL",
+    "server": 990,
+    "fetched": 990,
+    "span": "2022-08-08..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "990[2022-08-08..2026-12-11]"
+  },
+  {
+    "sym": "HIDCLP",
+    "server": 977,
+    "fetched": 977,
+    "span": "2022-01-02..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "977[2022-01-02..2026-12-11]"
+  },
+  {
+    "sym": "HIMSTAR",
+    "server": 283,
+    "fetched": 283,
+    "span": "2025-09-01..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "283[2025-09-01..2026-12-11]"
+  },
+  {
+    "sym": "HLBSLP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "HLI",
+    "server": 789,
+    "fetched": 789,
+    "span": "2023-06-22..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "789[2023-06-22..2026-12-11]"
+  },
+  {
+    "sym": "HLIPO",
+    "server": 15,
+    "fetched": 15,
+    "span": "2024-06-24..2025-07-16",
+    "insD": 0,
+    "insS": 0,
+    "after": "230[2024-06-24..2026-12-10]"
+  },
+  {
+    "sym": "HRL",
+    "server": 668,
+    "fetched": 668,
+    "span": "2024-01-08..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "668[2024-01-08..2026-12-11]"
+  },
+  {
+    "sym": "HRLP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "HTL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "IDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "IFIL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "IHL",
+    "server": 791,
+    "fetched": 791,
+    "span": "2023-06-20..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "791[2023-06-20..2026-12-11]"
+  },
+  {
+    "sym": "ILBSP",
+    "server": 35,
+    "fetched": 35,
+    "span": "2024-01-14..2026-11-27",
+    "insD": 0,
+    "insS": 0,
+    "after": "238[2024-01-14..2026-12-10]"
+  },
+  {
+    "sym": "ILFC",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "ILI",
+    "server": 759,
+    "fetched": 759,
+    "span": "2023-08-06..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "759[2023-08-06..2026-12-11]"
+  },
+  {
+    "sym": "ILIP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "IMEFI",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "INDB",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "INDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "JALPA",
+    "server": 546,
+    "fetched": 546,
+    "span": "2022-03-14..2024-07-10",
+    "insD": 0,
+    "insS": 0,
+    "after": "546[2022-03-14..2024-07-10]"
+  },
+  {
+    "sym": "JBLBP",
+    "server": 27,
+    "fetched": 27,
+    "span": "2024-12-08..2026-05-26",
+    "insD": 0,
+    "insS": 0,
+    "after": "236[2024-12-08..2026-12-10]"
+  },
+  {
+    "sym": "JBNL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "JEFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "JHAPA",
+    "server": 248,
+    "fetched": 248,
+    "span": "2025-11-16..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "248[2025-11-16..2026-12-11]"
+  },
+  {
+    "sym": "JHBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "JSM",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "KAFIL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "KAHL",
+    "server": 102,
+    "fetched": 102,
+    "span": "2026-07-02..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "102[2026-07-02..2026-12-11]"
+  },
+  {
+    "sym": "KBBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "KBSH",
+    "server": 747,
+    "fetched": 747,
+    "span": "2023-08-21..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "748[2023-08-21..2026-12-11]"
+  },
+  {
+    "sym": "KCDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "KDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "KDL",
+    "server": 851,
+    "fetched": 851,
+    "span": "2023-03-23..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "851[2023-03-23..2026-12-11]"
+  },
+  {
+    "sym": "KEBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "KHDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "KHPL",
+    "server": 127,
+    "fetched": 127,
+    "span": "2026-05-26..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "127[2026-05-26..2026-12-11]"
+  },
+  {
+    "sym": "KKBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "KLBS",
+    "server": 143,
+    "fetched": 143,
+    "span": "2022-01-02..2023-07-04",
+    "insD": 28,
+    "insS": 143,
+    "after": "143[2022-01-02..2023-07-04]"
+  },
+  {
+    "sym": "KSBBLPNP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "LBFIL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "LFLC",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "LICNPO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "LLBSPO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "LSL",
+    "server": 743,
+    "fetched": 743,
+    "span": "2023-08-28..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "743[2023-08-28..2026-12-11]"
+  },
+  {
+    "sym": "LSLPO",
+    "server": 40,
+    "fetched": 40,
+    "span": "2024-04-21..2026-11-27",
+    "insD": 0,
+    "insS": 0,
+    "after": "252[2024-04-21..2026-12-10]"
+  },
+  {
+    "sym": "LUBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MABEL",
+    "server": 256,
+    "fetched": 256,
+    "span": "2025-11-04..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "256[2025-11-04..2026-12-11]"
+  },
+  {
+    "sym": "MAKAR",
+    "server": 821,
+    "fetched": 821,
+    "span": "2023-05-07..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "821[2023-05-07..2026-12-11]"
+  },
+  {
+    "sym": "MANDU",
+    "server": 716,
+    "fetched": 716,
+    "span": "2023-10-11..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "716[2023-10-11..2026-12-11]"
+  },
+  {
+    "sym": "MATRI",
+    "server": 526,
+    "fetched": 526,
+    "span": "2024-08-13..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "526[2024-08-13..2026-12-11]"
+  },
+  {
+    "sym": "MATRIP",
+    "server": 20,
+    "fetched": 20,
+    "span": "2024-10-07..2026-11-20",
+    "insD": 9,
+    "insS": 20,
+    "after": "224[2024-10-07..2026-12-10]"
+  },
+  {
+    "sym": "MBBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MBJC",
+    "server": 1146,
+    "fetched": 1146,
+    "span": "2021-12-26..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "1146[2021-12-26..2026-12-11]"
+  },
+  {
+    "sym": "MBLPNP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MCHL",
+    "server": 793,
+    "fetched": 793,
+    "span": "2023-06-18..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "793[2023-06-18..2026-12-11]"
+  },
+  {
+    "sym": "MDBLPO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MEHL",
+    "server": 727,
+    "fetched": 727,
+    "span": "2023-09-25..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "727[2023-09-25..2026-12-11]"
+  },
+  {
+    "sym": "MEL",
+    "server": 780,
+    "fetched": 780,
+    "span": "2023-07-05..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "780[2023-07-05..2026-12-11]"
+  },
+  {
+    "sym": "MEPDL",
+    "server": 73,
+    "fetched": 73,
+    "span": "2026-08-12..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "73[2026-08-12..2026-12-11]"
+  },
+  {
+    "sym": "METRO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MGBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MHCL",
+    "server": 835,
+    "fetched": 835,
+    "span": "2023-04-13..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "835[2023-04-13..2026-12-11]"
+  },
+  {
+    "sym": "MHL",
+    "server": 984,
+    "fetched": 984,
+    "span": "2022-01-02..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "984[2022-01-02..2026-12-11]"
+  },
+  {
+    "sym": "MIDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MKCL",
+    "server": 682,
+    "fetched": 682,
+    "span": "2023-12-14..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "682[2023-12-14..2026-12-11]"
+  },
+  {
+    "sym": "MKHC",
+    "server": 852,
+    "fetched": 852,
+    "span": "2023-03-22..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "852[2023-03-22..2026-12-11]"
+  },
+  {
+    "sym": "MKHL",
+    "server": 813,
+    "fetched": 813,
+    "span": "2023-05-16..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "813[2023-05-16..2026-12-11]"
+  },
+  {
+    "sym": "MLBL1",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MLBLPO",
+    "server": 68,
+    "fetched": 68,
+    "span": "2017-10-18..2026-12-11",
+    "insD": 58,
+    "insS": 66,
+    "after": "274[2017-10-18..2026-12-11]"
+  },
+  {
+    "sym": "MLBSLP",
+    "server": 2,
+    "fetched": 1,
+    "span": "2026-01-20..2026-01-20",
+    "insD": 0,
+    "insS": 0,
+    "after": "215[2025-12-11..2026-12-10]"
+  },
+  {
+    "sym": "MLBSP",
+    "server": 1,
+    "fetched": 1,
+    "span": "2026-05-18..2026-05-18",
+    "insD": 0,
+    "insS": 0,
+    "after": "215[2025-12-11..2026-12-10]"
+  },
+  {
+    "sym": "MMDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MMKJL",
+    "server": 700,
+    "fetched": 700,
+    "span": "2023-11-20..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "700[2023-11-20..2026-12-11]"
+  },
+  {
+    "sym": "MSBBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MSHL",
+    "server": 715,
+    "fetched": 715,
+    "span": "2023-10-12..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "715[2023-10-12..2026-12-11]"
+  },
+  {
+    "sym": "MSLBP",
+    "server": 19,
+    "fetched": 19,
+    "span": "2024-01-28..2026-07-23",
+    "insD": 0,
+    "insS": 0,
+    "after": "229[2024-01-28..2026-12-10]"
+  },
+  {
+    "sym": "MSM",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "MTBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NABB",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NABBCP",
+    "server": 6,
+    "fetched": 6,
+    "span": "2024-08-05..2024-12-19",
+    "insD": 0,
+    "insS": 0,
+    "after": "221[2024-08-05..2026-12-10]"
+  },
+  {
+    "sym": "NABILPNP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NADEPP",
+    "server": 1,
+    "fetched": 1,
+    "span": "2023-08-28..2023-08-28",
+    "insD": 0,
+    "insS": 0,
+    "after": "216[2023-08-28..2026-12-10]"
+  },
+  {
+    "sym": "NBBU",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NBCK",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NBFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NBLP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NBSL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NCDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NCM",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NDB",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NDFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NEFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NESDO",
+    "server": 1086,
+    "fetched": 1086,
+    "span": "2022-03-28..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "1086[2022-03-28..2026-12-11]"
+  },
+  {
+    "sym": "NESDOP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NGBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NHMF",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NICLBSLP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NIDC",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NIFRAP",
+    "server": 7,
+    "fetched": 7,
+    "span": "2024-06-02..2025-07-20",
+    "insD": 3,
+    "insS": 7,
+    "after": "222[2024-06-02..2026-12-10]"
+  },
+  {
+    "sym": "NIMB",
+    "server": 868,
+    "fetched": 868,
+    "span": "2023-02-23..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "868[2023-02-23..2026-12-11]"
+  },
+  {
+    "sym": "NIMBPO",
+    "server": 647,
+    "fetched": 647,
+    "span": "2024-01-07..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "653[2024-01-07..2026-12-11]"
+  },
+  {
+    "sym": "NKU",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NLGPO",
+    "note": "no-valid-rows"
+  },
+  {
+    "sym": "NMBPNP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NMIC",
+    "server": 381,
+    "fetched": 381,
+    "span": "2025-04-08..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "381[2025-04-08..2026-12-11]"
+  },
+  {
+    "sym": "NMICP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NMLBBL",
+    "server": 584,
+    "fetched": 584,
+    "span": "2024-05-19..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "584[2024-05-19..2026-12-11]"
+  },
+  {
+    "sym": "NMLBBLP",
+    "server": 10,
+    "fetched": 10,
+    "span": "2024-12-23..2026-11-24",
+    "insD": 1,
+    "insS": 10,
+    "after": "220[2024-12-23..2026-12-10]"
+  },
+  {
+    "sym": "NNFC",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NRICP",
+    "server": 7,
+    "fetched": 7,
+    "span": "2024-01-11..2024-05-13",
+    "insD": 0,
+    "insS": 0,
+    "after": "222[2024-01-11..2026-12-10]"
+  },
+  {
+    "sym": "NRM",
+    "server": 759,
+    "fetched": 759,
+    "span": "2023-08-06..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "759[2023-08-06..2026-12-11]"
+  },
+  {
+    "sym": "NSLMB",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NSM",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NSMPO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NTL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NVG",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NWC",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "NWCL",
+    "server": 677,
+    "fetched": 677,
+    "span": "2023-12-21..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "677[2023-12-21..2026-12-11]"
+  },
+  {
+    "sym": "OFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "OMPL",
+    "server": 365,
+    "fetched": 365,
+    "span": "2025-05-04..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "365[2025-05-04..2026-12-11]"
+  },
+  {
+    "sym": "PADBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PBSL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PCIL",
+    "server": 157,
+    "fetched": 157,
+    "span": "2026-04-10..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "157[2026-04-10..2026-12-11]"
+  },
+  {
+    "sym": "PDB",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PFC",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PFCL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PFCLL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PFIL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PFLBS",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PGBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PHCL",
+    "server": 911,
+    "fetched": 911,
+    "span": "2022-12-14..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "911[2022-12-14..2026-12-11]"
+  },
+  {
+    "sym": "PMLI",
+    "server": 679,
+    "fetched": 679,
+    "span": "2023-12-19..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "679[2023-12-19..2026-12-11]"
+  },
+  {
+    "sym": "PMLIP",
+    "server": 53,
+    "fetched": 53,
+    "span": "2024-04-09..2026-11-05",
+    "insD": 0,
+    "insS": 0,
+    "after": "256[2024-04-09..2026-12-10]"
+  },
+  {
+    "sym": "PPL",
+    "server": 945,
+    "fetched": 945,
+    "span": "2022-10-16..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "945[2022-10-16..2026-12-11]"
+  },
+  {
+    "sym": "PRBBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PRBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PRDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PRFLPO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PSDBLP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "PURE",
+    "server": 349,
+    "fetched": 349,
+    "span": "2025-05-27..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "349[2025-05-27..2026-12-11]"
+  },
+  {
+    "sym": "RARA",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "RAWA",
+    "server": 781,
+    "fetched": 781,
+    "span": "2023-07-05..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "781[2023-07-05..2026-12-11]"
+  },
+  {
+    "sym": "RBBBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "RBSL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "RDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "REDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "RFPL",
+    "server": 1034,
+    "fetched": 1034,
+    "span": "2022-06-16..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "1034[2022-06-16..2026-12-11]"
+  },
+  {
+    "sym": "RHGCL",
+    "server": 972,
+    "fetched": 972,
+    "span": "2022-08-31..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "972[2022-08-31..2026-12-11]"
+  },
+  {
+    "sym": "RIDI",
+    "server": 977,
+    "fetched": 977,
+    "span": "2022-08-15..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "977[2022-08-15..2026-12-11]"
+  },
+  {
+    "sym": "RJM",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "RLEL",
+    "server": 168,
+    "fetched": 168,
+    "span": "2026-03-26..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "168[2026-03-26..2026-12-11]"
+  },
+  {
+    "sym": "RNLI",
+    "server": 732,
+    "fetched": 732,
+    "span": "2023-09-17..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "732[2023-09-17..2026-12-11]"
+  },
+  {
+    "sym": "RNLIP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "RSML",
+    "server": 189,
+    "fetched": 189,
+    "span": "2026-02-16..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "189[2026-02-16..2026-12-11]"
+  },
+  {
+    "sym": "RULB",
+    "server": 321,
+    "fetched": 321,
+    "span": "2022-01-02..2023-07-13",
+    "insD": 56,
+    "insS": 321,
+    "after": "321[2022-01-02..2023-07-13]"
+  },
+  {
+    "sym": "SABBL",
+    "server": 189,
+    "fetched": 189,
+    "span": "2026-02-16..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "189[2026-02-16..2026-12-11]"
+  },
+  {
+    "sym": "SABBLP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SABSLPO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SAFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SAGAR",
+    "server": 253,
+    "fetched": 253,
+    "span": "2025-11-09..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "253[2025-11-09..2026-12-11]"
+  },
+  {
+    "sym": "SAIL",
+    "server": 242,
+    "fetched": 242,
+    "span": "2025-11-24..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "242[2025-11-24..2026-12-11]"
+  },
+  {
+    "sym": "SAJHA",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SALICO",
+    "server": 815,
+    "fetched": 815,
+    "span": "2023-05-15..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "815[2023-05-15..2026-12-11]"
+  },
+  {
+    "sym": "SALICOPO",
+    "server": 11,
+    "fetched": 11,
+    "span": "2024-02-22..2026-08-31",
+    "insD": 0,
+    "insS": 0,
+    "after": "224[2024-02-22..2026-12-10]"
+  },
+  {
+    "sym": "SAMAJ",
+    "server": 456,
+    "fetched": 456,
+    "span": "2023-07-17..2025-10-16",
+    "insD": 0,
+    "insS": 0,
+    "after": "463[2023-07-17..2025-12-23]"
+  },
+  {
+    "sym": "SANIMAPNP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SANVI",
+    "server": 313,
+    "fetched": 313,
+    "span": "2025-07-20..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "313[2025-07-20..2026-12-11]"
+  },
+  {
+    "sym": "SAPDBLP",
+    "server": 6,
+    "fetched": 6,
+    "span": "2024-02-12..2025-07-28",
+    "insD": 0,
+    "insS": 0,
+    "after": "221[2024-02-12..2026-12-10]"
+  },
+  {
+    "sym": "SAPIL",
+    "server": 72,
+    "fetched": 72,
+    "span": "2026-08-13..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "72[2026-08-13..2026-12-11]"
+  },
+  {
+    "sym": "SARBTM",
+    "server": 621,
+    "fetched": 621,
+    "span": "2024-03-19..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "621[2024-03-19..2026-12-11]"
+  },
+  {
+    "sym": "SBIPO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SBLPNP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SBPP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SBSL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SCBPO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SDFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SETI",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SEWA",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SFC",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SGHC",
+    "server": 983,
+    "fetched": 983,
+    "span": "2022-08-17..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "983[2022-08-17..2026-12-11]"
+  },
+  {
+    "sym": "SGHL",
+    "server": 102,
+    "fetched": 102,
+    "span": "2026-07-02..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "102[2026-07-02..2026-12-11]"
+  },
+  {
+    "sym": "SGIC",
+    "server": 888,
+    "fetched": 888,
+    "span": "2023-01-23..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "888[2023-01-23..2026-12-11]"
+  },
+  {
+    "sym": "SGICP",
+    "server": 19,
+    "fetched": 18,
+    "span": "2025-01-28..2026-05-19",
+    "insD": 0,
+    "insS": 0,
+    "after": "227[2025-01-28..2026-12-10]"
+  },
+  {
+    "sym": "SHLB",
+    "server": 905,
+    "fetched": 905,
+    "span": "2022-12-20..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "907[2022-12-20..2026-12-11]"
+  },
+  {
+    "sym": "SHLBP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SIKLES",
+    "server": 929,
+    "fetched": 929,
+    "span": "2022-11-15..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "929[2022-11-15..2026-12-11]"
+  },
+  {
+    "sym": "SINDUP",
+    "server": 32,
+    "fetched": 32,
+    "span": "2016-10-19..2026-04-05",
+    "insD": 24,
+    "insS": 32,
+    "after": "247[2016-10-19..2026-12-10]"
+  },
+  {
+    "sym": "SIPD",
+    "server": 157,
+    "fetched": 157,
+    "span": "2026-04-10..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "157[2026-04-10..2026-12-11]"
+  },
+  {
+    "sym": "SJLIC",
+    "server": 886,
+    "fetched": 886,
+    "span": "2023-01-25..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "886[2023-01-25..2026-12-11]"
+  },
+  {
+    "sym": "SJLICP",
+    "server": 4,
+    "fetched": 4,
+    "span": "2024-05-12..2026-06-30",
+    "insD": 0,
+    "insS": 0,
+    "after": "218[2024-05-12..2026-12-10]"
+  },
+  {
+    "sym": "SKBBLP",
+    "server": 11,
+    "fetched": 9,
+    "span": "2024-01-11..2025-04-07",
+    "insD": 0,
+    "insS": 0,
+    "after": "224[2024-01-11..2026-12-10]"
+  },
+  {
+    "sym": "SKDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SKHEL",
+    "server": 167,
+    "fetched": 167,
+    "span": "2026-03-29..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "167[2026-03-29..2026-12-11]"
+  },
+  {
+    "sym": "SKHL",
+    "server": 169,
+    "fetched": 169,
+    "span": "2026-03-25..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "169[2026-03-25..2026-12-11]"
+  },
+  {
+    "sym": "SLBSLPO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SLFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SMATAP",
+    "server": 15,
+    "fetched": 15,
+    "span": "2022-06-21..2026-04-29",
+    "insD": 0,
+    "insS": 0,
+    "after": "229[2022-06-21..2026-12-10]"
+  },
+  {
+    "sym": "SMBPO",
+    "server": 14,
+    "fetched": 14,
+    "span": "2022-04-13..2026-07-16",
+    "insD": 0,
+    "insS": 0,
+    "after": "228[2022-04-13..2026-12-10]"
+  },
+  {
+    "sym": "SMF",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SMFBSP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SMH",
+    "server": 850,
+    "fetched": 847,
+    "span": "2023-03-27..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "847[2023-03-27..2026-12-11]"
+  },
+  {
+    "sym": "SMHL",
+    "server": 861,
+    "fetched": 861,
+    "span": "2023-03-05..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "861[2023-03-05..2026-12-11]"
+  },
+  {
+    "sym": "SMJC",
+    "server": 836,
+    "fetched": 836,
+    "span": "2023-04-13..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "836[2023-04-13..2026-12-11]"
+  },
+  {
+    "sym": "SMPDA",
+    "server": 523,
+    "fetched": 523,
+    "span": "2024-08-18..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "523[2024-08-18..2026-12-11]"
+  },
+  {
+    "sym": "SMPDAP",
+    "server": 4,
+    "fetched": 4,
+    "span": "2025-02-17..2026-09-17",
+    "insD": 1,
+    "insS": 4,
+    "after": "218[2025-02-17..2026-12-10]"
+  },
+  {
+    "sym": "SNLI",
+    "server": 729,
+    "fetched": 729,
+    "span": "2023-09-21..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "729[2023-09-21..2026-12-11]"
+  },
+  {
+    "sym": "SNLIP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SNMAPO",
+    "server": 8,
+    "fetched": 8,
+    "span": "2024-05-29..2026-04-09",
+    "insD": 0,
+    "insS": 0,
+    "after": "221[2024-05-29..2026-12-10]"
+  },
+  {
+    "sym": "SNORL",
+    "server": 106,
+    "fetched": 106,
+    "span": "2026-06-26..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "106[2026-06-26..2026-12-11]"
+  },
+  {
+    "sym": "SODBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SOHL",
+    "server": 176,
+    "fetched": 176,
+    "span": "2026-03-15..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "176[2026-03-15..2026-12-11]"
+  },
+  {
+    "sym": "SONA",
+    "server": 710,
+    "fetched": 710,
+    "span": "2023-10-29..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "710[2023-10-29..2026-12-11]"
+  },
+  {
+    "sym": "SOPL",
+    "server": 120,
+    "fetched": 120,
+    "span": "2026-06-08..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "120[2026-06-08..2026-12-11]"
+  },
+  {
+    "sym": "SPHL",
+    "server": 943,
+    "fetched": 943,
+    "span": "2022-10-17..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "943[2022-10-17..2026-12-11]"
+  },
+  {
+    "sym": "SPIL",
+    "server": 843,
+    "fetched": 843,
+    "span": "2023-04-04..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "843[2023-04-04..2026-12-11]"
+  },
+  {
+    "sym": "SPILPO",
+    "server": 5,
+    "fetched": 3,
+    "span": "2024-07-01..2024-07-14",
+    "insD": 0,
+    "insS": 0,
+    "after": "218[2024-07-01..2026-12-10]"
+  },
+  {
+    "sym": "SPL",
+    "server": 861,
+    "fetched": 861,
+    "span": "2023-03-07..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "861[2023-03-07..2026-12-11]"
+  },
+  {
+    "sym": "SRLI",
+    "server": 811,
+    "fetched": 811,
+    "span": "2023-05-21..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "811[2023-05-21..2026-12-11]"
+  },
+  {
+    "sym": "SRLIP",
+    "server": 25,
+    "fetched": 25,
+    "span": "2025-06-09..2026-10-29",
+    "insD": 0,
+    "insS": 0,
+    "after": "227[2025-06-09..2026-12-10]"
+  },
+  {
+    "sym": "STFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SUBBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SUPRME",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SWASTIK",
+    "server": 249,
+    "fetched": 249,
+    "span": "2025-11-11..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "249[2025-11-11..2026-12-11]"
+  },
+  {
+    "sym": "SWASTIKP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "SWMF",
+    "server": 1056,
+    "fetched": 1056,
+    "span": "2022-01-02..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "1056[2022-01-02..2026-12-11]"
+  },
+  {
+    "sym": "SWMFPO",
+    "server": 32,
+    "fetched": 32,
+    "span": "2024-03-03..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "241[2024-03-03..2026-12-11]"
+  },
+  {
+    "sym": "SYPNL",
+    "server": 231,
+    "fetched": 231,
+    "span": "2025-12-10..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "231[2025-12-10..2026-12-11]"
+  },
+  {
+    "sym": "TAMOR",
+    "server": 839,
+    "fetched": 839,
+    "span": "2023-04-10..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "839[2023-04-10..2026-12-11]"
+  },
+  {
+    "sym": "TBBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "TDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "TNBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "TPKHL",
+    "server": 110,
+    "fetched": 110,
+    "span": "2026-06-22..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "110[2026-06-22..2026-12-11]"
+  },
+  {
+    "sym": "TRHPR",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "TSHL",
+    "server": 753,
+    "fetched": 753,
+    "span": "2023-08-13..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "753[2023-08-13..2026-12-11]"
+  },
+  {
+    "sym": "TTL",
+    "server": 314,
+    "fetched": 314,
+    "span": "2025-07-17..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "314[2025-07-17..2026-12-11]"
+  },
+  {
+    "sym": "TVCL",
+    "server": 692,
+    "fetched": 686,
+    "span": "2023-12-07..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "686[2023-12-07..2026-12-11]"
+  },
+  {
+    "sym": "UAIL",
+    "server": 773,
+    "fetched": 773,
+    "span": "2023-07-17..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "773[2023-07-17..2026-12-11]"
+  },
+  {
+    "sym": "UAILPO",
+    "server": 7,
+    "fetched": 7,
+    "span": "2024-06-25..2026-08-06",
+    "insD": 0,
+    "insS": 0,
+    "after": "221[2024-06-25..2026-12-10]"
+  },
+  {
+    "sym": "UBBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "UFCL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "UFIL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "UFLK",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "UHEWA",
+    "server": 986,
+    "fetched": 986,
+    "span": "2022-08-11..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "986[2022-08-11..2026-12-11]"
+  },
+  {
+    "sym": "ULBSL",
+    "server": 1047,
+    "fetched": 1047,
+    "span": "2022-05-27..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "1047[2022-05-27..2026-12-11]"
+  },
+  {
+    "sym": "ULBSLPO",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "ULHC",
+    "server": 727,
+    "fetched": 727,
+    "span": "2023-09-25..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "727[2023-09-25..2026-12-11]"
+  },
+  {
+    "sym": "UNLB",
+    "server": 868,
+    "fetched": 863,
+    "span": "2023-02-28..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "864[2023-02-28..2026-12-11]"
+  },
+  {
+    "sym": "UNLBP",
+    "server": 4,
+    "fetched": 4,
+    "span": "2024-10-02..2025-04-01",
+    "insD": 0,
+    "insS": 0,
+    "after": "219[2024-10-02..2026-12-10]"
+  },
+  {
+    "sym": "USHEC",
+    "server": 983,
+    "fetched": 983,
+    "span": "2022-08-17..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "983[2022-08-17..2026-12-11]"
+  },
+  {
+    "sym": "USHL",
+    "server": 752,
+    "fetched": 752,
+    "span": "2023-08-13..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "752[2023-08-13..2026-12-11]"
+  },
+  {
+    "sym": "USLBP",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "VFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "VLUCL",
+    "server": 677,
+    "fetched": 677,
+    "span": "2023-12-21..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "677[2023-12-21..2026-12-11]"
+  },
+  {
+    "sym": "WDBL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "WNLB",
+    "server": 1058,
+    "fetched": 1058,
+    "span": "2022-01-19..2026-09-03",
+    "insD": 0,
+    "insS": 0,
+    "after": "1115[2022-01-19..2026-12-10]"
+  },
+  {
+    "sym": "WNLBP",
+    "server": 5,
+    "fetched": 5,
+    "span": "2025-05-08..2025-10-13",
+    "insD": 0,
+    "insS": 0,
+    "after": "220[2025-05-08..2026-12-10]"
+  },
+  {
+    "sym": "YFL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "YHL",
+    "note": "sharehub-0"
+  },
+  {
+    "sym": "YMHL",
+    "server": 110,
+    "fetched": 110,
+    "span": "2026-06-22..2026-12-11",
+    "insD": 0,
+    "insS": 0,
+    "after": "110[2026-06-22..2026-12-11]"
+  },
+  {
+    "sym": "ZFL",
+    "note": "sharehub-0"
+  }
+]

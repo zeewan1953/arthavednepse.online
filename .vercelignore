@@ -1,0 +1,9 @@
+audit/
+.git/
+node_modules/
+data/
+seed/*.db
+seed/*.db-shm
+seed/*.db-wal
+*.log
+*.db-journal

@@ -1,0 +1,9 @@
+{
+  "train_start": "2024-12-18",
+  "train_end": "2026-01-29",
+  "train_trade_days": 251,
+  "test_start": "2026-02-01",
+  "test_end": "2026-12-18",
+  "test_trade_days": 204,
+  "input_data_hash": "d000f949407daabe7ad74e5e642f639322097d69d86ddd3e2894eefd3477d848"
+}

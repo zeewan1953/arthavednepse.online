@@ -1,0 +1,19 @@
+export async function register() {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { startScheduler } = await import("./lib/scheduler");
+    startScheduler();
+    if (process.env.VERCEL) return;
+    const { startLivePolling } = await import("./lib/live-polling");
+    startLivePolling();
+    const { startEnginePaper } = await import("./lib/engines/paper");
+    startEnginePaper();
+    const shared = globalThis as typeof globalThis & { __scannerWarmTimer?: ReturnType<typeof setInterval> };
+    if (!shared.__scannerWarmTimer) {
+      const warm = () => { void import("./lib/scanner2/service").then(m => m.getSetupScan()).catch(() => {}); };
+      setTimeout(warm, 10000).unref();
+      shared.__scannerWarmTimer = setInterval(warm, 300000);
+      shared.__scannerWarmTimer.unref();
+    }
+  }
+}
+

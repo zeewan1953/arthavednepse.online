@@ -1,0 +1,20 @@
+[
+  {
+    "year": "2025",
+    "trades": 161,
+    "wins": 38,
+    "losses": 123,
+    "winRatePct": 23.6,
+    "netPnl": -67088.13,
+    "profitFactor": 0.2993
+  },
+  {
+    "year": "2026",
+    "trades": 41,
+    "wins": 3,
+    "losses": 38,
+    "winRatePct": 7.32,
+    "netPnl": -31909.78,
+    "profitFactor": 0.0457
+  }
+]

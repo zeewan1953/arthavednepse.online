@@ -1,0 +1,278 @@
+{
+  "generatedAt": "2026-12-19T22:30:34.311Z",
+  "window": {
+    "from": "2020-01-01",
+    "to": "2026-12-11"
+  },
+  "holdout": {
+    "from": "2025-07-01",
+    "to": "2026-12-11"
+  },
+  "baseCandidates": 167,
+  "gateRows": [
+    {
+      "gate": "A",
+      "candidates": 167,
+      "pass": 167,
+      "drop": 0,
+      "dropPct": 0
+    },
+    {
+      "gate": "B",
+      "candidates": 167,
+      "pass": 147,
+      "drop": 20,
+      "dropPct": 11.976047904191617
+    },
+    {
+      "gate": "C",
+      "candidates": 167,
+      "pass": 163,
+      "drop": 4,
+      "dropPct": 2.3952095808383236
+    },
+    {
+      "gate": "D",
+      "candidates": 167,
+      "pass": 151,
+      "drop": 16,
+      "dropPct": 9.580838323353294
+    },
+    {
+      "gate": "E",
+      "candidates": 167,
+      "pass": 166,
+      "drop": 1,
+      "dropPct": 0.5988023952095809
+    },
+    {
+      "gate": "F",
+      "candidates": 167,
+      "pass": 167,
+      "drop": 0,
+      "dropPct": 0
+    }
+  ],
+  "cumulativeRows": [
+    {
+      "gate": "A",
+      "before": 167,
+      "after": 167,
+      "dropped": 0,
+      "dropPct": 0
+    },
+    {
+      "gate": "B",
+      "before": 167,
+      "after": 147,
+      "dropped": 20,
+      "dropPct": 11.976047904191617
+    },
+    {
+      "gate": "C",
+      "before": 147,
+      "after": 146,
+      "dropped": 1,
+      "dropPct": 0.6802721088435374
+    },
+    {
+      "gate": "D",
+      "before": 146,
+      "after": 131,
+      "dropped": 15,
+      "dropPct": 10.273972602739725
+    },
+    {
+      "gate": "E",
+      "before": 131,
+      "after": 131,
+      "dropped": 0,
+      "dropPct": 0
+    },
+    {
+      "gate": "F",
+      "before": 131,
+      "after": 131,
+      "dropped": 0,
+      "dropPct": 0
+    }
+  ],
+  "fullGateSurvivors": 131,
+  "smc": {
+    "fvgFreq": {
+      "pass": 27,
+      "drop": 140,
+      "freqPct": 16.16766467065868,
+      "dropPct": 83.8323353293413
+    },
+    "freshFvgFreq": {
+      "pass": 27,
+      "drop": 140,
+      "freqPct": 16.16766467065868,
+      "dropPct": 83.8323353293413
+    },
+    "atrFreq": {
+      "pass": 16,
+      "drop": 151,
+      "freqPct": 9.580838323353294,
+      "dropPct": 90.41916167664671
+    },
+    "volFreq": {
+      "pass": 11,
+      "drop": 156,
+      "freqPct": 6.58682634730539,
+      "dropPct": 93.41317365269461
+    },
+    "scoreBands": {
+      "lt60": 165,
+      "60-74": 2,
+      "75-81": 0,
+      "gte82": 0
+    },
+    "score82Pass": 0,
+    "score82DropPct": 100,
+    "bandPass": 22,
+    "overshootCount": 140
+  },
+  "replay": {
+    "base": 167,
+    "broker": 0,
+    "fundamental": 0,
+    "both": 0,
+    "brokerCoverageDates": 12,
+    "fundamentalSymbols": 0,
+    "overlapFrom": "2026-11-25",
+    "overlapTo": "2026-12-11",
+    "overlapBase": 4,
+    "overlapBroker": 0,
+    "overlapBoth": 0,
+    "deltaBroker": -167,
+    "deltaFundamental": -167,
+    "deltaBoth": -167
+  },
+  "ablation": [
+    {
+      "variant": "base (A-F)",
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "exp": -545.52,
+      "net": -16365.56,
+      "dd": 17.14,
+      "lowSample": false
+    },
+    {
+      "variant": "drop trendAlign",
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "exp": -545.52,
+      "net": -16365.56,
+      "dd": 17.14,
+      "lowSample": false
+    },
+    {
+      "variant": "drop regimeFilter",
+      "n": 29,
+      "winPct": 17.24,
+      "pf": 0.24,
+      "exp": -535.15,
+      "net": -15519.21,
+      "dd": 16.3,
+      "lowSample": true
+    },
+    {
+      "variant": "drop liquidityGate",
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "exp": -545.52,
+      "net": -16365.56,
+      "dd": 17.14,
+      "lowSample": false
+    },
+    {
+      "variant": "drop volumeConfirm",
+      "n": 34,
+      "winPct": 11.76,
+      "pf": 0.17,
+      "exp": -625.22,
+      "net": -21257.6,
+      "dd": 21.03,
+      "lowSample": false
+    },
+    {
+      "variant": "drop consensus",
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "exp": -545.52,
+      "net": -16365.56,
+      "dd": 17.14,
+      "lowSample": false
+    },
+    {
+      "variant": "drop trendAlign+liquidityGate",
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "exp": -545.52,
+      "net": -16365.56,
+      "dd": 17.14,
+      "lowSample": false
+    },
+    {
+      "variant": "drop regimeFilter+volumeConfirm",
+      "n": 34,
+      "winPct": 11.76,
+      "pf": 0.17,
+      "exp": -621.17,
+      "net": -21119.68,
+      "dd": 20.89,
+      "lowSample": false
+    }
+  ],
+  "tiered": {
+    "n": 41,
+    "winPct": 12.2,
+    "pf": 0.19,
+    "exp": -494.29,
+    "net": -20265.94,
+    "dd": 21,
+    "lowSample": false,
+    "fullN": 30,
+    "medN": 9,
+    "softN": 2
+  },
+  "dynamicBands": {
+    "base": {
+      "n": 30,
+      "winPct": 16.67,
+      "pf": 0.23,
+      "exp": -545.52,
+      "net": -16365.56,
+      "dd": 17.14,
+      "lowSample": false
+    },
+    "score75": {
+      "n": 0,
+      "winPct": 0,
+      "pf": null,
+      "exp": 0,
+      "net": 0,
+      "dd": 0,
+      "lowSample": true
+    },
+    "score82": {
+      "n": 0,
+      "winPct": 0,
+      "pf": null,
+      "exp": 0,
+      "net": 0,
+      "dd": 0,
+      "lowSample": true
+    },
+    "dropped75": 30,
+    "dropped82": 30
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "generatedAt": "2026-12-19T23:27:41.980Z",
+  "full": {
+    "from": "2020-01-01",
+    "to": "2026-12-11"
+  },
+  "oos": {
+    "from": "2025-01-01",
+    "to": "2026-12-11"
+  },
+  "meetsCount": 0,
+  "rows": [
+    {
+      "config": "all+consensus be1.2fee",
+      "full": {
+        "n": 52,
+        "winPct": 40.38,
+        "pf": 1.38,
+        "exp": 174.83,
+        "net": 9090.98,
+        "dd": 12.91,
+        "lowSample": false
+      },
+      "oos": {
+        "n": 49,
+        "winPct": 18.37,
+        "pf": 0.29,
+        "exp": -394.06,
+        "net": -19308.87,
+        "dd": 19.12,
+        "lowSample": false
+      }
+    },
+    {
+      "config": "liq+vol be1.2fee",
+      "full": {
+        "n": 54,
+        "winPct": 38.89,
+        "pf": 1.29,
+        "exp": 136.97,
+        "net": 7396.12,
+        "dd": 13.76,
+        "lowSample": false
+      },
+      "oos": {
+        "n": 51,
+        "winPct": 17.65,
+        "pf": 0.27,
+        "exp": -412.39,
+        "net": -21032.08,
+        "dd": 21.06,
+        "lowSample": false
+      }
+    },
+    {
+      "config": "all+consensus baseline",
+      "full": {
+        "n": 52,
+        "winPct": 42.31,
+        "pf": 1.29,
+        "exp": 137.67,
+        "net": 7158.9,
+        "dd": 13.33,
+        "lowSample": false
+      },
+      "oos": {
+        "n": 50,
+        "winPct": 22,
+        "pf": 0.26,
+        "exp": -417.55,
+        "net": -20877.48,
+        "dd": 19.97,
+        "lowSample": false
+      }
+    },
+    {
+      "config": "all+consensus be1.0",
+      "full": {
+        "n": 52,
+        "winPct": 38.46,
+        "pf": 1.26,
+        "exp": 127.69,
+        "net": 6639.88,
+        "dd": 13.92,
+        "lowSample": false
+      },
+      "oos": {
+        "n": 49,
+        "winPct": 16.33,
+        "pf": 0.25,
+        "exp": -433.52,
+        "net": -21242.44,
+        "dd": 20.34,
+        "lowSample": false
+      }
+    },
+    {
+      "config": "liq+regime be1.2fee",
+      "full": {
+        "n": 57,
+        "winPct": 42.11,
+        "pf": 1.44,
+        "exp": 201.55,
+        "net": 11488.62,
+        "dd": 13.94,
+        "lowSample": false
+      },
+      "oos": {
+        "n": 51,
+        "winPct": 21.57,
+        "pf": 0.28,
+        "exp": -422.55,
+        "net": -21549.88,
+        "dd": 20.65,
+        "lowSample": false
+      }
+    }
+  ]
+}

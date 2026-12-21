@@ -1,0 +1,6352 @@
+{
+  "generatedAt": "2026-12-20T02:20:17.381Z",
+  "window": {
+    "from": "2020-01-01",
+    "to": "2026-12-11"
+  },
+  "capital": 100000,
+  "inventory": {
+    "dailyTable": {
+      "rows": 328799,
+      "symbols": 643,
+      "duplicates": 0,
+      "first": "1997-07-21",
+      "last": "2026-12-11",
+      "days": 5766
+    },
+    "equity": {
+      "symbols": 358,
+      "bars": 223875,
+      "delisted": 0,
+      "gapSymbols": 149,
+      "totalGaps": 47394
+    },
+    "corporateActions": {
+      "rows": 2313,
+      "symbols": 236,
+      "bonus": 1019
+    },
+    "calls": {
+      "probabilityForecasts": {
+        "n": 792,
+        "ns": 264,
+        "mn": "2026-12-11",
+        "mx": "2026-12-11",
+        "ev": 0
+      },
+      "breakout0": {
+        "n": 267,
+        "mn": "2026-12-11",
+        "mx": "2026-12-11"
+      },
+      "evaluable": false
+    },
+    "intraday": {
+      "rows": 225389,
+      "symbols": 435,
+      "firstUtc": "2026-08-19T05:15:00.000Z",
+      "lastUtc": "2026-12-11T09:14:00.000Z",
+      "storedResolutionSeconds": 60,
+      "chartIntradayRows": 0
+    },
+    "paper": {
+      "orders": 0,
+      "fills": 0
+    }
+  },
+  "elapsedMs": 72066,
+  "cohortRows": [
+    {
+      "cohort": "COMBINED (Agent 04)",
+      "n": 58,
+      "tp": 24,
+      "fp": 34,
+      "winRate": 41.38,
+      "pf": 0.99,
+      "expectancy": -3.07,
+      "dd": 17.32,
+      "drag": 15.15,
+      "net": -178.27
+    },
+    {
+      "cohort": "MERCURY",
+      "n": 58,
+      "tp": 24,
+      "fp": 34,
+      "winRate": 41.38,
+      "pf": 0.99,
+      "expectancy": -3.07,
+      "dd": 17.32,
+      "drag": 15.15,
+      "net": -178.27
+    },
+    {
+      "cohort": "VENUS",
+      "n": 277,
+      "tp": 70,
+      "fp": 207,
+      "winRate": 25.27,
+      "pf": 0.56,
+      "expectancy": -239.93,
+      "dd": 71.15,
+      "drag": 23.8,
+      "net": -66460.73
+    }
+  ],
+  "combined": {
+    "overall": {
+      "key": "ALL",
+      "n": 58,
+      "wins": 24,
+      "losses": 34,
+      "winRate": 41.38,
+      "avgWin": 1242.63,
+      "avgLoss": 882.4,
+      "expectancy": -3.07,
+      "expectancyR": 0.0185,
+      "profitFactor": 0.99,
+      "netPnl": -178.27,
+      "maxDrawdownPct": 17.32,
+      "avgMaeR": 0.61,
+      "avgMfeR": 1.148,
+      "lowSample": false,
+      "flagged": [],
+      "grossProfit": 29823.23,
+      "grossLoss": 30001.5,
+      "recoveryFactor": 0.01,
+      "feeDragPct": 12.66,
+      "slippageDragPct": 2.49,
+      "cgtDragPct": 4.04,
+      "avgDurationBars": 13.4
+    },
+    "confusionMatrix": {
+      "tp": 24,
+      "fp": 34,
+      "tn": null,
+      "fn": null,
+      "precision": 41.38,
+      "recall": null,
+      "f1": null,
+      "status": "PARTIAL_NO_PREDICTED_PROBABILITY",
+      "note": "Signals do not emit a calibrated win probability, so no labelled no-trade population exists. TN/FN are not computable without inventing labels."
+    },
+    "byEngine": [
+      {
+        "key": "combined",
+        "n": 58,
+        "wins": 24,
+        "losses": 34,
+        "winRate": 41.38,
+        "avgWin": 1242.63,
+        "avgLoss": 882.4,
+        "expectancy": -3.07,
+        "expectancyR": 0.0185,
+        "profitFactor": 0.99,
+        "netPnl": -178.27,
+        "maxDrawdownPct": 17.32,
+        "avgMaeR": 0.61,
+        "avgMfeR": 1.148,
+        "lowSample": false,
+        "flagged": []
+      }
+    ],
+    "byRegime": [
+      {
+        "key": "BULLISH_TREND",
+        "n": 57,
+        "wins": 24,
+        "losses": 33,
+        "winRate": 42.11,
+        "avgWin": 1242.63,
+        "avgLoss": 869.11,
+        "expectancy": 20.04,
+        "expectancyR": 0.0389,
+        "profitFactor": 1.04,
+        "netPnl": 1142.5,
+        "maxDrawdownPct": 16.23,
+        "avgMaeR": 0.602,
+        "avgMfeR": 1.17,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "BREAKOUT_TRANSITION",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1320.77,
+        "expectancy": -1320.77,
+        "expectancyR": -1.145,
+        "profitFactor": 0,
+        "netPnl": -1320.77,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.087,
+        "avgMfeR": -0.064,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "byLiquidity": [
+      {
+        "key": "HIGH",
+        "n": 54,
+        "wins": 23,
+        "losses": 31,
+        "winRate": 42.59,
+        "avgWin": 1183.88,
+        "avgLoss": 885.03,
+        "expectancy": -3.83,
+        "expectancyR": 0.0179,
+        "profitFactor": 0.99,
+        "netPnl": -206.83,
+        "maxDrawdownPct": 16.48,
+        "avgMaeR": 0.612,
+        "avgMfeR": 1.165,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "LOW",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 673.39,
+        "expectancy": -673.39,
+        "expectancyR": -0.6628,
+        "profitFactor": 0,
+        "netPnl": -1346.79,
+        "maxDrawdownPct": 0.18,
+        "avgMaeR": 0.702,
+        "avgMfeR": 0.131,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MID",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 2594.09,
+        "avgLoss": 1218.74,
+        "expectancy": 687.68,
+        "expectancyR": 0.7157,
+        "profitFactor": 2.13,
+        "netPnl": 1375.35,
+        "maxDrawdownPct": 1.19,
+        "avgMaeR": 0.471,
+        "avgMfeR": 1.714,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "bySymbol": [
+      {
+        "key": "NBL",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 29.75,
+        "avgLoss": 1316.8,
+        "expectancy": -867.95,
+        "expectancyR": -0.7823,
+        "profitFactor": 0.01,
+        "netPnl": -2603.84,
+        "maxDrawdownPct": 1.25,
+        "avgMaeR": 0.862,
+        "avgMfeR": 0.335,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SAHAS",
+        "n": 3,
+        "wins": 0,
+        "losses": 3,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 353.29,
+        "expectancy": -353.29,
+        "expectancyR": -0.356,
+        "profitFactor": 0,
+        "netPnl": -1059.86,
+        "maxDrawdownPct": 0.83,
+        "avgMaeR": 0.431,
+        "avgMfeR": 0.544,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SIL",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 1011.68,
+        "avgLoss": 1092.18,
+        "expectancy": -390.89,
+        "expectancyR": -0.4154,
+        "profitFactor": 0.46,
+        "netPnl": -1172.67,
+        "maxDrawdownPct": 1.07,
+        "avgMaeR": 0.91,
+        "avgMfeR": 0.956,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BOKL",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 113.08,
+        "avgLoss": 1375.31,
+        "expectancy": -631.12,
+        "expectancyR": -0.63,
+        "profitFactor": 0.08,
+        "netPnl": -1262.23,
+        "maxDrawdownPct": 1.37,
+        "avgMaeR": 0.999,
+        "avgMfeR": 0.572,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CLI",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 2573.03,
+        "avgLoss": 732.61,
+        "expectancy": 920.21,
+        "expectancyR": 0.9862,
+        "profitFactor": 3.51,
+        "netPnl": 1840.42,
+        "maxDrawdownPct": 0.71,
+        "avgMaeR": 0.229,
+        "avgMfeR": 1.774,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "KSBBL",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 199.09,
+        "avgLoss": 220.74,
+        "expectancy": -10.83,
+        "expectancyR": -0.0073,
+        "profitFactor": 0.9,
+        "netPnl": -21.65,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.297,
+        "avgMfeR": 1.621,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MEGA",
+        "n": 2,
+        "wins": 2,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 1376.98,
+        "avgLoss": 0,
+        "expectancy": 1376.98,
+        "expectancyR": 1.3887,
+        "profitFactor": null,
+        "netPnl": 2753.96,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.509,
+        "avgMfeR": 2.457,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SANIMA",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 461.09,
+        "avgLoss": 466.15,
+        "expectancy": -2.53,
+        "expectancyR": 0.0161,
+        "profitFactor": 0.99,
+        "netPnl": -5.06,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.583,
+        "avgMfeR": 0.796,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "TAMOR",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 915.53,
+        "avgLoss": 1638.13,
+        "expectancy": -361.3,
+        "expectancyR": -0.3174,
+        "profitFactor": 0.56,
+        "netPnl": -722.6,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.037,
+        "avgMfeR": 1.223,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "AKPL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2726.63,
+        "avgLoss": 0,
+        "expectancy": 2726.63,
+        "expectancyR": 2.7648,
+        "profitFactor": null,
+        "netPnl": 2726.63,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.348,
+        "avgMfeR": 3.975,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BPCL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2594.09,
+        "avgLoss": 0,
+        "expectancy": 2594.09,
+        "expectancyR": 2.6145,
+        "profitFactor": null,
+        "netPnl": 2594.09,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.1,
+        "avgMfeR": 3.083,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CBBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 653.35,
+        "avgLoss": 0,
+        "expectancy": 653.35,
+        "expectancyR": 0.6866,
+        "profitFactor": null,
+        "netPnl": 653.35,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.25,
+        "avgMfeR": 2.004,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CHCL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2548.08,
+        "avgLoss": 0,
+        "expectancy": 2548.08,
+        "expectancyR": 2.5421,
+        "profitFactor": null,
+        "netPnl": 2548.08,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -2.114,
+        "avgMfeR": 3.825,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CIT",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 156.7,
+        "expectancy": -156.7,
+        "expectancyR": -0.1327,
+        "profitFactor": 0,
+        "netPnl": -156.7,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.343,
+        "avgMfeR": 1.008,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CZBIL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2580.6,
+        "avgLoss": 0,
+        "expectancy": 2580.6,
+        "expectancyR": 2.6221,
+        "profitFactor": null,
+        "netPnl": 2580.6,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.234,
+        "avgMfeR": 3.884,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "DDBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 1355.51,
+        "avgLoss": 0,
+        "expectancy": 1355.51,
+        "expectancyR": 1.5081,
+        "profitFactor": null,
+        "netPnl": 1355.51,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.409,
+        "avgMfeR": 2.164,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "EBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2758.77,
+        "avgLoss": 0,
+        "expectancy": 2758.77,
+        "expectancyR": 2.6228,
+        "profitFactor": null,
+        "netPnl": 2758.77,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.141,
+        "avgMfeR": 3.535,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "FOWAD",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 666.84,
+        "avgLoss": 0,
+        "expectancy": 666.84,
+        "expectancyR": 0.7489,
+        "profitFactor": null,
+        "netPnl": 666.84,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.057,
+        "avgMfeR": 2.228,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GBBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 915.54,
+        "avgLoss": 0,
+        "expectancy": 915.54,
+        "expectancyR": 0.8633,
+        "profitFactor": null,
+        "netPnl": 915.54,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.024,
+        "avgMfeR": 2.569,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "JBBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2538.11,
+        "avgLoss": 0,
+        "expectancy": 2538.11,
+        "expectancyR": 2.6168,
+        "profitFactor": null,
+        "netPnl": 2538.11,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.043,
+        "avgMfeR": 3.088,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "LSL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 286.89,
+        "avgLoss": 0,
+        "expectancy": 286.89,
+        "expectancyR": 0.2806,
+        "profitFactor": null,
+        "netPnl": 286.89,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.541,
+        "avgMfeR": 1.851,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MBJC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 283.41,
+        "expectancy": -283.41,
+        "expectancyR": -0.2689,
+        "profitFactor": 0,
+        "netPnl": -283.41,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.927,
+        "avgMfeR": 0.081,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MDB",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 49.91,
+        "expectancy": -49.91,
+        "expectancyR": -0.0431,
+        "profitFactor": 0,
+        "netPnl": -49.91,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.734,
+        "avgMfeR": 1.143,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MKCL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1346.31,
+        "expectancy": -1346.31,
+        "expectancyR": -1.1695,
+        "profitFactor": 0,
+        "netPnl": -1346.31,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.034,
+        "avgMfeR": 0.138,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MKJC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1405.71,
+        "expectancy": -1405.71,
+        "expectancyR": -1.1902,
+        "profitFactor": 0,
+        "netPnl": -1405.71,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.024,
+        "avgMfeR": 0.547,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MLBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1374.9,
+        "expectancy": -1374.9,
+        "expectancyR": -1.2119,
+        "profitFactor": 0,
+        "netPnl": -1374.9,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.093,
+        "avgMfeR": -0.136,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MNBBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 28.7,
+        "expectancy": -28.7,
+        "expectancyR": -0.024,
+        "profitFactor": 0,
+        "netPnl": -28.7,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.84,
+        "avgMfeR": 0.451,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NCCB",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 1043.12,
+        "avgLoss": 0,
+        "expectancy": 1043.12,
+        "expectancyR": 1.042,
+        "profitFactor": null,
+        "netPnl": 1043.12,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.82,
+        "avgMfeR": 2.956,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NICLBSL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1066.39,
+        "expectancy": -1066.39,
+        "expectancyR": -1.2795,
+        "profitFactor": 0,
+        "netPnl": -1066.39,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.186,
+        "avgMfeR": -0.074,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NMB",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 132.31,
+        "avgLoss": 0,
+        "expectancy": 132.31,
+        "expectancyR": 0.127,
+        "profitFactor": null,
+        "netPnl": 132.31,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.14,
+        "avgMfeR": 1.268,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NMLBBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1320.77,
+        "expectancy": -1320.77,
+        "expectancyR": -1.145,
+        "profitFactor": 0,
+        "netPnl": -1320.77,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.087,
+        "avgMfeR": -0.064,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NTC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1020.36,
+        "expectancy": -1020.36,
+        "expectancyR": -1.4477,
+        "profitFactor": 0,
+        "netPnl": -1020.36,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.581,
+        "avgMfeR": 0.423,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "RBCL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1139.11,
+        "expectancy": -1139.11,
+        "expectancyR": -1.1818,
+        "profitFactor": 0,
+        "netPnl": -1139.11,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.001,
+        "avgMfeR": 0.411,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "RLI",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1194.08,
+        "expectancy": -1194.08,
+        "expectancyR": -1.1668,
+        "profitFactor": 0,
+        "netPnl": -1194.08,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.202,
+        "avgMfeR": -0.059,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "RRHP",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1172.01,
+        "expectancy": -1172.01,
+        "expectancyR": -1.1518,
+        "profitFactor": 0,
+        "netPnl": -1172.01,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1,
+        "avgMfeR": -0.752,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SBI",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1234.76,
+        "expectancy": -1234.76,
+        "expectancyR": -1.1833,
+        "profitFactor": 0,
+        "netPnl": -1234.76,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1,
+        "avgMfeR": -0.481,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1184.87,
+        "expectancy": -1184.87,
+        "expectancyR": -1.1594,
+        "profitFactor": 0,
+        "netPnl": -1184.87,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.201,
+        "avgMfeR": 0.255,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 113.27,
+        "expectancy": -113.27,
+        "expectancyR": -0.1127,
+        "profitFactor": 0,
+        "netPnl": -113.27,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.423,
+        "avgMfeR": 0.224,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SICL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1294.86,
+        "expectancy": -1294.86,
+        "expectancyR": -1.1459,
+        "profitFactor": 0,
+        "netPnl": -1294.86,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.003,
+        "avgMfeR": 0.258,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SIKLES",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1245.14,
+        "expectancy": -1245.14,
+        "expectancyR": -1.1391,
+        "profitFactor": 0,
+        "netPnl": -1245.14,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.132,
+        "avgMfeR": -0.062,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "STC",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 28.6,
+        "avgLoss": 0,
+        "expectancy": 28.6,
+        "expectancyR": 0.0268,
+        "profitFactor": null,
+        "netPnl": 28.6,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.087,
+        "avgMfeR": 1.419,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "TRH",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1218.74,
+        "expectancy": -1218.74,
+        "expectancyR": -1.1831,
+        "profitFactor": 0,
+        "netPnl": -1218.74,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.043,
+        "avgMfeR": 0.345,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "UFL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 174.78,
+        "expectancy": -174.78,
+        "expectancyR": -0.1738,
+        "profitFactor": 0,
+        "netPnl": -174.78,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.403,
+        "avgMfeR": 1.013,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "UMHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 363.71,
+        "expectancy": -363.71,
+        "expectancyR": -0.3259,
+        "profitFactor": 0,
+        "netPnl": -363.71,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.557,
+        "avgMfeR": 0.438,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "UPPER",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 937.58,
+        "avgLoss": 0,
+        "expectancy": 937.58,
+        "expectancyR": 0.7859,
+        "profitFactor": null,
+        "netPnl": 937.58,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.683,
+        "avgMfeR": 1.032,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "USHEC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1302.27,
+        "expectancy": -1302.27,
+        "expectancyR": -1.1565,
+        "profitFactor": 0,
+        "netPnl": -1302.27,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.085,
+        "avgMfeR": 0.233,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "bySector": [
+      {
+        "key": "Commercial Banks",
+        "n": 16,
+        "wins": 10,
+        "losses": 6,
+        "winRate": 62.5,
+        "avgWin": 1015.96,
+        "avgLoss": 1149.11,
+        "expectancy": 204.06,
+        "expectancyR": 0.2222,
+        "profitFactor": 1.47,
+        "netPnl": 3264.89,
+        "maxDrawdownPct": 4.27,
+        "avgMaeR": 0.66,
+        "avgMfeR": 1.37,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Hydro Power",
+        "n": 15,
+        "wins": 5,
+        "losses": 10,
+        "winRate": 33.33,
+        "avgWin": 1944.38,
+        "avgLoss": 847.02,
+        "expectancy": 83.44,
+        "expectancyR": 0.1181,
+        "profitFactor": 1.15,
+        "netPnl": 1251.67,
+        "maxDrawdownPct": 5.71,
+        "avgMaeR": 0.481,
+        "avgMfeR": 1.099,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Development Banks",
+        "n": 7,
+        "wins": 3,
+        "losses": 4,
+        "winRate": 42.86,
+        "avgWin": 1217.58,
+        "avgLoss": 418.56,
+        "expectancy": 282.64,
+        "expectancyR": 0.3124,
+        "profitFactor": 2.18,
+        "netPnl": 1978.49,
+        "maxDrawdownPct": 1.43,
+        "avgMaeR": 0.475,
+        "avgMfeR": 1.479,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Microfinance",
+        "n": 5,
+        "wins": 3,
+        "losses": 2,
+        "winRate": 60,
+        "avgWin": 891.9,
+        "avgLoss": 1193.58,
+        "expectancy": 57.71,
+        "expectancyR": 0.1038,
+        "profitFactor": 1.12,
+        "netPnl": 288.54,
+        "maxDrawdownPct": 2.32,
+        "avgMaeR": 0.598,
+        "avgMfeR": 1.252,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Non Life Insurance",
+        "n": 5,
+        "wins": 1,
+        "losses": 4,
+        "winRate": 20,
+        "avgWin": 1011.68,
+        "avgLoss": 1154.58,
+        "expectancy": -721.33,
+        "expectancyR": -0.7148,
+        "profitFactor": 0.22,
+        "netPnl": -3606.64,
+        "maxDrawdownPct": 3.5,
+        "avgMaeR": 0.947,
+        "avgMfeR": 0.707,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Life Insurance",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 2573.03,
+        "avgLoss": 963.35,
+        "expectancy": 215.45,
+        "expectancyR": 0.2685,
+        "profitFactor": 1.34,
+        "netPnl": 646.34,
+        "maxDrawdownPct": 0.72,
+        "avgMaeR": 0.554,
+        "avgMfeR": 1.163,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Hotels And Tourism",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 666,
+        "expectancy": -666,
+        "expectancyR": -0.6479,
+        "profitFactor": 0,
+        "netPnl": -1332.01,
+        "maxDrawdownPct": 0.11,
+        "avgMaeR": 0.733,
+        "avgMfeR": 0.284,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Others",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1183.34,
+        "expectancy": -1183.34,
+        "expectancyR": -1.3086,
+        "profitFactor": 0,
+        "netPnl": -2366.67,
+        "maxDrawdownPct": 1.03,
+        "avgMaeR": 1.307,
+        "avgMfeR": 0.281,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Finance",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 174.78,
+        "expectancy": -174.78,
+        "expectancyR": -0.1738,
+        "profitFactor": 0,
+        "netPnl": -174.78,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.403,
+        "avgMfeR": 1.013,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Investment",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 156.7,
+        "expectancy": -156.7,
+        "expectancyR": -0.1327,
+        "profitFactor": 0,
+        "netPnl": -156.7,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.343,
+        "avgMfeR": 1.008,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Tradings",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 28.6,
+        "avgLoss": 0,
+        "expectancy": 28.6,
+        "expectancyR": 0.0268,
+        "profitFactor": null,
+        "netPnl": 28.6,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.087,
+        "avgMfeR": 1.419,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "byExitReason": [
+      {
+        "key": "SL_HIT",
+        "n": 32,
+        "wins": 8,
+        "losses": 24,
+        "winRate": 25,
+        "avgWin": 502.09,
+        "avgLoss": 1121,
+        "expectancy": -715.22,
+        "expectancyR": -0.6875,
+        "profitFactor": 0.15,
+        "netPnl": -22887.13,
+        "maxDrawdownPct": 22.65,
+        "avgMaeR": 0.865,
+        "avgMfeR": 0.722,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "TIME_STOP",
+        "n": 18,
+        "wins": 8,
+        "losses": 10,
+        "winRate": 44.44,
+        "avgWin": 619.57,
+        "avgLoss": 309.76,
+        "expectancy": 103.27,
+        "expectancyR": 0.1178,
+        "profitFactor": 1.6,
+        "netPnl": 1858.91,
+        "maxDrawdownPct": 1.21,
+        "avgMaeR": 0.555,
+        "avgMfeR": 0.864,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "TP_HIT",
+        "n": 8,
+        "wins": 8,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2606.24,
+        "avgLoss": 0,
+        "expectancy": 2606.24,
+        "expectancyR": 2.6188,
+        "profitFactor": null,
+        "netPnl": 20849.95,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.286,
+        "avgMfeR": 3.493,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "topLossCauses": [
+      {
+        "cause": "SL_HIT @ BULLISH_TREND",
+        "n": 23,
+        "netPnl": -25583.11,
+        "shareOfLossPct": 85.27
+      },
+      {
+        "cause": "TIME_STOP @ BULLISH_TREND",
+        "n": 10,
+        "netPnl": -3097.62,
+        "shareOfLossPct": 10.32
+      },
+      {
+        "cause": "SL_HIT @ BREAKOUT_TRANSITION",
+        "n": 1,
+        "netPnl": -1320.77,
+        "shareOfLossPct": 4.4
+      }
+    ],
+    "warnings": []
+  },
+  "mercury": {
+    "overall": {
+      "key": "ALL",
+      "n": 58,
+      "wins": 24,
+      "losses": 34,
+      "winRate": 41.38,
+      "avgWin": 1242.63,
+      "avgLoss": 882.4,
+      "expectancy": -3.07,
+      "expectancyR": 0.0185,
+      "profitFactor": 0.99,
+      "netPnl": -178.27,
+      "maxDrawdownPct": 17.32,
+      "avgMaeR": 0.61,
+      "avgMfeR": 1.148,
+      "lowSample": false,
+      "flagged": [],
+      "grossProfit": 29823.23,
+      "grossLoss": 30001.5,
+      "recoveryFactor": 0.01,
+      "feeDragPct": 12.66,
+      "slippageDragPct": 2.49,
+      "cgtDragPct": 4.04,
+      "avgDurationBars": 13.4
+    },
+    "confusionMatrix": {
+      "tp": 24,
+      "fp": 34,
+      "tn": null,
+      "fn": null,
+      "precision": 41.38,
+      "recall": null,
+      "f1": null,
+      "status": "PARTIAL_NO_PREDICTED_PROBABILITY",
+      "note": "Signals do not emit a calibrated win probability, so no labelled no-trade population exists. TN/FN are not computable without inventing labels."
+    },
+    "byEngine": [
+      {
+        "key": "mercury_only",
+        "n": 58,
+        "wins": 24,
+        "losses": 34,
+        "winRate": 41.38,
+        "avgWin": 1242.63,
+        "avgLoss": 882.4,
+        "expectancy": -3.07,
+        "expectancyR": 0.0185,
+        "profitFactor": 0.99,
+        "netPnl": -178.27,
+        "maxDrawdownPct": 17.32,
+        "avgMaeR": 0.61,
+        "avgMfeR": 1.148,
+        "lowSample": false,
+        "flagged": []
+      }
+    ],
+    "byRegime": [
+      {
+        "key": "BULLISH_TREND",
+        "n": 57,
+        "wins": 24,
+        "losses": 33,
+        "winRate": 42.11,
+        "avgWin": 1242.63,
+        "avgLoss": 869.11,
+        "expectancy": 20.04,
+        "expectancyR": 0.0389,
+        "profitFactor": 1.04,
+        "netPnl": 1142.5,
+        "maxDrawdownPct": 16.23,
+        "avgMaeR": 0.602,
+        "avgMfeR": 1.17,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "BREAKOUT_TRANSITION",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1320.77,
+        "expectancy": -1320.77,
+        "expectancyR": -1.145,
+        "profitFactor": 0,
+        "netPnl": -1320.77,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.087,
+        "avgMfeR": -0.064,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "byLiquidity": [
+      {
+        "key": "HIGH",
+        "n": 54,
+        "wins": 23,
+        "losses": 31,
+        "winRate": 42.59,
+        "avgWin": 1183.88,
+        "avgLoss": 885.03,
+        "expectancy": -3.83,
+        "expectancyR": 0.0179,
+        "profitFactor": 0.99,
+        "netPnl": -206.83,
+        "maxDrawdownPct": 16.48,
+        "avgMaeR": 0.612,
+        "avgMfeR": 1.165,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "LOW",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 673.39,
+        "expectancy": -673.39,
+        "expectancyR": -0.6628,
+        "profitFactor": 0,
+        "netPnl": -1346.79,
+        "maxDrawdownPct": 0.18,
+        "avgMaeR": 0.702,
+        "avgMfeR": 0.131,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MID",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 2594.09,
+        "avgLoss": 1218.74,
+        "expectancy": 687.68,
+        "expectancyR": 0.7157,
+        "profitFactor": 2.13,
+        "netPnl": 1375.35,
+        "maxDrawdownPct": 1.19,
+        "avgMaeR": 0.471,
+        "avgMfeR": 1.714,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "bySymbol": [
+      {
+        "key": "NBL",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 29.75,
+        "avgLoss": 1316.8,
+        "expectancy": -867.95,
+        "expectancyR": -0.7823,
+        "profitFactor": 0.01,
+        "netPnl": -2603.84,
+        "maxDrawdownPct": 1.25,
+        "avgMaeR": 0.862,
+        "avgMfeR": 0.335,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SAHAS",
+        "n": 3,
+        "wins": 0,
+        "losses": 3,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 353.29,
+        "expectancy": -353.29,
+        "expectancyR": -0.356,
+        "profitFactor": 0,
+        "netPnl": -1059.86,
+        "maxDrawdownPct": 0.83,
+        "avgMaeR": 0.431,
+        "avgMfeR": 0.544,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SIL",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 1011.68,
+        "avgLoss": 1092.18,
+        "expectancy": -390.89,
+        "expectancyR": -0.4154,
+        "profitFactor": 0.46,
+        "netPnl": -1172.67,
+        "maxDrawdownPct": 1.07,
+        "avgMaeR": 0.91,
+        "avgMfeR": 0.956,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BOKL",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 113.08,
+        "avgLoss": 1375.31,
+        "expectancy": -631.12,
+        "expectancyR": -0.63,
+        "profitFactor": 0.08,
+        "netPnl": -1262.23,
+        "maxDrawdownPct": 1.37,
+        "avgMaeR": 0.999,
+        "avgMfeR": 0.572,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CLI",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 2573.03,
+        "avgLoss": 732.61,
+        "expectancy": 920.21,
+        "expectancyR": 0.9862,
+        "profitFactor": 3.51,
+        "netPnl": 1840.42,
+        "maxDrawdownPct": 0.71,
+        "avgMaeR": 0.229,
+        "avgMfeR": 1.774,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "KSBBL",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 199.09,
+        "avgLoss": 220.74,
+        "expectancy": -10.83,
+        "expectancyR": -0.0073,
+        "profitFactor": 0.9,
+        "netPnl": -21.65,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.297,
+        "avgMfeR": 1.621,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MEGA",
+        "n": 2,
+        "wins": 2,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 1376.98,
+        "avgLoss": 0,
+        "expectancy": 1376.98,
+        "expectancyR": 1.3887,
+        "profitFactor": null,
+        "netPnl": 2753.96,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.509,
+        "avgMfeR": 2.457,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SANIMA",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 461.09,
+        "avgLoss": 466.15,
+        "expectancy": -2.53,
+        "expectancyR": 0.0161,
+        "profitFactor": 0.99,
+        "netPnl": -5.06,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.583,
+        "avgMfeR": 0.796,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "TAMOR",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 915.53,
+        "avgLoss": 1638.13,
+        "expectancy": -361.3,
+        "expectancyR": -0.3174,
+        "profitFactor": 0.56,
+        "netPnl": -722.6,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.037,
+        "avgMfeR": 1.223,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "AKPL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2726.63,
+        "avgLoss": 0,
+        "expectancy": 2726.63,
+        "expectancyR": 2.7648,
+        "profitFactor": null,
+        "netPnl": 2726.63,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.348,
+        "avgMfeR": 3.975,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BPCL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2594.09,
+        "avgLoss": 0,
+        "expectancy": 2594.09,
+        "expectancyR": 2.6145,
+        "profitFactor": null,
+        "netPnl": 2594.09,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.1,
+        "avgMfeR": 3.083,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CBBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 653.35,
+        "avgLoss": 0,
+        "expectancy": 653.35,
+        "expectancyR": 0.6866,
+        "profitFactor": null,
+        "netPnl": 653.35,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.25,
+        "avgMfeR": 2.004,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CHCL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2548.08,
+        "avgLoss": 0,
+        "expectancy": 2548.08,
+        "expectancyR": 2.5421,
+        "profitFactor": null,
+        "netPnl": 2548.08,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -2.114,
+        "avgMfeR": 3.825,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CIT",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 156.7,
+        "expectancy": -156.7,
+        "expectancyR": -0.1327,
+        "profitFactor": 0,
+        "netPnl": -156.7,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.343,
+        "avgMfeR": 1.008,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CZBIL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2580.6,
+        "avgLoss": 0,
+        "expectancy": 2580.6,
+        "expectancyR": 2.6221,
+        "profitFactor": null,
+        "netPnl": 2580.6,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.234,
+        "avgMfeR": 3.884,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "DDBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 1355.51,
+        "avgLoss": 0,
+        "expectancy": 1355.51,
+        "expectancyR": 1.5081,
+        "profitFactor": null,
+        "netPnl": 1355.51,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.409,
+        "avgMfeR": 2.164,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "EBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2758.77,
+        "avgLoss": 0,
+        "expectancy": 2758.77,
+        "expectancyR": 2.6228,
+        "profitFactor": null,
+        "netPnl": 2758.77,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.141,
+        "avgMfeR": 3.535,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "FOWAD",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 666.84,
+        "avgLoss": 0,
+        "expectancy": 666.84,
+        "expectancyR": 0.7489,
+        "profitFactor": null,
+        "netPnl": 666.84,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.057,
+        "avgMfeR": 2.228,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GBBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 915.54,
+        "avgLoss": 0,
+        "expectancy": 915.54,
+        "expectancyR": 0.8633,
+        "profitFactor": null,
+        "netPnl": 915.54,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.024,
+        "avgMfeR": 2.569,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "JBBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2538.11,
+        "avgLoss": 0,
+        "expectancy": 2538.11,
+        "expectancyR": 2.6168,
+        "profitFactor": null,
+        "netPnl": 2538.11,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.043,
+        "avgMfeR": 3.088,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "LSL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 286.89,
+        "avgLoss": 0,
+        "expectancy": 286.89,
+        "expectancyR": 0.2806,
+        "profitFactor": null,
+        "netPnl": 286.89,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.541,
+        "avgMfeR": 1.851,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MBJC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 283.41,
+        "expectancy": -283.41,
+        "expectancyR": -0.2689,
+        "profitFactor": 0,
+        "netPnl": -283.41,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.927,
+        "avgMfeR": 0.081,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MDB",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 49.91,
+        "expectancy": -49.91,
+        "expectancyR": -0.0431,
+        "profitFactor": 0,
+        "netPnl": -49.91,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.734,
+        "avgMfeR": 1.143,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MKCL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1346.31,
+        "expectancy": -1346.31,
+        "expectancyR": -1.1695,
+        "profitFactor": 0,
+        "netPnl": -1346.31,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.034,
+        "avgMfeR": 0.138,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MKJC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1405.71,
+        "expectancy": -1405.71,
+        "expectancyR": -1.1902,
+        "profitFactor": 0,
+        "netPnl": -1405.71,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.024,
+        "avgMfeR": 0.547,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MLBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1374.9,
+        "expectancy": -1374.9,
+        "expectancyR": -1.2119,
+        "profitFactor": 0,
+        "netPnl": -1374.9,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.093,
+        "avgMfeR": -0.136,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MNBBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 28.7,
+        "expectancy": -28.7,
+        "expectancyR": -0.024,
+        "profitFactor": 0,
+        "netPnl": -28.7,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.84,
+        "avgMfeR": 0.451,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NCCB",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 1043.12,
+        "avgLoss": 0,
+        "expectancy": 1043.12,
+        "expectancyR": 1.042,
+        "profitFactor": null,
+        "netPnl": 1043.12,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.82,
+        "avgMfeR": 2.956,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NICLBSL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1066.39,
+        "expectancy": -1066.39,
+        "expectancyR": -1.2795,
+        "profitFactor": 0,
+        "netPnl": -1066.39,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.186,
+        "avgMfeR": -0.074,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NMB",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 132.31,
+        "avgLoss": 0,
+        "expectancy": 132.31,
+        "expectancyR": 0.127,
+        "profitFactor": null,
+        "netPnl": 132.31,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.14,
+        "avgMfeR": 1.268,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NMLBBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1320.77,
+        "expectancy": -1320.77,
+        "expectancyR": -1.145,
+        "profitFactor": 0,
+        "netPnl": -1320.77,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.087,
+        "avgMfeR": -0.064,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NTC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1020.36,
+        "expectancy": -1020.36,
+        "expectancyR": -1.4477,
+        "profitFactor": 0,
+        "netPnl": -1020.36,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.581,
+        "avgMfeR": 0.423,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "RBCL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1139.11,
+        "expectancy": -1139.11,
+        "expectancyR": -1.1818,
+        "profitFactor": 0,
+        "netPnl": -1139.11,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.001,
+        "avgMfeR": 0.411,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "RLI",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1194.08,
+        "expectancy": -1194.08,
+        "expectancyR": -1.1668,
+        "profitFactor": 0,
+        "netPnl": -1194.08,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.202,
+        "avgMfeR": -0.059,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "RRHP",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1172.01,
+        "expectancy": -1172.01,
+        "expectancyR": -1.1518,
+        "profitFactor": 0,
+        "netPnl": -1172.01,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1,
+        "avgMfeR": -0.752,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SBI",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1234.76,
+        "expectancy": -1234.76,
+        "expectancyR": -1.1833,
+        "profitFactor": 0,
+        "netPnl": -1234.76,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1,
+        "avgMfeR": -0.481,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1184.87,
+        "expectancy": -1184.87,
+        "expectancyR": -1.1594,
+        "profitFactor": 0,
+        "netPnl": -1184.87,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.201,
+        "avgMfeR": 0.255,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 113.27,
+        "expectancy": -113.27,
+        "expectancyR": -0.1127,
+        "profitFactor": 0,
+        "netPnl": -113.27,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.423,
+        "avgMfeR": 0.224,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SICL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1294.86,
+        "expectancy": -1294.86,
+        "expectancyR": -1.1459,
+        "profitFactor": 0,
+        "netPnl": -1294.86,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.003,
+        "avgMfeR": 0.258,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SIKLES",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1245.14,
+        "expectancy": -1245.14,
+        "expectancyR": -1.1391,
+        "profitFactor": 0,
+        "netPnl": -1245.14,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.132,
+        "avgMfeR": -0.062,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "STC",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 28.6,
+        "avgLoss": 0,
+        "expectancy": 28.6,
+        "expectancyR": 0.0268,
+        "profitFactor": null,
+        "netPnl": 28.6,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.087,
+        "avgMfeR": 1.419,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "TRH",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1218.74,
+        "expectancy": -1218.74,
+        "expectancyR": -1.1831,
+        "profitFactor": 0,
+        "netPnl": -1218.74,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.043,
+        "avgMfeR": 0.345,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "UFL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 174.78,
+        "expectancy": -174.78,
+        "expectancyR": -0.1738,
+        "profitFactor": 0,
+        "netPnl": -174.78,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.403,
+        "avgMfeR": 1.013,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "UMHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 363.71,
+        "expectancy": -363.71,
+        "expectancyR": -0.3259,
+        "profitFactor": 0,
+        "netPnl": -363.71,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.557,
+        "avgMfeR": 0.438,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "UPPER",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 937.58,
+        "avgLoss": 0,
+        "expectancy": 937.58,
+        "expectancyR": 0.7859,
+        "profitFactor": null,
+        "netPnl": 937.58,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.683,
+        "avgMfeR": 1.032,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "USHEC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1302.27,
+        "expectancy": -1302.27,
+        "expectancyR": -1.1565,
+        "profitFactor": 0,
+        "netPnl": -1302.27,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.085,
+        "avgMfeR": 0.233,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "bySector": [
+      {
+        "key": "Commercial Banks",
+        "n": 16,
+        "wins": 10,
+        "losses": 6,
+        "winRate": 62.5,
+        "avgWin": 1015.96,
+        "avgLoss": 1149.11,
+        "expectancy": 204.06,
+        "expectancyR": 0.2222,
+        "profitFactor": 1.47,
+        "netPnl": 3264.89,
+        "maxDrawdownPct": 4.27,
+        "avgMaeR": 0.66,
+        "avgMfeR": 1.37,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Hydro Power",
+        "n": 15,
+        "wins": 5,
+        "losses": 10,
+        "winRate": 33.33,
+        "avgWin": 1944.38,
+        "avgLoss": 847.02,
+        "expectancy": 83.44,
+        "expectancyR": 0.1181,
+        "profitFactor": 1.15,
+        "netPnl": 1251.67,
+        "maxDrawdownPct": 5.71,
+        "avgMaeR": 0.481,
+        "avgMfeR": 1.099,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Development Banks",
+        "n": 7,
+        "wins": 3,
+        "losses": 4,
+        "winRate": 42.86,
+        "avgWin": 1217.58,
+        "avgLoss": 418.56,
+        "expectancy": 282.64,
+        "expectancyR": 0.3124,
+        "profitFactor": 2.18,
+        "netPnl": 1978.49,
+        "maxDrawdownPct": 1.43,
+        "avgMaeR": 0.475,
+        "avgMfeR": 1.479,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Microfinance",
+        "n": 5,
+        "wins": 3,
+        "losses": 2,
+        "winRate": 60,
+        "avgWin": 891.9,
+        "avgLoss": 1193.58,
+        "expectancy": 57.71,
+        "expectancyR": 0.1038,
+        "profitFactor": 1.12,
+        "netPnl": 288.54,
+        "maxDrawdownPct": 2.32,
+        "avgMaeR": 0.598,
+        "avgMfeR": 1.252,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Non Life Insurance",
+        "n": 5,
+        "wins": 1,
+        "losses": 4,
+        "winRate": 20,
+        "avgWin": 1011.68,
+        "avgLoss": 1154.58,
+        "expectancy": -721.33,
+        "expectancyR": -0.7148,
+        "profitFactor": 0.22,
+        "netPnl": -3606.64,
+        "maxDrawdownPct": 3.5,
+        "avgMaeR": 0.947,
+        "avgMfeR": 0.707,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Life Insurance",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 2573.03,
+        "avgLoss": 963.35,
+        "expectancy": 215.45,
+        "expectancyR": 0.2685,
+        "profitFactor": 1.34,
+        "netPnl": 646.34,
+        "maxDrawdownPct": 0.72,
+        "avgMaeR": 0.554,
+        "avgMfeR": 1.163,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Hotels And Tourism",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 666,
+        "expectancy": -666,
+        "expectancyR": -0.6479,
+        "profitFactor": 0,
+        "netPnl": -1332.01,
+        "maxDrawdownPct": 0.11,
+        "avgMaeR": 0.733,
+        "avgMfeR": 0.284,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Others",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1183.34,
+        "expectancy": -1183.34,
+        "expectancyR": -1.3086,
+        "profitFactor": 0,
+        "netPnl": -2366.67,
+        "maxDrawdownPct": 1.03,
+        "avgMaeR": 1.307,
+        "avgMfeR": 0.281,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Finance",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 174.78,
+        "expectancy": -174.78,
+        "expectancyR": -0.1738,
+        "profitFactor": 0,
+        "netPnl": -174.78,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.403,
+        "avgMfeR": 1.013,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Investment",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 156.7,
+        "expectancy": -156.7,
+        "expectancyR": -0.1327,
+        "profitFactor": 0,
+        "netPnl": -156.7,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.343,
+        "avgMfeR": 1.008,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Tradings",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 28.6,
+        "avgLoss": 0,
+        "expectancy": 28.6,
+        "expectancyR": 0.0268,
+        "profitFactor": null,
+        "netPnl": 28.6,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.087,
+        "avgMfeR": 1.419,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "byExitReason": [
+      {
+        "key": "STOP_LOSS_HIT",
+        "n": 32,
+        "wins": 8,
+        "losses": 24,
+        "winRate": 25,
+        "avgWin": 502.09,
+        "avgLoss": 1121,
+        "expectancy": -715.22,
+        "expectancyR": -0.6875,
+        "profitFactor": 0.15,
+        "netPnl": -22887.13,
+        "maxDrawdownPct": 22.65,
+        "avgMaeR": 0.865,
+        "avgMfeR": 0.722,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "EXPIRED",
+        "n": 18,
+        "wins": 8,
+        "losses": 10,
+        "winRate": 44.44,
+        "avgWin": 619.57,
+        "avgLoss": 309.76,
+        "expectancy": 103.27,
+        "expectancyR": 0.1178,
+        "profitFactor": 1.6,
+        "netPnl": 1858.91,
+        "maxDrawdownPct": 1.21,
+        "avgMaeR": 0.555,
+        "avgMfeR": 0.864,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "TARGET_3_HIT",
+        "n": 8,
+        "wins": 8,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2606.24,
+        "avgLoss": 0,
+        "expectancy": 2606.24,
+        "expectancyR": 2.6188,
+        "profitFactor": null,
+        "netPnl": 20849.95,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.286,
+        "avgMfeR": 3.493,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "topLossCauses": [
+      {
+        "cause": "STOP_LOSS_HIT @ BULLISH_TREND",
+        "n": 23,
+        "netPnl": -25583.11,
+        "shareOfLossPct": 85.27
+      },
+      {
+        "cause": "EXPIRED @ BULLISH_TREND",
+        "n": 10,
+        "netPnl": -3097.62,
+        "shareOfLossPct": 10.32
+      },
+      {
+        "cause": "STOP_LOSS_HIT @ BREAKOUT_TRANSITION",
+        "n": 1,
+        "netPnl": -1320.77,
+        "shareOfLossPct": 4.4
+      }
+    ],
+    "warnings": []
+  },
+  "venus": {
+    "overall": {
+      "key": "ALL",
+      "n": 277,
+      "wins": 70,
+      "losses": 207,
+      "winRate": 25.27,
+      "avgWin": 1215.82,
+      "avgLoss": 732.21,
+      "expectancy": -239.93,
+      "expectancyR": -0.7829,
+      "profitFactor": 0.56,
+      "netPnl": -66460.73,
+      "maxDrawdownPct": 71.15,
+      "avgMaeR": 1.168,
+      "avgMfeR": 1.332,
+      "lowSample": false,
+      "flagged": [],
+      "grossProfit": 85107.45,
+      "grossLoss": 151568.18,
+      "recoveryFactor": 0.93,
+      "feeDragPct": 19.57,
+      "slippageDragPct": 4.23,
+      "cgtDragPct": 3.21,
+      "avgDurationBars": 8.25
+    },
+    "confusionMatrix": {
+      "tp": 70,
+      "fp": 207,
+      "tn": null,
+      "fn": null,
+      "precision": 25.27,
+      "recall": null,
+      "f1": null,
+      "status": "PARTIAL_NO_PREDICTED_PROBABILITY",
+      "note": "Signals do not emit a calibrated win probability, so no labelled no-trade population exists. TN/FN are not computable without inventing labels."
+    },
+    "byEngine": [
+      {
+        "key": "venus_only",
+        "n": 277,
+        "wins": 70,
+        "losses": 207,
+        "winRate": 25.27,
+        "avgWin": 1215.82,
+        "avgLoss": 732.21,
+        "expectancy": -239.93,
+        "expectancyR": -0.7829,
+        "profitFactor": 0.56,
+        "netPnl": -66460.73,
+        "maxDrawdownPct": 71.15,
+        "avgMaeR": 1.168,
+        "avgMfeR": 1.332,
+        "lowSample": false,
+        "flagged": []
+      }
+    ],
+    "byRegime": [
+      {
+        "key": "BULLISH_TREND",
+        "n": 152,
+        "wins": 35,
+        "losses": 117,
+        "winRate": 23.03,
+        "avgWin": 1240.52,
+        "avgLoss": 772.04,
+        "expectancy": -308.62,
+        "expectancyR": -0.7955,
+        "profitFactor": 0.48,
+        "netPnl": -46910.6,
+        "maxDrawdownPct": 52.79,
+        "avgMaeR": 1.121,
+        "avgMfeR": 1.156,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "BREAKOUT_TRANSITION",
+        "n": 125,
+        "wins": 35,
+        "losses": 90,
+        "winRate": 28,
+        "avgWin": 1191.13,
+        "avgLoss": 680.44,
+        "expectancy": -156.4,
+        "expectancyR": -0.7675,
+        "profitFactor": 0.68,
+        "netPnl": -19550.13,
+        "maxDrawdownPct": 26.43,
+        "avgMaeR": 1.225,
+        "avgMfeR": 1.546,
+        "lowSample": false,
+        "flagged": []
+      }
+    ],
+    "byLiquidity": [
+      {
+        "key": "HIGH",
+        "n": 212,
+        "wins": 52,
+        "losses": 160,
+        "winRate": 24.53,
+        "avgWin": 1262.27,
+        "avgLoss": 742.3,
+        "expectancy": -250.62,
+        "expectancyR": -0.6656,
+        "profitFactor": 0.55,
+        "netPnl": -53130.63,
+        "maxDrawdownPct": 57.94,
+        "avgMaeR": 1.052,
+        "avgMfeR": 1.358,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "MID",
+        "n": 48,
+        "wins": 11,
+        "losses": 37,
+        "winRate": 22.92,
+        "avgWin": 1021.09,
+        "avgLoss": 615.08,
+        "expectancy": -240.12,
+        "expectancyR": -1.4708,
+        "profitFactor": 0.49,
+        "netPnl": -11525.89,
+        "maxDrawdownPct": 12.07,
+        "avgMaeR": 1.834,
+        "avgMfeR": 1.227,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "LOW",
+        "n": 17,
+        "wins": 7,
+        "losses": 10,
+        "winRate": 41.18,
+        "avgWin": 1176.79,
+        "avgLoss": 1004.18,
+        "expectancy": -106.13,
+        "expectancyR": -0.3022,
+        "profitFactor": 0.82,
+        "netPnl": -1804.21,
+        "maxDrawdownPct": 7.35,
+        "avgMaeR": 0.743,
+        "avgMfeR": 1.302,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "bySymbol": [
+      {
+        "key": "EBL",
+        "n": 9,
+        "wins": 1,
+        "losses": 8,
+        "winRate": 11.11,
+        "avgWin": 756.96,
+        "avgLoss": 694.45,
+        "expectancy": -533.18,
+        "expectancyR": -1.1096,
+        "profitFactor": 0.14,
+        "netPnl": -4798.65,
+        "maxDrawdownPct": 5.51,
+        "avgMaeR": 1.25,
+        "avgMfeR": 0.735,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CBBL",
+        "n": 8,
+        "wins": 2,
+        "losses": 6,
+        "winRate": 25,
+        "avgWin": 2199.55,
+        "avgLoss": 739,
+        "expectancy": -4.36,
+        "expectancyR": -0.4558,
+        "profitFactor": 0.99,
+        "netPnl": -34.89,
+        "maxDrawdownPct": 2.87,
+        "avgMaeR": 0.819,
+        "avgMfeR": 1.119,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MEGA",
+        "n": 8,
+        "wins": 2,
+        "losses": 6,
+        "winRate": 25,
+        "avgWin": 1408.23,
+        "avgLoss": 1243.08,
+        "expectancy": -580.25,
+        "expectancyR": -0.6163,
+        "profitFactor": 0.38,
+        "netPnl": -4642,
+        "maxDrawdownPct": 7,
+        "avgMaeR": 1.13,
+        "avgMfeR": 0.485,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CLI",
+        "n": 7,
+        "wins": 2,
+        "losses": 5,
+        "winRate": 28.57,
+        "avgWin": 1696.59,
+        "avgLoss": 549.07,
+        "expectancy": 92.55,
+        "expectancyR": -0.476,
+        "profitFactor": 1.24,
+        "netPnl": 647.83,
+        "maxDrawdownPct": 2.34,
+        "avgMaeR": 0.735,
+        "avgMfeR": 1.004,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "HDL",
+        "n": 7,
+        "wins": 1,
+        "losses": 6,
+        "winRate": 14.29,
+        "avgWin": 252.41,
+        "avgLoss": 1068.68,
+        "expectancy": -879.96,
+        "expectancyR": -0.922,
+        "profitFactor": 0.04,
+        "netPnl": -6159.69,
+        "maxDrawdownPct": 3.41,
+        "avgMaeR": 1.251,
+        "avgMfeR": 0.667,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "ADBL",
+        "n": 6,
+        "wins": 1,
+        "losses": 5,
+        "winRate": 16.67,
+        "avgWin": 336.77,
+        "avgLoss": 646.21,
+        "expectancy": -482.38,
+        "expectancyR": -0.4626,
+        "profitFactor": 0.1,
+        "netPnl": -2894.26,
+        "maxDrawdownPct": 1.8,
+        "avgMaeR": 0.705,
+        "avgMfeR": 0.606,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "ALICL",
+        "n": 6,
+        "wins": 1,
+        "losses": 5,
+        "winRate": 16.67,
+        "avgWin": 1061.69,
+        "avgLoss": 494.66,
+        "expectancy": -235.27,
+        "expectancyR": -1.5049,
+        "profitFactor": 0.43,
+        "netPnl": -1411.6,
+        "maxDrawdownPct": 0.87,
+        "avgMaeR": 0.852,
+        "avgMfeR": 1.148,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BOKL",
+        "n": 6,
+        "wins": 2,
+        "losses": 4,
+        "winRate": 33.33,
+        "avgWin": 1529.36,
+        "avgLoss": 932.02,
+        "expectancy": -111.56,
+        "expectancyR": -0.3341,
+        "profitFactor": 0.82,
+        "netPnl": -669.38,
+        "maxDrawdownPct": 3.28,
+        "avgMaeR": 0.807,
+        "avgMfeR": 1.307,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "DDBL",
+        "n": 6,
+        "wins": 1,
+        "losses": 5,
+        "winRate": 16.67,
+        "avgWin": 1715.48,
+        "avgLoss": 838.35,
+        "expectancy": -412.71,
+        "expectancyR": -0.9748,
+        "profitFactor": 0.41,
+        "netPnl": -2476.26,
+        "maxDrawdownPct": 4.12,
+        "avgMaeR": 0.917,
+        "avgMfeR": 2.168,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GBBL",
+        "n": 6,
+        "wins": 2,
+        "losses": 4,
+        "winRate": 33.33,
+        "avgWin": 1274.7,
+        "avgLoss": 886.06,
+        "expectancy": -165.8,
+        "expectancyR": -1.0147,
+        "profitFactor": 0.72,
+        "netPnl": -994.82,
+        "maxDrawdownPct": 3.38,
+        "avgMaeR": 1.405,
+        "avgMfeR": 1.309,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BNT",
+        "n": 5,
+        "wins": 2,
+        "losses": 3,
+        "winRate": 40,
+        "avgWin": 786.46,
+        "avgLoss": 490.47,
+        "expectancy": 20.3,
+        "expectancyR": 0.8893,
+        "profitFactor": 1.07,
+        "netPnl": 101.52,
+        "maxDrawdownPct": 1.45,
+        "avgMaeR": 0.529,
+        "avgMfeR": 3.014,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SIL",
+        "n": 5,
+        "wins": 1,
+        "losses": 4,
+        "winRate": 20,
+        "avgWin": 1199.56,
+        "avgLoss": 1782.76,
+        "expectancy": -1186.3,
+        "expectancyR": -3.0735,
+        "profitFactor": 0.17,
+        "netPnl": -5931.48,
+        "maxDrawdownPct": 7.05,
+        "avgMaeR": 4.03,
+        "avgMfeR": -0.38,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SRBL",
+        "n": 5,
+        "wins": 1,
+        "losses": 4,
+        "winRate": 20,
+        "avgWin": 1353.75,
+        "avgLoss": 784.14,
+        "expectancy": -356.57,
+        "expectancyR": -0.3766,
+        "profitFactor": 0.43,
+        "netPnl": -1782.83,
+        "maxDrawdownPct": 1.82,
+        "avgMaeR": 0.793,
+        "avgMfeR": 0.699,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CHCL",
+        "n": 4,
+        "wins": 0,
+        "losses": 4,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 808.79,
+        "expectancy": -808.79,
+        "expectancyR": -1.0854,
+        "profitFactor": 0,
+        "netPnl": -3235.18,
+        "maxDrawdownPct": 2.06,
+        "avgMaeR": 0.97,
+        "avgMfeR": 0.188,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CIT",
+        "n": 4,
+        "wins": 1,
+        "losses": 3,
+        "winRate": 25,
+        "avgWin": 427.59,
+        "avgLoss": 1061.48,
+        "expectancy": -689.21,
+        "expectancyR": -0.3214,
+        "profitFactor": 0.13,
+        "netPnl": -2756.85,
+        "maxDrawdownPct": 3.04,
+        "avgMaeR": 0.786,
+        "avgMfeR": 0.772,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NCCB",
+        "n": 4,
+        "wins": 3,
+        "losses": 1,
+        "winRate": 75,
+        "avgWin": 1610.73,
+        "avgLoss": 1471.2,
+        "expectancy": 840.25,
+        "expectancyR": 1.0988,
+        "profitFactor": 3.28,
+        "netPnl": 3361,
+        "maxDrawdownPct": 1.4,
+        "avgMaeR": 0.626,
+        "avgMfeR": 2.317,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "AHPC",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 3793.98,
+        "avgLoss": 536.89,
+        "expectancy": 906.73,
+        "expectancyR": 1.3662,
+        "profitFactor": 3.53,
+        "netPnl": 2720.2,
+        "maxDrawdownPct": 1.03,
+        "avgMaeR": 0.745,
+        "avgMfeR": 3.034,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "AIL",
+        "n": 3,
+        "wins": 2,
+        "losses": 1,
+        "winRate": 66.67,
+        "avgWin": 2707.29,
+        "avgLoss": 1275.56,
+        "expectancy": 1379.67,
+        "expectancyR": 1.3105,
+        "profitFactor": 4.24,
+        "netPnl": 4139.02,
+        "maxDrawdownPct": 1.21,
+        "avgMaeR": 0.575,
+        "avgMfeR": 2.434,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "AKPL",
+        "n": 3,
+        "wins": 2,
+        "losses": 1,
+        "winRate": 66.67,
+        "avgWin": 407.07,
+        "avgLoss": 158.75,
+        "expectancy": 218.46,
+        "expectancyR": 0.7252,
+        "profitFactor": 5.13,
+        "netPnl": 655.39,
+        "maxDrawdownPct": 0.16,
+        "avgMaeR": 0.643,
+        "avgMfeR": 2.133,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "ALBSL",
+        "n": 3,
+        "wins": 2,
+        "losses": 1,
+        "winRate": 66.67,
+        "avgWin": 2084.94,
+        "avgLoss": 1090.01,
+        "expectancy": 1026.62,
+        "expectancyR": 1.212,
+        "profitFactor": 3.83,
+        "netPnl": 3079.87,
+        "maxDrawdownPct": 1.05,
+        "avgMaeR": 0.665,
+        "avgMfeR": 2.465,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "ANLB",
+        "n": 3,
+        "wins": 2,
+        "losses": 1,
+        "winRate": 66.67,
+        "avgWin": 447.76,
+        "avgLoss": 75.27,
+        "expectancy": 273.42,
+        "expectancyR": 0.4965,
+        "profitFactor": 11.9,
+        "netPnl": 820.26,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.465,
+        "avgMfeR": 1.933,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BNL",
+        "n": 3,
+        "wins": 0,
+        "losses": 3,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1112.9,
+        "expectancy": -1112.9,
+        "expectancyR": -1.8553,
+        "profitFactor": 0,
+        "netPnl": -3338.69,
+        "maxDrawdownPct": 1.74,
+        "avgMaeR": 1.565,
+        "avgMfeR": -1.051,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CBL",
+        "n": 3,
+        "wins": 0,
+        "losses": 3,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 711.92,
+        "expectancy": -711.92,
+        "expectancyR": -2.9667,
+        "profitFactor": 0,
+        "netPnl": -2135.75,
+        "maxDrawdownPct": 1.84,
+        "avgMaeR": 4.812,
+        "avgMfeR": 4.031,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GCIL",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 20.25,
+        "avgLoss": 436.48,
+        "expectancy": -284.24,
+        "expectancyR": -0.665,
+        "profitFactor": 0.02,
+        "netPnl": -852.71,
+        "maxDrawdownPct": 0.47,
+        "avgMaeR": 0.918,
+        "avgMfeR": 0.371,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GLICL",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 484.32,
+        "avgLoss": 1090.75,
+        "expectancy": -565.73,
+        "expectancyR": -0.7884,
+        "profitFactor": 0.22,
+        "netPnl": -1697.18,
+        "maxDrawdownPct": 1.25,
+        "avgMaeR": 1.715,
+        "avgMfeR": 0.361,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "HEI",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 2429.35,
+        "avgLoss": 398.6,
+        "expectancy": 544.05,
+        "expectancyR": 0.5072,
+        "profitFactor": 3.05,
+        "netPnl": 1632.16,
+        "maxDrawdownPct": 0.78,
+        "avgMaeR": 0.871,
+        "avgMfeR": 1.681,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "ILI",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 455.74,
+        "avgLoss": 772.98,
+        "expectancy": -363.41,
+        "expectancyR": -1.1744,
+        "profitFactor": 0.29,
+        "netPnl": -1090.22,
+        "maxDrawdownPct": 0.44,
+        "avgMaeR": 1.074,
+        "avgMfeR": 1.877,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "JALPA",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 2393.66,
+        "avgLoss": 1156.5,
+        "expectancy": 26.89,
+        "expectancyR": -0.86,
+        "profitFactor": 1.03,
+        "netPnl": 80.66,
+        "maxDrawdownPct": 1.11,
+        "avgMaeR": 0.634,
+        "avgMfeR": 3.032,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "JBLB",
+        "n": 3,
+        "wins": 2,
+        "losses": 1,
+        "winRate": 66.67,
+        "avgWin": 142.98,
+        "avgLoss": 168.26,
+        "expectancy": 39.23,
+        "expectancyR": 0.0357,
+        "profitFactor": 1.7,
+        "netPnl": 117.69,
+        "maxDrawdownPct": 0.17,
+        "avgMaeR": 0.033,
+        "avgMfeR": 1.822,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "LICN",
+        "n": 3,
+        "wins": 0,
+        "losses": 3,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 178.03,
+        "expectancy": -178.03,
+        "expectancyR": -1.7582,
+        "profitFactor": 0,
+        "netPnl": -534.1,
+        "maxDrawdownPct": 0.27,
+        "avgMaeR": 0.866,
+        "avgMfeR": 0.364,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "LSL",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 676.52,
+        "avgLoss": 375.77,
+        "expectancy": -25.01,
+        "expectancyR": 3.2388,
+        "profitFactor": 0.9,
+        "netPnl": -75.03,
+        "maxDrawdownPct": 0.59,
+        "avgMaeR": -4.053,
+        "avgMfeR": 8.732,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "PICL",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 2360.87,
+        "avgLoss": 2001.04,
+        "expectancy": -547.07,
+        "expectancyR": -0.4968,
+        "profitFactor": 0.59,
+        "netPnl": -1641.21,
+        "maxDrawdownPct": 2.81,
+        "avgMaeR": 1.207,
+        "avgMfeR": 0.73,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "RLI",
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "winRate": 33.33,
+        "avgWin": 2756.76,
+        "avgLoss": 1140.34,
+        "expectancy": 158.69,
+        "expectancyR": 0.1402,
+        "profitFactor": 1.21,
+        "netPnl": 476.08,
+        "maxDrawdownPct": 0.99,
+        "avgMaeR": 0.933,
+        "avgMfeR": 1.355,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SMFDB",
+        "n": 3,
+        "wins": 0,
+        "losses": 3,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1090.55,
+        "expectancy": -1090.55,
+        "expectancyR": -1.3134,
+        "profitFactor": 0,
+        "netPnl": -3271.64,
+        "maxDrawdownPct": 2.2,
+        "avgMaeR": 1.577,
+        "avgMfeR": 0.779,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "API",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 871.6,
+        "expectancy": -871.6,
+        "expectancyR": -1.0176,
+        "profitFactor": 0,
+        "netPnl": -1743.2,
+        "maxDrawdownPct": 0.66,
+        "avgMaeR": 1.072,
+        "avgMfeR": 0.044,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "AVYAN",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 47.23,
+        "avgLoss": 656.9,
+        "expectancy": -304.83,
+        "expectancyR": -0.6192,
+        "profitFactor": 0.07,
+        "netPnl": -609.67,
+        "maxDrawdownPct": 0.66,
+        "avgMaeR": 1.056,
+        "avgMfeR": 0.214,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BBC",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 2312.39,
+        "avgLoss": 1615.07,
+        "expectancy": 348.66,
+        "expectancyR": 0.5387,
+        "profitFactor": 1.43,
+        "netPnl": 697.32,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.233,
+        "avgMfeR": 1.188,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BNHC",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 1811.2,
+        "avgLoss": 1014.67,
+        "expectancy": 398.27,
+        "expectancyR": 0.6869,
+        "profitFactor": 1.79,
+        "netPnl": 796.53,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.005,
+        "avgMfeR": 1.726,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CCBL",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 357.2,
+        "avgLoss": 175.24,
+        "expectancy": 90.98,
+        "expectancyR": 0.0873,
+        "profitFactor": 2.04,
+        "netPnl": 181.96,
+        "maxDrawdownPct": 0.17,
+        "avgMaeR": 0.484,
+        "avgMfeR": 1.212,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CGH",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 832.58,
+        "expectancy": -832.58,
+        "expectancyR": -1.2731,
+        "profitFactor": 0,
+        "netPnl": -1665.15,
+        "maxDrawdownPct": 0.94,
+        "avgMaeR": 1.075,
+        "avgMfeR": 0.256,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "EIC",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 814.98,
+        "expectancy": -814.98,
+        "expectancyR": -0.8553,
+        "profitFactor": 0,
+        "netPnl": -1629.96,
+        "maxDrawdownPct": 1.18,
+        "avgMaeR": 0.916,
+        "avgMfeR": 0.955,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GBLBS",
+        "n": 2,
+        "wins": 2,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 1162.37,
+        "avgLoss": 0,
+        "expectancy": 1162.37,
+        "expectancyR": 1.8666,
+        "profitFactor": null,
+        "netPnl": 2324.73,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.345,
+        "avgMfeR": 2.886,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GFCL",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 456.48,
+        "avgLoss": 206.6,
+        "expectancy": 124.94,
+        "expectancyR": -1.3515,
+        "profitFactor": 2.21,
+        "netPnl": 249.88,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.835,
+        "avgMfeR": 1.874,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GIC",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 819.56,
+        "avgLoss": 206.45,
+        "expectancy": 306.55,
+        "expectancyR": 0.2905,
+        "profitFactor": 3.97,
+        "netPnl": 613.11,
+        "maxDrawdownPct": 0.2,
+        "avgMaeR": 0.215,
+        "avgMfeR": 2.31,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GLBSL",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 716.17,
+        "expectancy": -716.17,
+        "expectancyR": -1.3453,
+        "profitFactor": 0,
+        "netPnl": -1432.34,
+        "maxDrawdownPct": 0.74,
+        "avgMaeR": 1.05,
+        "avgMfeR": 0.193,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "HURJA",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 544.72,
+        "expectancy": -544.72,
+        "expectancyR": -1.788,
+        "profitFactor": 0,
+        "netPnl": -1089.43,
+        "maxDrawdownPct": 0.04,
+        "avgMaeR": 0.17,
+        "avgMfeR": 5.164,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "ICFC",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 482.86,
+        "expectancy": -482.86,
+        "expectancyR": -1.1294,
+        "profitFactor": 0,
+        "netPnl": -965.72,
+        "maxDrawdownPct": 0.74,
+        "avgMaeR": 0.953,
+        "avgMfeR": 0.976,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "JBBL",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 2823.3,
+        "avgLoss": 29.06,
+        "expectancy": 1397.12,
+        "expectancyR": 1.5793,
+        "profitFactor": 97.15,
+        "netPnl": 2794.24,
+        "maxDrawdownPct": 0.03,
+        "avgMaeR": 0.031,
+        "avgMfeR": 2.851,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "KSBBL",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 557.07,
+        "expectancy": -557.07,
+        "expectancyR": -1.1185,
+        "profitFactor": 0,
+        "netPnl": -1114.13,
+        "maxDrawdownPct": 0.54,
+        "avgMaeR": 0.956,
+        "avgMfeR": 0.445,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MMFDB",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1102.63,
+        "expectancy": -1102.63,
+        "expectancyR": -1.3232,
+        "profitFactor": 0,
+        "netPnl": -2205.26,
+        "maxDrawdownPct": 1.12,
+        "avgMaeR": 1.138,
+        "avgMfeR": 0.17,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NABIL",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 792.14,
+        "expectancy": -792.14,
+        "expectancyR": -1.0751,
+        "profitFactor": 0,
+        "netPnl": -1584.28,
+        "maxDrawdownPct": 0.52,
+        "avgMaeR": 1.064,
+        "avgMfeR": 0.775,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NBB",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1475.26,
+        "expectancy": -1475.26,
+        "expectancyR": -1.3437,
+        "profitFactor": 0,
+        "netPnl": -2950.51,
+        "maxDrawdownPct": 1.68,
+        "avgMaeR": 1.179,
+        "avgMfeR": 0.025,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NICL",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 403.27,
+        "expectancy": -403.27,
+        "expectancyR": -1.2077,
+        "profitFactor": 0,
+        "netPnl": -806.54,
+        "maxDrawdownPct": 0.27,
+        "avgMaeR": 1.033,
+        "avgMfeR": 0.72,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NMFBS",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 774.54,
+        "expectancy": -774.54,
+        "expectancyR": -9.1758,
+        "profitFactor": 0,
+        "netPnl": -1549.09,
+        "maxDrawdownPct": 0.18,
+        "avgMaeR": 7.651,
+        "avgMfeR": -0.657,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NSLB",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 587.45,
+        "avgLoss": 1064.63,
+        "expectancy": -238.59,
+        "expectancyR": -0.2673,
+        "profitFactor": 0.55,
+        "netPnl": -477.18,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.891,
+        "avgMfeR": 1.096,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "RRHP",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 2668.07,
+        "avgLoss": 1188.63,
+        "expectancy": 739.72,
+        "expectancyR": 0.7404,
+        "profitFactor": 2.24,
+        "netPnl": 1479.44,
+        "maxDrawdownPct": 1.16,
+        "avgMaeR": -1.062,
+        "avgMfeR": 1.975,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SABSL",
+        "n": 2,
+        "wins": 2,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 360.26,
+        "avgLoss": 0,
+        "expectancy": 360.26,
+        "expectancyR": 0.3854,
+        "profitFactor": null,
+        "netPnl": 720.53,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.261,
+        "avgMfeR": 2.344,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SLBS",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 454.7,
+        "avgLoss": 350.79,
+        "expectancy": 51.95,
+        "expectancyR": 0.0474,
+        "profitFactor": 1.3,
+        "netPnl": 103.91,
+        "maxDrawdownPct": 0.35,
+        "avgMaeR": 0.713,
+        "avgMfeR": 1.639,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "STC",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 737.17,
+        "expectancy": -737.17,
+        "expectancyR": -1.2893,
+        "profitFactor": 0,
+        "netPnl": -1474.35,
+        "maxDrawdownPct": 0.61,
+        "avgMaeR": 1.033,
+        "avgMfeR": -0.094,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "VLBS",
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winRate": 50,
+        "avgWin": 69.63,
+        "avgLoss": 171.57,
+        "expectancy": -50.97,
+        "expectancyR": 0.7467,
+        "profitFactor": 0.41,
+        "netPnl": -101.94,
+        "maxDrawdownPct": 0.17,
+        "avgMaeR": -0.369,
+        "avgMfeR": 5.806,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "AHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 314.69,
+        "expectancy": -314.69,
+        "expectancyR": -0.3098,
+        "profitFactor": 0,
+        "netPnl": -314.69,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.327,
+        "avgMfeR": 2.213,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "AKJCL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 455.92,
+        "expectancy": -455.92,
+        "expectancyR": -0.7646,
+        "profitFactor": 0,
+        "netPnl": -455.92,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.779,
+        "avgMfeR": 2.32,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BARUN",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 91.17,
+        "expectancy": -91.17,
+        "expectancyR": -0.1003,
+        "profitFactor": 0,
+        "netPnl": -91.17,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.171,
+        "avgMfeR": 2.082,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BEDC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 166.97,
+        "expectancy": -166.97,
+        "expectancyR": -0.3919,
+        "profitFactor": 0,
+        "netPnl": -166.97,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.803,
+        "avgMfeR": 0.993,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BFC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 597.52,
+        "expectancy": -597.52,
+        "expectancyR": -1.4088,
+        "profitFactor": 0,
+        "netPnl": -597.52,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.078,
+        "avgMfeR": 0.712,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BGWT",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 824.39,
+        "expectancy": -824.39,
+        "expectancyR": -1.2826,
+        "profitFactor": 0,
+        "netPnl": -824.39,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.172,
+        "avgMfeR": 0.403,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BHDC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 464.06,
+        "expectancy": -464.06,
+        "expectancyR": -0.8708,
+        "profitFactor": 0,
+        "netPnl": -464.06,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.833,
+        "avgMfeR": 0.616,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "BHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 169.07,
+        "expectancy": -169.07,
+        "expectancyR": -0.2048,
+        "profitFactor": 0,
+        "netPnl": -169.07,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.489,
+        "avgMfeR": 1.013,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CFCL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 962.5,
+        "expectancy": -962.5,
+        "expectancyR": -1.2308,
+        "profitFactor": 0,
+        "netPnl": -962.5,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.109,
+        "avgMfeR": 0.196,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 620.94,
+        "expectancy": -620.94,
+        "expectancyR": -1.4378,
+        "profitFactor": 0,
+        "netPnl": -620.94,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.272,
+        "avgMfeR": 0.518,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CITY",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 3032.29,
+        "expectancy": -3032.29,
+        "expectancyR": -3.7362,
+        "profitFactor": 0,
+        "netPnl": -3032.29,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 3.559,
+        "avgMfeR": 0.188,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CYCL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 228.14,
+        "expectancy": -228.14,
+        "expectancyR": -0.3087,
+        "profitFactor": 0,
+        "netPnl": -228.14,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.631,
+        "avgMfeR": 0.838,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "CZBIL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 3090.45,
+        "avgLoss": 0,
+        "expectancy": 3090.45,
+        "expectancyR": 3.4201,
+        "profitFactor": null,
+        "netPnl": 3090.45,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.084,
+        "avgMfeR": 4.886,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "EDBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 156.99,
+        "expectancy": -156.99,
+        "expectancyR": -0.7798,
+        "profitFactor": 0,
+        "netPnl": -156.99,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.116,
+        "avgMfeR": 1.275,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "FMDBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 991.59,
+        "expectancy": -991.59,
+        "expectancyR": -1.2131,
+        "profitFactor": 0,
+        "netPnl": -991.59,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.017,
+        "avgMfeR": -0.339,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "FOWAD",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2168.68,
+        "avgLoss": 0,
+        "expectancy": 2168.68,
+        "expectancyR": 2.5119,
+        "profitFactor": null,
+        "netPnl": 2168.68,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.319,
+        "avgMfeR": 3.292,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GBIME",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 272.67,
+        "expectancy": -272.67,
+        "expectancyR": -2.7584,
+        "profitFactor": 0,
+        "netPnl": -272.67,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 4.46,
+        "avgMfeR": -0.15,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1037.94,
+        "expectancy": -1037.94,
+        "expectancyR": -1.1658,
+        "profitFactor": 0,
+        "netPnl": -1037.94,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.012,
+        "avgMfeR": -0.011,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GILB",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 662.46,
+        "expectancy": -662.46,
+        "expectancyR": -1.3918,
+        "profitFactor": 0,
+        "netPnl": -662.46,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.085,
+        "avgMfeR": -0.003,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GLH",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 241.44,
+        "expectancy": -241.44,
+        "expectancyR": -0.4853,
+        "profitFactor": 0,
+        "netPnl": -241.44,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.065,
+        "avgMfeR": 1.579,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GMFBS",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1131.36,
+        "expectancy": -1131.36,
+        "expectancyR": -1.5398,
+        "profitFactor": 0,
+        "netPnl": -1131.36,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.674,
+        "avgMfeR": -0.485,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GMFIL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 216.72,
+        "expectancy": -216.72,
+        "expectancyR": -3.0749,
+        "profitFactor": 0,
+        "netPnl": -216.72,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.386,
+        "avgMfeR": 0.816,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "GVL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 167.26,
+        "expectancy": -167.26,
+        "expectancyR": -0.2184,
+        "profitFactor": 0,
+        "netPnl": -167.26,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.744,
+        "avgMfeR": 1.095,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "HBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 141.44,
+        "expectancy": -141.44,
+        "expectancyR": -0.3573,
+        "profitFactor": 0,
+        "netPnl": -141.44,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.891,
+        "avgMfeR": 0.782,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "HDHPC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 550.45,
+        "expectancy": -550.45,
+        "expectancyR": -1.0622,
+        "profitFactor": 0,
+        "netPnl": -550.45,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.437,
+        "avgMfeR": 2.439,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "HHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 542.46,
+        "expectancy": -542.46,
+        "expectancyR": -1.4173,
+        "profitFactor": 0,
+        "netPnl": -542.46,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.081,
+        "avgMfeR": -0.028,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "HIDCL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 1897.67,
+        "avgLoss": 0,
+        "expectancy": 1897.67,
+        "expectancyR": 3.0656,
+        "profitFactor": null,
+        "netPnl": 1897.67,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.079,
+        "avgMfeR": 10.357,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "HLI",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 338.03,
+        "expectancy": -338.03,
+        "expectancyR": -2.3736,
+        "profitFactor": 0,
+        "netPnl": -338.03,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.827,
+        "avgMfeR": -0.129,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "HRL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1069.86,
+        "expectancy": -1069.86,
+        "expectancyR": -1.182,
+        "profitFactor": 0,
+        "netPnl": -1069.86,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.015,
+        "avgMfeR": -0.635,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "IGI",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1138.23,
+        "expectancy": -1138.23,
+        "expectancyR": -1.17,
+        "profitFactor": 0,
+        "netPnl": -1138.23,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.103,
+        "avgMfeR": -0.198,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "JFL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 357.68,
+        "expectancy": -357.68,
+        "expectancyR": -1.8975,
+        "profitFactor": 0,
+        "netPnl": -357.68,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.212,
+        "avgMfeR": 0.989,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "KDL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 54.33,
+        "avgLoss": 0,
+        "expectancy": 54.33,
+        "expectancyR": 0.0614,
+        "profitFactor": null,
+        "netPnl": 54.33,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.041,
+        "avgMfeR": 1.789,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "KPCL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 895.3,
+        "expectancy": -895.3,
+        "expectancyR": -1.2292,
+        "profitFactor": 0,
+        "netPnl": -895.3,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.132,
+        "avgMfeR": -0.308,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "LGIL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 705.78,
+        "avgLoss": 0,
+        "expectancy": 705.78,
+        "expectancyR": 0.674,
+        "profitFactor": null,
+        "netPnl": 705.78,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.06,
+        "avgMfeR": 2.328,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MANDU",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 170.21,
+        "expectancy": -170.21,
+        "expectancyR": -0.4373,
+        "profitFactor": 0,
+        "netPnl": -170.21,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.529,
+        "avgMfeR": 0.969,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MATRI",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 352.86,
+        "expectancy": -352.86,
+        "expectancyR": -0.5116,
+        "profitFactor": 0,
+        "netPnl": -352.86,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.454,
+        "avgMfeR": 1.042,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MEN",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 653.99,
+        "expectancy": -653.99,
+        "expectancyR": -1.3138,
+        "profitFactor": 0,
+        "netPnl": -653.99,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.26,
+        "avgMfeR": 0.996,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MHCL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 312.43,
+        "expectancy": -312.43,
+        "expectancyR": -4.675,
+        "profitFactor": 0,
+        "netPnl": -312.43,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 4.627,
+        "avgMfeR": 4.207,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 193.1,
+        "expectancy": -193.1,
+        "expectancyR": -1.2224,
+        "profitFactor": 0,
+        "netPnl": -193.1,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1,
+        "avgMfeR": 1.393,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MLBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 8.93,
+        "avgLoss": 0,
+        "expectancy": 8.93,
+        "expectancyR": 0.1657,
+        "profitFactor": null,
+        "netPnl": 8.93,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.265,
+        "avgMfeR": 3.082,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MPFL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 481.18,
+        "expectancy": -481.18,
+        "expectancyR": -1.4509,
+        "profitFactor": 0,
+        "netPnl": -481.18,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.072,
+        "avgMfeR": -0.385,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MSLB",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 687.4,
+        "expectancy": -687.4,
+        "expectancyR": -1.2967,
+        "profitFactor": 0,
+        "netPnl": -687.4,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.151,
+        "avgMfeR": 0.041,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "MSMBS",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 1510.95,
+        "avgLoss": 0,
+        "expectancy": 1510.95,
+        "expectancyR": 1.4271,
+        "profitFactor": null,
+        "netPnl": 1510.95,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.462,
+        "avgMfeR": 2.84,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NABBC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 246.84,
+        "expectancy": -246.84,
+        "expectancyR": -2.7337,
+        "profitFactor": 0,
+        "netPnl": -246.84,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 3.085,
+        "avgMfeR": -1.147,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NADEP",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 58.39,
+        "avgLoss": 0,
+        "expectancy": 58.39,
+        "expectancyR": 0.771,
+        "profitFactor": null,
+        "netPnl": 58.39,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.371,
+        "avgMfeR": 4.118,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 582.09,
+        "expectancy": -582.09,
+        "expectancyR": -1.3453,
+        "profitFactor": 0,
+        "netPnl": -582.09,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1,
+        "avgMfeR": 0.265,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NHDL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 17.2,
+        "expectancy": -17.2,
+        "expectancyR": -0.629,
+        "profitFactor": 0,
+        "netPnl": -17.2,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 10.37,
+        "avgMfeR": 9.753,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NLG",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 873.06,
+        "expectancy": -873.06,
+        "expectancyR": -1.226,
+        "profitFactor": 0,
+        "netPnl": -873.06,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.002,
+        "avgMfeR": -0.443,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NTC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 179.74,
+        "expectancy": -179.74,
+        "expectancyR": -0.6259,
+        "profitFactor": 0,
+        "netPnl": -179.74,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.861,
+        "avgMfeR": 0.9,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "NYADI",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 342.37,
+        "expectancy": -342.37,
+        "expectancyR": -2.455,
+        "profitFactor": 0,
+        "netPnl": -342.37,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.409,
+        "avgMfeR": -0.046,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "OHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 587.36,
+        "expectancy": -587.36,
+        "expectancyR": -1.3796,
+        "profitFactor": 0,
+        "netPnl": -587.36,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1,
+        "avgMfeR": -0.027,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "OMPL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 224.13,
+        "expectancy": -224.13,
+        "expectancyR": -19.5747,
+        "profitFactor": 0,
+        "netPnl": -224.13,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 18.467,
+        "avgMfeR": 11.227,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "PCBL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 186.55,
+        "avgLoss": 0,
+        "expectancy": 186.55,
+        "expectancyR": 0.4078,
+        "profitFactor": null,
+        "netPnl": 186.55,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.486,
+        "avgMfeR": 0.983,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "PFL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 498.77,
+        "expectancy": -498.77,
+        "expectancyR": -25.1289,
+        "profitFactor": 0,
+        "netPnl": -498.77,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 26.272,
+        "avgMfeR": -14.301,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "PRIN",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 572.21,
+        "expectancy": -572.21,
+        "expectancyR": -1.8665,
+        "profitFactor": 0,
+        "netPnl": -572.21,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.254,
+        "avgMfeR": 0.442,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "RADHI",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 590.7,
+        "expectancy": -590.7,
+        "expectancyR": -1.0032,
+        "profitFactor": 0,
+        "netPnl": -590.7,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.075,
+        "avgMfeR": 1.04,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "RBCL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 778.91,
+        "expectancy": -778.91,
+        "expectancyR": -1.5473,
+        "profitFactor": 0,
+        "netPnl": -778.91,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.201,
+        "avgMfeR": -0.525,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "RMDC",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 458.32,
+        "avgLoss": 0,
+        "expectancy": 458.32,
+        "expectancyR": 0.5114,
+        "profitFactor": null,
+        "netPnl": 458.32,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.296,
+        "avgMfeR": 2.514,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SANIMA",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 164.02,
+        "expectancy": -164.02,
+        "expectancyR": -0.2587,
+        "profitFactor": 0,
+        "netPnl": -164.02,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.29,
+        "avgMfeR": 0.952,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SBI",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 11.03,
+        "expectancy": -11.03,
+        "expectancyR": -0.0261,
+        "profitFactor": 0,
+        "netPnl": -11.03,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.342,
+        "avgMfeR": 0.78,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SCB",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 907.91,
+        "expectancy": -907.91,
+        "expectancyR": -1.3813,
+        "profitFactor": 0,
+        "netPnl": -907.91,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.782,
+        "avgMfeR": -0.437,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SHINE",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 106.37,
+        "expectancy": -106.37,
+        "expectancyR": -0.198,
+        "profitFactor": 0,
+        "netPnl": -106.37,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.442,
+        "avgMfeR": 0.675,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SHIVM",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 35.53,
+        "expectancy": -35.53,
+        "expectancyR": -0.0741,
+        "profitFactor": 0,
+        "netPnl": -35.53,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.314,
+        "avgMfeR": 1.732,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SHPC",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 895.85,
+        "expectancy": -895.85,
+        "expectancyR": -1.2584,
+        "profitFactor": 0,
+        "netPnl": -895.85,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.112,
+        "avgMfeR": -0.667,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SJCL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 148.34,
+        "expectancy": -148.34,
+        "expectancyR": -0.2003,
+        "profitFactor": 0,
+        "netPnl": -148.34,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.826,
+        "avgMfeR": 1.347,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SMB",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 149.51,
+        "expectancy": -149.51,
+        "expectancyR": -0.2611,
+        "profitFactor": 0,
+        "netPnl": -149.51,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.896,
+        "avgMfeR": 0.881,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SMFBS",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 853.24,
+        "expectancy": -853.24,
+        "expectancyR": -1.2991,
+        "profitFactor": 0,
+        "netPnl": -853.24,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1,
+        "avgMfeR": 0.44,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SMHL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1010.57,
+        "expectancy": -1010.57,
+        "expectancyR": -2.1881,
+        "profitFactor": 0,
+        "netPnl": -1010.57,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.873,
+        "avgMfeR": 0.52,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SONA",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 727.53,
+        "expectancy": -727.53,
+        "expectancyR": -1.5461,
+        "profitFactor": 0,
+        "netPnl": -727.53,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.223,
+        "avgMfeR": 0.339,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "SPIL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 700.94,
+        "expectancy": -700.94,
+        "expectancyR": -1.3706,
+        "profitFactor": 0,
+        "netPnl": -700.94,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1.073,
+        "avgMfeR": 0.948,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "TAMOR",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 1.66,
+        "avgLoss": 0,
+        "expectancy": 1.66,
+        "expectancyR": 0.0026,
+        "profitFactor": null,
+        "netPnl": 1.66,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.377,
+        "avgMfeR": 2.265,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "TMDBL",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 1291.66,
+        "expectancy": -1291.66,
+        "expectancyR": -1.2421,
+        "profitFactor": 0,
+        "netPnl": -1291.66,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 1,
+        "avgMfeR": 0.255,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "UFL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 2692.16,
+        "avgLoss": 0,
+        "expectancy": 2692.16,
+        "expectancyR": 2.5967,
+        "profitFactor": null,
+        "netPnl": 2692.16,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.59,
+        "avgMfeR": 3.673,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "UMHL",
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "avgWin": 143.37,
+        "avgLoss": 0,
+        "expectancy": 143.37,
+        "expectancyR": 0.2555,
+        "profitFactor": null,
+        "netPnl": 143.37,
+        "maxDrawdownPct": 0,
+        "avgMaeR": -0.39,
+        "avgMfeR": 2.984,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "USLB",
+        "n": 1,
+        "wins": 0,
+        "losses": 1,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 221.54,
+        "expectancy": -221.54,
+        "expectancyR": -0.5434,
+        "profitFactor": 0,
+        "netPnl": -221.54,
+        "maxDrawdownPct": 0,
+        "avgMaeR": 0.186,
+        "avgMfeR": 1.387,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "bySector": [
+      {
+        "key": "Microfinance",
+        "n": 60,
+        "wins": 22,
+        "losses": 38,
+        "winRate": 36.67,
+        "avgWin": 1011.83,
+        "avgLoss": 743.49,
+        "expectancy": -99.87,
+        "expectancyR": -0.5549,
+        "profitFactor": 0.79,
+        "netPnl": -5992.38,
+        "maxDrawdownPct": 11.39,
+        "avgMaeR": 0.933,
+        "avgMfeR": 1.6,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "Commercial Banks",
+        "n": 58,
+        "wins": 14,
+        "losses": 44,
+        "winRate": 24.14,
+        "avgWin": 1247.54,
+        "avgLoss": 778.58,
+        "expectancy": -289.52,
+        "expectancyR": -0.4022,
+        "profitFactor": 0.51,
+        "netPnl": -16791.89,
+        "maxDrawdownPct": 22.38,
+        "avgMaeR": 0.912,
+        "avgMfeR": 1.467,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "Hydro Power",
+        "n": 44,
+        "wins": 7,
+        "losses": 37,
+        "winRate": 15.91,
+        "avgWin": 1318.92,
+        "avgLoss": 550.82,
+        "expectancy": -253.36,
+        "expectancyR": -0.6111,
+        "profitFactor": 0.45,
+        "netPnl": -11148.04,
+        "maxDrawdownPct": 14.36,
+        "avgMaeR": 1.01,
+        "avgMfeR": 1.676,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "Life Insurance",
+        "n": 26,
+        "wins": 6,
+        "losses": 20,
+        "winRate": 23.08,
+        "avgWin": 1358.62,
+        "avgLoss": 604.95,
+        "expectancy": -151.82,
+        "expectancyR": -0.9799,
+        "profitFactor": 0.67,
+        "netPnl": -3947.22,
+        "maxDrawdownPct": 5.01,
+        "avgMaeR": 0.994,
+        "avgMfeR": 0.987,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Non Life Insurance",
+        "n": 26,
+        "wins": 7,
+        "losses": 19,
+        "winRate": 26.92,
+        "avgWin": 1847.1,
+        "avgLoss": 1048.01,
+        "expectancy": -268.56,
+        "expectancyR": -0.8252,
+        "profitFactor": 0.65,
+        "netPnl": -6982.47,
+        "maxDrawdownPct": 13.62,
+        "avgMaeR": 1.466,
+        "avgMfeR": 0.891,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Manufacturing And Processing",
+        "n": 21,
+        "wins": 4,
+        "losses": 17,
+        "winRate": 19.05,
+        "avgWin": 461.4,
+        "avgLoss": 769.55,
+        "expectancy": -535.08,
+        "expectancyR": -1.4649,
+        "profitFactor": 0.14,
+        "netPnl": -11236.76,
+        "maxDrawdownPct": 9.78,
+        "avgMaeR": 1.85,
+        "avgMfeR": 1.476,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Development Banks",
+        "n": 15,
+        "wins": 4,
+        "losses": 11,
+        "winRate": 26.67,
+        "avgWin": 1345.41,
+        "avgLoss": 589.93,
+        "expectancy": -73.84,
+        "expectancyR": -0.6636,
+        "profitFactor": 0.83,
+        "netPnl": -1107.64,
+        "maxDrawdownPct": 4.91,
+        "avgMaeR": 0.985,
+        "avgMfeR": 1.239,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Finance",
+        "n": 11,
+        "wins": 2,
+        "losses": 9,
+        "winRate": 18.18,
+        "avgWin": 1574.32,
+        "avgLoss": 476.3,
+        "expectancy": -103.46,
+        "expectancyR": -3.3233,
+        "profitFactor": 0.73,
+        "netPnl": -1138.05,
+        "maxDrawdownPct": 3.73,
+        "avgMaeR": 3.3,
+        "avgMfeR": -0.236,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Hotels And Tourism",
+        "n": 5,
+        "wins": 1,
+        "losses": 4,
+        "winRate": 20,
+        "avgWin": 54.33,
+        "avgLoss": 1321.2,
+        "expectancy": -1046.09,
+        "expectancyR": -1.5201,
+        "profitFactor": 0.01,
+        "netPnl": -5230.47,
+        "maxDrawdownPct": 5.28,
+        "avgMaeR": 1.35,
+        "avgMfeR": 0.492,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Investment",
+        "n": 5,
+        "wins": 2,
+        "losses": 3,
+        "winRate": 40,
+        "avgWin": 1162.63,
+        "avgLoss": 1061.48,
+        "expectancy": -171.84,
+        "expectancyR": 0.356,
+        "profitFactor": 0.73,
+        "netPnl": -859.18,
+        "maxDrawdownPct": 3.04,
+        "avgMaeR": 0.644,
+        "avgMfeR": 2.689,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Tradings",
+        "n": 4,
+        "wins": 1,
+        "losses": 3,
+        "winRate": 25,
+        "avgWin": 2312.39,
+        "avgLoss": 1029.81,
+        "expectancy": -194.26,
+        "expectancyR": -0.3753,
+        "profitFactor": 0.75,
+        "netPnl": -777.03,
+        "maxDrawdownPct": 1.46,
+        "avgMaeR": 1.133,
+        "avgMfeR": 0.547,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      },
+      {
+        "key": "Others",
+        "n": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "avgWin": 0,
+        "avgLoss": 624.8,
+        "expectancy": -624.8,
+        "expectancyR": -0.904,
+        "profitFactor": 0,
+        "netPnl": -1249.6,
+        "maxDrawdownPct": 0.18,
+        "avgMaeR": 0.938,
+        "avgMfeR": 0.132,
+        "lowSample": true,
+        "flagged": [
+          "LOW_SAMPLE"
+        ]
+      }
+    ],
+    "byExitReason": [
+      {
+        "key": "STOP_LOSS_HIT",
+        "n": 192,
+        "wins": 23,
+        "losses": 169,
+        "winRate": 11.98,
+        "avgWin": 505.95,
+        "avgLoss": 814.2,
+        "expectancy": -656.06,
+        "expectancyR": -1.591,
+        "profitFactor": 0.08,
+        "netPnl": -125963.74,
+        "maxDrawdownPct": 100,
+        "avgMaeR": 1.551,
+        "avgMfeR": 0.665,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "EXPIRED",
+        "n": 46,
+        "wins": 11,
+        "losses": 35,
+        "winRate": 23.91,
+        "avgWin": 622.65,
+        "avgLoss": 395.48,
+        "expectancy": -152.01,
+        "expectancyR": -0.2452,
+        "profitFactor": 0.49,
+        "netPnl": -6992.55,
+        "maxDrawdownPct": 9.14,
+        "avgMaeR": 0.66,
+        "avgMfeR": 0.846,
+        "lowSample": false,
+        "flagged": []
+      },
+      {
+        "key": "TARGET_3_HIT",
+        "n": 39,
+        "wins": 36,
+        "losses": 3,
+        "winRate": 92.31,
+        "avgWin": 1850.6,
+        "avgLoss": 41.96,
+        "expectancy": 1705.01,
+        "expectancyR": 2.5617,
+        "profitFactor": 529.25,
+        "netPnl": 66495.56,
+        "maxDrawdownPct": 0.04,
+        "avgMaeR": -0.114,
+        "avgMfeR": 5.191,
+        "lowSample": false,
+        "flagged": []
+      }
+    ],
+    "topLossCauses": [
+      {
+        "cause": "STOP_LOSS_HIT @ BULLISH_TREND",
+        "n": 95,
+        "netPnl": -83288.83,
+        "shareOfLossPct": 54.95
+      },
+      {
+        "cause": "STOP_LOSS_HIT @ BREAKOUT_TRANSITION",
+        "n": 74,
+        "netPnl": -54311.8,
+        "shareOfLossPct": 35.83
+      },
+      {
+        "cause": "EXPIRED @ BREAKOUT_TRANSITION",
+        "n": 16,
+        "netPnl": -6927.73,
+        "shareOfLossPct": 4.57
+      },
+      {
+        "cause": "EXPIRED @ BULLISH_TREND",
+        "n": 19,
+        "netPnl": -6913.94,
+        "shareOfLossPct": 4.56
+      },
+      {
+        "cause": "TARGET_3_HIT @ BULLISH_TREND",
+        "n": 3,
+        "netPnl": -125.88,
+        "shareOfLossPct": 0.08
+      }
+    ],
+    "warnings": []
+  },
+  "combinedRows": [
+    {
+      "id": "baseline",
+      "label": "Baseline",
+      "n": 58,
+      "winRate": 41.38,
+      "profitFactor": 0.99,
+      "expectancy": -3.07,
+      "expectancyR": 0.0185,
+      "maxDrawdownPct": 17.32,
+      "netPnl": -178.27,
+      "feeDrag": 12.66,
+      "slippageDrag": 2.49,
+      "deltaWinRate": 0,
+      "deltaProfitFactor": 0,
+      "deltaExpectancy": 0,
+      "deltaMaxDrawdownPct": 0,
+      "deltaNetPnl": 0,
+      "lowSample": false,
+      "verdict": "BASELINE"
+    },
+    {
+      "id": "liquidity",
+      "label": "1 Agent 01 liquidity floor",
+      "n": 57,
+      "winRate": 42.11,
+      "profitFactor": 1.03,
+      "expectancy": 14.82,
+      "expectancyR": 0.0114,
+      "maxDrawdownPct": 17.68,
+      "netPnl": 844.83,
+      "feeDrag": 12.46,
+      "slippageDrag": 2.48,
+      "deltaWinRate": 0.73,
+      "deltaProfitFactor": 0.04,
+      "deltaExpectancy": 17.89,
+      "deltaMaxDrawdownPct": 0.36,
+      "deltaNetPnl": 1023.1,
+      "lowSample": false,
+      "verdict": "MIXED"
+    },
+    {
+      "id": "htf",
+      "label": "3 Higher-TF trend confluence",
+      "n": 58,
+      "winRate": 41.38,
+      "profitFactor": 0.99,
+      "expectancy": -3.07,
+      "expectancyR": 0.0185,
+      "maxDrawdownPct": 17.32,
+      "netPnl": -178.27,
+      "feeDrag": 12.66,
+      "slippageDrag": 2.49,
+      "deltaWinRate": 0,
+      "deltaProfitFactor": 0,
+      "deltaExpectancy": 0,
+      "deltaMaxDrawdownPct": 0,
+      "deltaNetPnl": 0,
+      "lowSample": false,
+      "verdict": "REJECT_NO_IMPROVEMENT"
+    },
+    {
+      "id": "atr",
+      "label": "4 ATR/structure SL buffer",
+      "n": 57,
+      "winRate": 22.81,
+      "profitFactor": 0.45,
+      "expectancy": -476.77,
+      "expectancyR": -0.5711,
+      "maxDrawdownPct": 29.77,
+      "netPnl": -27176.09,
+      "feeDrag": 15.1,
+      "slippageDrag": 4.05,
+      "deltaWinRate": -18.57,
+      "deltaProfitFactor": -0.54,
+      "deltaExpectancy": -473.7,
+      "deltaMaxDrawdownPct": 12.45,
+      "deltaNetPnl": -26997.82,
+      "lowSample": false,
+      "verdict": "REJECT_NO_IMPROVEMENT"
+    },
+    {
+      "id": "dd",
+      "label": "6 Agent 07 DD circuit breaker",
+      "n": 59,
+      "winRate": 40.68,
+      "profitFactor": 0.98,
+      "expectancy": -10.35,
+      "expectancyR": 0.0022,
+      "maxDrawdownPct": 17.68,
+      "netPnl": -610.63,
+      "feeDrag": 12.95,
+      "slippageDrag": 2.46,
+      "deltaWinRate": -0.7,
+      "deltaProfitFactor": -0.01,
+      "deltaExpectancy": -7.28,
+      "deltaMaxDrawdownPct": 0.36,
+      "deltaNetPnl": -432.36,
+      "lowSample": false,
+      "verdict": "REJECT_NO_IMPROVEMENT"
+    }
+  ],
+  "venusRows": [
+    {
+      "id": "baseline",
+      "label": "Baseline",
+      "n": 277,
+      "winRate": 25.27,
+      "profitFactor": 0.56,
+      "expectancy": -239.93,
+      "expectancyR": -0.7829,
+      "maxDrawdownPct": 71.15,
+      "netPnl": -66460.73,
+      "feeDrag": 19.57,
+      "slippageDrag": 4.23,
+      "deltaWinRate": 0,
+      "deltaProfitFactor": 0,
+      "deltaExpectancy": 0,
+      "deltaMaxDrawdownPct": 0,
+      "deltaNetPnl": 0,
+      "lowSample": false,
+      "verdict": "BASELINE"
+    },
+    {
+      "id": "consensus",
+      "label": "5 Mercury+Venus consensus",
+      "n": 58,
+      "winRate": 41.38,
+      "profitFactor": 0.99,
+      "expectancy": -3.07,
+      "expectancyR": 0.0185,
+      "maxDrawdownPct": 17.32,
+      "netPnl": -178.27,
+      "feeDrag": 12.66,
+      "slippageDrag": 2.49,
+      "deltaWinRate": 16.11,
+      "deltaProfitFactor": 0.43,
+      "deltaExpectancy": 236.86,
+      "deltaMaxDrawdownPct": -53.83,
+      "deltaNetPnl": 66282.46,
+      "lowSample": false,
+      "verdict": "CANDIDATE"
+    }
+  ],
+  "walkForward": {
+    "windows": [
+      {
+        "label": "W1",
+        "is": {
+          "key": "W1-IS",
+          "n": 14,
+          "wins": 11,
+          "losses": 3,
+          "winRate": 78.57,
+          "avgWin": 1991.87,
+          "avgLoss": 370.02,
+          "expectancy": 1485.75,
+          "expectancyR": 1.5176,
+          "profitFactor": 19.74,
+          "netPnl": 20800.5,
+          "maxDrawdownPct": 0.91,
+          "avgMaeR": -0.01,
+          "avgMfeR": 2.615,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "oos": {
+          "key": "W1-OOS",
+          "n": 1,
+          "wins": 1,
+          "losses": 0,
+          "winRate": 100,
+          "avgWin": 199.09,
+          "avgLoss": 0,
+          "expectancy": 199.09,
+          "expectancyR": 0.1693,
+          "profitFactor": null,
+          "netPnl": 199.09,
+          "maxDrawdownPct": 0,
+          "avgMaeR": -0.153,
+          "avgMfeR": 1.54,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "overfitRisk": false,
+        "reasons": [
+          "OOS_LOW_SAMPLE"
+        ]
+      },
+      {
+        "label": "W2",
+        "is": {
+          "key": "W2-IS",
+          "n": 15,
+          "wins": 12,
+          "losses": 3,
+          "winRate": 80,
+          "avgWin": 1842.47,
+          "avgLoss": 370.02,
+          "expectancy": 1399.97,
+          "expectancyR": 1.4277,
+          "profitFactor": 19.92,
+          "netPnl": 20999.59,
+          "maxDrawdownPct": 0.91,
+          "avgMaeR": -0.019,
+          "avgMfeR": 2.543,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "oos": {
+          "key": "W2-OOS",
+          "n": 19,
+          "wins": 2,
+          "losses": 17,
+          "winRate": 10.53,
+          "avgWin": 483.09,
+          "avgLoss": 940.06,
+          "expectancy": -790.26,
+          "expectancyR": -0.7278,
+          "profitFactor": 0.06,
+          "netPnl": -15014.86,
+          "maxDrawdownPct": 14.99,
+          "avgMaeR": 0.879,
+          "avgMfeR": 0.429,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "overfitRisk": true,
+        "reasons": [
+          "OOS_PF_BELOW_75PCT_OF_IS",
+          "OOS_WINRATE_DROP_GT_15PTS",
+          "OOS_LOW_SAMPLE"
+        ]
+      },
+      {
+        "label": "W3",
+        "is": {
+          "key": "W3-IS",
+          "n": 19,
+          "wins": 3,
+          "losses": 16,
+          "winRate": 15.79,
+          "avgWin": 388.42,
+          "avgLoss": 923.34,
+          "expectancy": -716.22,
+          "expectancyR": -0.6566,
+          "profitFactor": 0.08,
+          "netPnl": -13608.15,
+          "maxDrawdownPct": 13.14,
+          "avgMaeR": 0.814,
+          "avgMfeR": 0.414,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "oos": {
+          "key": "W3-OOS",
+          "n": 15,
+          "wins": 5,
+          "losses": 10,
+          "winRate": 33.33,
+          "avgWin": 365.11,
+          "avgLoss": 875.01,
+          "expectancy": -461.64,
+          "expectancyR": -0.4773,
+          "profitFactor": 0.21,
+          "netPnl": -6924.54,
+          "maxDrawdownPct": 6.64,
+          "avgMaeR": 0.769,
+          "avgMfeR": 0.677,
+          "lowSample": true,
+          "flagged": [
+            "LOW_SAMPLE"
+          ]
+        },
+        "overfitRisk": false,
+        "reasons": [
+          "OOS_LOW_SAMPLE"
+        ]
+      }
+    ],
+    "anyOverfitRisk": true,
+    "note": "OVERFIT_RISK uses the pre-registered rule: OOS_PF < 0.75 * IS_PF or OOS win rate drops more than 15 points."
+  },
+  "monteCarlo": {
+    "iterations": 1000,
+    "seed": 42,
+    "startingCapital": 100000,
+    "p50MaxDdPct": 9.07,
+    "p95MaxDdPct": 13.45,
+    "worstMaxDdPct": 18.97,
+    "probRuinPct": 0,
+    "netPnlTotal": -178.27,
+    "note": "Shuffle assumes independence. Total net P&L is invariant under shuffling, so only drawdown and ruin are simulated."
+  },
+  "telemetry": {
+    "db": "audit/lab/telemetry.db",
+    "inserted": 0,
+    "totalRows": 1019
+  }
+}

@@ -1,0 +1,99 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# secrets
+.env
+.env.local
+.env.*.local
+
+# data (large, not for git)
+/data/*.db
+/data/*.sqlite
+/data/*.json
+
+# backups
+_backups/
+Action_Nepse_Backup*/
+Action_Nepse_Backup_*/
+
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.log
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# local database (do not commit user data / credentials)
+/data/*.db
+/data/*.db-shm
+/data/*.db-wal
+/data/
+/seed/
+# sqlite / db files anywhere
+*.db
+*.db-shm
+*.db-wal
+*.db.gz
+*.sqlite
+*.sqlite3
+!seed/.gitkeep
+
+# vercel - track project.json but not build output
+.vercel/output
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Claude Code local settings
+.claude/settings.local.json
+
+__pycache__/
+*.pyc
+*.zip
+*.png
+
+.vercel
+.env*
+
+# agent runtime files (state, control, heartbeat, notifications)
+/data/agent/
+
+*.db-journal
+*.db
+
+# Brand assets generated from the supplied Arthaved wordmark
+!assets/brand/*.png
+!public/favicon-32.png
+!public/favicon-64.png
+!public/apple-touch-icon-180.png
+!public/icon-192.png
+!public/icon-512.png
+!public/arthaved-nepse-logo.png
