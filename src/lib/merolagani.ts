@@ -70,7 +70,7 @@ export type MeroMarketSummary = {
 // slow path); without this each one made its own 1.3-2s upstream request.
 // Only successful responses are cached, and callers share one in-flight
 // request. The TTL is deliberately small so live data stays near real-time.
-const SUMMARY_TTL_MS = 8_000;
+const SUMMARY_TTL_MS = 5_000;
 type SummaryCache = { value: MeroMarketSummary | null; expires: number; promise?: Promise<MeroMarketSummary | null> };
 declare global {
   // eslint-disable-next-line no-var
