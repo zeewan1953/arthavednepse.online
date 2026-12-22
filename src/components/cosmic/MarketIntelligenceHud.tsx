@@ -42,6 +42,9 @@ export default function MarketIntelligenceHud() {
     ["Day low", num(s?.dayLow)],
     ["RSI", num(s?.rsi, 1)],
     ["ATR", num(s?.atr)],
+    ["Support (S1)", num((s as any)?.pivot?.s1)],
+    ["Pivot (P)", num((s as any)?.pivot?.p)],
+    ["Resistance (R1)", num((s as any)?.pivot?.r1)],
   ];
   return (
     <section className={styles.marketCard} aria-label="Market summary">

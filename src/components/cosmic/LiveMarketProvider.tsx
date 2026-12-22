@@ -10,6 +10,7 @@ export type LiveSummary = {
   rsi?: number | null;
   macd?: { histogram?: number } | null;
   atr?: number | null;
+  pivot?: { p: number; s1: number; s2: number; r1: number; r2: number } | null;
   upCount?: number;
   downCount?: number;
   flatCount?: number;

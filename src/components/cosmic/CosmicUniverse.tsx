@@ -98,7 +98,7 @@ export default function CosmicUniverse({ movers }: { initialStats?: UniverseStat
     grid.current?.style.setProperty("--mx", "0");
     grid.current?.style.setProperty("--my", "0");
   }
-  return <section className={styles.cosmic + (selected ? " " + styles.zooming : "")} data-motion={motion ? "on" : "off"} style={{ "--star-intensity": 0.7 } as CSSProperties} aria-label="ARTHAVED NEPSE market universe">
+  return <section className={styles.cosmic + (selected ? " " + styles.zooming : "")} data-motion={motion ? "on" : "off"} style={{ "--star-intensity": 0.35 } as CSSProperties} aria-label="ARTHAVED NEPSE market universe">
     <div className={styles.starCss} aria-hidden="true" />
     <Starfield className={styles.starfield} motion={motion} />
     <div className={styles.nebula + " " + styles.nebulaA} aria-hidden="true" />

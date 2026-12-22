@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMarketStream } from "@/lib/useMarketStream";
 
 type IndicRow = {
   id: string;
@@ -76,33 +77,25 @@ export default function IndicatorDashboard() {
     return () => ctrl.abort();
   }, [retry, load]);
 
-  // Auto-refresh from the existing market stream (no new API). Throttled so
+  // Auto-refresh from the shared market stream (single socket). Throttled so
   // the heavy scan does not run on every tick.
+  const stream = useMarketStream(null);
   const lastRefresh = useRef(0);
+  const maybeRefresh = useCallback(() => {
+    const now = Date.now();
+    if (now - lastRefresh.current < 60_000) return;
+    lastRefresh.current = now;
+    load();
+  }, [load]);
   useEffect(() => {
-    let alive = true;
-    const es = new EventSource("/api/stream/market");
-    const maybeRefresh = () => {
-      if (!alive) return;
-      const now = Date.now();
-      if (now - lastRefresh.current < 60_000) return;
-      lastRefresh.current = now;
-      load();
-    };
-    es.addEventListener("market_delta", maybeRefresh);
-    es.addEventListener("market_snapshot", maybeRefresh);
-    es.onerror = () => {
-      /* keep the existing stream; browser retries automatically */
-    };
+    if (stream.lastMessageAt) maybeRefresh();
+  }, [stream.lastMessageAt, maybeRefresh]);
+  useEffect(() => {
     // Slow fallback poll so DB updates (new sessions) are picked up even when
     // the market stream is quiet. Reuses the existing scan API.
     const poll = setInterval(maybeRefresh, 300_000);
-    return () => {
-      alive = false;
-      es.close();
-      clearInterval(poll);
-    };
-  }, [load]);
+    return () => clearInterval(poll);
+  }, [maybeRefresh]);
 
   useEffect(() => {
     try {
