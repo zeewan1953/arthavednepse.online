@@ -51,6 +51,14 @@ export async function GET() {
     const scan = buildStrategyScan(inputs);
     const consensus = consensusFromScan(scan as any);
     const qualified = consensus.filter((c) => c.qualified);
+    // Vote distribution for transparency
+    const dist: Record<string, number> = {};
+    for (const c of consensus) {
+      const key = `buy${c.buyVotes}_sell${c.sellVotes}`;
+      dist[key] = (dist[key] ?? 0) + 1;
+    }
+    const maxBuy = Math.max(0, ...consensus.map((c: any) => c.buyVotes));
+    const maxSell = Math.max(0, ...consensus.map((c: any) => c.sellVotes));
 
     return NextResponse.json({
       s: "ok",
@@ -61,6 +69,8 @@ export async function GET() {
       qualified: qualified.length,
       buy: qualified.filter((c) => c.direction === "BUY").length,
       sell: qualified.filter((c) => c.direction === "SELL").length,
+      maxBuyVotes: maxBuy,
+      maxSellVotes: maxSell,
       consensus: qualified,
     });
   } catch (e) {
