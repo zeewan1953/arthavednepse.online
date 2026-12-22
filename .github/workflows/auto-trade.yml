@@ -1,0 +1,14 @@
+name: Auto Trade (Consensus)
+on:
+  schedule:
+    - cron: "*/5 5-9 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call auto-trade cron
+        run: |
+          curl -fsS -X GET "https://axtionnepse.vercel.app/api/cron/auto-trade?force=0" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" || true

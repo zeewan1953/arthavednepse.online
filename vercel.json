@@ -1,8 +1,0 @@
-{
-  "crons": [
-    {
-      "path": "/api/cron/auto-trade",
-      "schedule": "*/5 5-9 * * 1-5"
-    }
-  ]
-}
