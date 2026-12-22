@@ -151,22 +151,42 @@ export default function DashboardClient({ initialMovers, initialStats }: { initi
   // payload on failure/empty responses (an empty payload never wipes the list).
   useEffect(() => {
     let alive = true;
+    let inFlight = false;
+    let ctrl: AbortController | null = null;
     const hasInitial = !!(initialMovers && (initialMovers.gainers?.length || initialMovers.losers?.length || initialMovers.volume?.length));
     const load = () => {
+      if (!alive || inFlight) return;
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      fetch("/api/movers", { cache: "no-store" })
+      inFlight = true;
+      const c = new AbortController();
+      ctrl = c;
+      fetch("/api/movers", { cache: "no-store", signal: c.signal })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (alive && d && (d.gainers?.length || d.losers?.length || d.volume?.length || d.turnover?.length)) setMovers(d);
         })
-        .catch(() => {});
+        .catch(() => {
+          /* aborted or network failure: keep the movers already shown */
+        })
+        .finally(() => {
+          if (ctrl === c) ctrl = null;
+          inFlight = false;
+        });
     };
     const first = hasInitial ? window.setTimeout(load, 60_000) : window.setTimeout(load, 0);
     const id = window.setInterval(load, 60_000);
+    const onVis = () => {
+      if (typeof document === "undefined") return;
+      if (document.visibilityState === "visible") load();
+      else ctrl?.abort();
+    };
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       alive = false;
       window.clearTimeout(first);
       window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+      ctrl?.abort();
     };
   }, [initialMovers]);
 

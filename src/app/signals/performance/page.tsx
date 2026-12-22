@@ -1,29 +1,37 @@
 "use client";
 import CandlePatternScreener from "@/components/technical/CandlePatternScreener";
+import IndicatorDashboard from "@/components/technical/IndicatorDashboard";
 
 export default function SignalsPage() {
   return (
-    <div className="mx-auto w-full max-w-[1200px] space-y-3 p-3">
+    <div className="mx-auto w-full max-w-[1400px] space-y-3 p-3">
+      {/* ── Page head ── */}
       <div className="flex flex-wrap items-center gap-2">
-        <a href="/dashboard" className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:border-[#d4af37]/60">
+        <a
+          href="/dashboard"
+          className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:border-[#d4af37]/60"
+        >
           ← ड्यासबोर्ड
         </a>
-        <h1 className="flex items-center gap-2 text-base font-extrabold text-foreground">
-          Candlestick Patterns
-        </h1>
-        <span className="text-xs text-muted">NEPSE शेयरहरूमा candlestick pattern स्क्रिनर</span>
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2 text-base font-extrabold text-foreground">Signals</h1>
+          <p className="text-[11px] text-muted">
+            दैनिक (1D) candles मा आधारित 50 indicator र candlestick pattern
+          </p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_360px]">
-        <section aria-label="Info" className="rounded-xl border border-border bg-surface p-3 shadow-sm">
-          <h2 className="text-sm font-bold text-foreground">Candlestick Pattern Screener</h2>
-          <p className="mt-1 text-[11px] text-muted">
-            दायाँ प्यानलमा pattern स्क्रिनर छ। Symbol छानेर pattern हेर्नुहोस्।
-          </p>
-        </section>
-        <section aria-label="Candlestick Pattern" className="rounded-xl border border-border bg-surface p-3 shadow-sm">
+      {/*
+        Phones: indicators first, candlestick patterns below.
+        Large screens: indicators on the left, candlestick patterns on the right.
+      */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)] lg:items-start">
+        <div className="min-w-0">
+          <IndicatorDashboard />
+        </div>
+        <div className="min-w-0">
           <CandlePatternScreener />
-        </section>
+        </div>
       </div>
     </div>
   );

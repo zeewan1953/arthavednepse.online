@@ -41,31 +41,41 @@ function writeLs(j: Resp) {
 }
 
 export default function RelativeStrengthPanel() {
-  const [data, setData] = useState<Resp | null>(() =>
-    typeof window === "undefined" ? null : readLs(),
-  );
-  const [loading, setLoading] = useState(false);
+  // Start empty on the server and read localStorage in an effect, so the first
+  // client render matches the server HTML (no hydration mismatch).
+  const [data, setData] = useState<Resp | null>(null);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setErr(null);
     try {
-      const r = await fetch("/api/relative-strength", { cache: "no-store" });
+      const r = await fetch("/api/relative-strength", { cache: "no-store", signal });
+      if (signal?.aborted) return;
       if (!r.ok) throw new Error("fetch failed");
       const j = (await r.json()) as Resp;
+      if (signal?.aborted) return;
       setData(j);
       writeLs(j);
     } catch (e) {
+      if (signal?.aborted || (e as Error)?.name === "AbortError") return;
       setErr((e as Error)?.message ?? "error");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void load();
+    const cached = readLs();
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+    }
+    const c = new AbortController();
+    void load(c.signal);
+    return () => c.abort();
   }, [load]);
 
   const rows = (data?.rows ?? []).filter((r) => r.rsScore >= 85);
@@ -75,7 +85,10 @@ export default function RelativeStrengthPanel() {
     <section className="rounded-xl border border-border bg-surface shadow-sm" aria-label="Relative strength leaders">
       <div className="flex items-center justify-between border-b border-border/60 px-2.5 py-1.5">
         <h3 className="text-[11px] font-bold text-sky-300">Relative Strength (RS ≥ 85)</h3>
-        {loading && <span className="inline-block h-2 w-2 animate-spin rounded-full border border-border border-t-primary" />}
+        <div className="flex items-center gap-1.5">
+          {data?.asOf && <span className="text-[9px] text-muted">as of {data.asOf}</span>}
+          {loading && <span className="inline-block h-2 w-2 animate-spin rounded-full border border-border border-t-primary" />}
+        </div>
       </div>
       {err && <div className="px-2.5 py-1.5 text-[10px] text-down">{err}</div>}
       {!loading && rows.length === 0 && (

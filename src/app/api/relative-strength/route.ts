@@ -1,4 +1,5 @@
 import { computeRelativeStrength } from "@/lib/relative-strength";
+import { benchmarkStatus, type BenchmarkStatus } from "@/lib/gateway/benchmark";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,6 +25,7 @@ type Payload = {
   leaders: number;
   windowCounts: Record<string, number>;
   notes: string[];
+  benchmark: BenchmarkStatus | null;
   data: any[];
   rows: any[];
   source: string;
@@ -33,12 +35,18 @@ let cache: { at: number; data: Payload } | null = null;
 let inflight: Promise<Payload> | null = null;
 
 function ttlMs(): number {
-  // Recompute at most once per hour; frequent reloads use the cache.
-  return 60 * 60_000;
+  // Five minutes: a screen reload uses the cache, but the ranking follows the
+  // market instead of staying an hour old. The refresh runs in the background
+  // (stale-while-revalidate), so a caller never waits for it.
+  return 5 * 60_000;
 }
 
 async function build(): Promise<Payload> {
   const r = await computeRelativeStrength();
+  // Read-only: which benchmark spelling the ranking actually read, and which
+  // aliases lag behind. Additive field; existing clients ignore it.
+  const benchmark = await benchmarkStatus(r.indexAsOf ?? null).catch(() => null);
+
   const leaders = r.rows.filter((x) => x.rsScore >= 90).length;
   const data = r.rows;
   const rows = r.rows.map((x) => ({
@@ -64,6 +72,7 @@ async function build(): Promise<Payload> {
     leaders,
     windowCounts: r.windowCounts,
     notes: r.notes,
+    benchmark,
     data,
     rows,
     source: "chart-db",

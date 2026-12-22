@@ -22,7 +22,15 @@ export async function GET(req: Request) {
     const key = `hist:v2:${symbol.toUpperCase()}:${resolution}:${from}:${to}:${countback ?? 0}:${adjust}:${version}`;
     const payload = await cachedJson(key, isIntraday(resolution) ? 2_000 : 5_000,
       () => buildHistory(symbol, resolution, from, to, countback, adjust));
-    return Response.json(payload, { status: payload.s === "error" ? 400 : 200 });
+    // Historical bars: safe to cache at the edge for a short time; intradays
+    // change fast, so they get the shorter window.
+    const cacheControl = isIntraday(resolution)
+      ? "public, max-age=15, s-maxage=15, stale-while-revalidate=30"
+      : "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+    return Response.json(payload, {
+      status: payload.s === "error" ? 400 : 200,
+      headers: { "Cache-Control": payload.s === "error" ? "no-store" : cacheControl },
+    });
   } catch {
     return Response.json({ s: "error", errmsg: "Chart data is temporarily unavailable." }, { status: 503 });
   }

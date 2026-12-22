@@ -53,9 +53,15 @@ type PollEntry = {
   subscribers: Set<Subscriber>;
   timer: ReturnType<typeof setTimeout> | null;
   inFlight: Promise<void> | null;
+  /** Controller of the request that is running now (null when idle). */
+  ctrl: AbortController | null;
   hydrated: boolean;
   generation: number;
 };
+
+function isHidden(): boolean {
+  return typeof document !== "undefined" && document.visibilityState === "hidden";
+}
 
 const registry = new Map<string, PollEntry>();
 let visibilityBound = false;
@@ -95,6 +101,8 @@ function schedule(entry: PollEntry) {
     entry.timer = null;
   }
   if (entry.subscribers.size === 0) return;
+  // A hidden tab does not schedule: onVisibility restarts the schedule.
+  if (isHidden()) return;
   let interval = Number.POSITIVE_INFINITY;
   for (const sub of entry.subscribers) interval = Math.min(interval, sub.intervalMs);
   if (!Number.isFinite(interval)) return;
@@ -108,12 +116,15 @@ function schedule(entry: PollEntry) {
 
 async function load(entry: PollEntry): Promise<void> {
   if (!entry.url) return;
-  if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+  if (isHidden()) return;
+  // One request per URL at a time: a slow response never stacks up more.
   if (entry.inFlight) return entry.inFlight;
   const gen = ++entry.generation;
+  const ctrl = new AbortController();
+  entry.ctrl = ctrl;
   const run = (async () => {
     try {
-      const res = await fetch(entry.url, { cache: "no-store", keepalive: true });
+      const res = await fetch(entry.url, { cache: "no-store", keepalive: true, signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       if (gen !== entry.generation) return;
       if (!res.ok) {
@@ -135,9 +146,13 @@ async function load(entry: PollEntry): Promise<void> {
         emit(entry);
       }
     } catch (e) {
+      // A cancelled request is not a failure: keep the data we already show.
+      if (ctrl.signal.aborted || (e as Error)?.name === "AbortError") return;
       if (gen !== entry.generation) return;
       entry.state = { ...entry.state, error: (e as Error).message, loading: false };
       emit(entry);
+    } finally {
+      if (entry.ctrl === ctrl) entry.ctrl = null;
     }
   })();
   entry.inFlight = run;
@@ -149,9 +164,22 @@ async function load(entry: PollEntry): Promise<void> {
 }
 
 function onVisibility() {
-  if (typeof document === "undefined" || document.visibilityState !== "visible") return;
+  if (typeof document === "undefined") return;
+  const visible = document.visibilityState === "visible";
   for (const entry of registry.values()) {
-    if (entry.subscribers.size > 0) void load(entry);
+    if (entry.subscribers.size === 0) continue;
+    if (visible) {
+      // Controlled refresh, then resume the single schedule.
+      void load(entry);
+      schedule(entry);
+    } else {
+      // Hidden: no timers, and drop the request nobody can see.
+      if (entry.timer) {
+        clearTimeout(entry.timer);
+        entry.timer = null;
+      }
+      entry.ctrl?.abort();
+    }
   }
 }
 
@@ -164,6 +192,7 @@ function acquire<T>(url: string, intervalMs: number, listener: (state: State<T>)
       subscribers: new Set(),
       timer: null,
       inFlight: null,
+      ctrl: null,
       hydrated: false,
       generation: 0,
     };
@@ -188,9 +217,13 @@ function acquire<T>(url: string, intervalMs: number, listener: (state: State<T>)
     const cur = registry.get(url);
     if (!cur) return;
     cur.subscribers.delete(sub);
-    if (cur.subscribers.size === 0 && cur.timer) {
-      clearTimeout(cur.timer);
-      cur.timer = null;
+    if (cur.subscribers.size === 0) {
+      if (cur.timer) {
+        clearTimeout(cur.timer);
+        cur.timer = null;
+      }
+      // No consumer left: cancel the request it asked for.
+      cur.ctrl?.abort();
     }
   };
 }

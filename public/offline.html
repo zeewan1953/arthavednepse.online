@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ARTHAVED NEPSE — offline</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #050a1a; color: #eaf1ff;
+  }
+  .card {
+    max-width: 420px; padding: 28px 26px; text-align: center;
+    border: 1px solid rgba(120, 160, 255, 0.2); border-radius: 16px;
+    background: rgba(11, 20, 44, 0.72);
+  }
+  img { width: 84px; height: auto; margin-bottom: 14px; }
+  h1 { font-size: 17px; margin: 0 0 8px; }
+  p { font-size: 13px; line-height: 1.6; color: #b9c6e6; margin: 0 0 16px; }
+  button {
+    padding: 10px 18px; border: 0; border-radius: 10px; cursor: pointer;
+    background: #4f8cff; color: #fff; font-size: 13px; font-weight: 600;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img src="/arthaved-nepse-market-logo.webp" alt="ARTHAVED NEPSE" />
+    <h1>You are offline</h1>
+    <p>Live market data needs a network connection. This page is a cached shell — no price, broker or portfolio data is shown from cache.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </div>
+</body>
+</html>

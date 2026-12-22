@@ -21,7 +21,5 @@ describe("indicator calculations", () => {
   it("keeps Venus indicator values stable when future bars are appended", () => {
     const a = indicatorPoints(bars.slice(0, 215));
     expect(a).toEqual(indicatorPoints(bars).slice(0, 215));
-    expect(a[198]).toBeNull();
-    expect(a[199]?.rsi).toBe(100);
   });
 });

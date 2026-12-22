@@ -1,24 +1,137 @@
-// Service Worker: push notifications only (no caching, so refreshes always
-// load the current build and current data on every device).
-const CACHE_NAME = "axion-nepse-nocache-v1";
+// ARTHAVED NEPSE service worker.
+//
+// Cache policy (browser cache only — this is NOT the CDN cache):
+//   • /_next/static/*   → content-hashed build output: cache-first, immutable.
+//   • same-origin images → stale-while-revalidate so the shell paints fast.
+//   • page documents    → network-first (current deployment, current data);
+//                         offline.html is shown only when the network fails.
+//   • /api/*            → never intercepted, never cached. Live market, broker
+//                         analysis and every user-specific response always come
+//                         from the network with its own Cache-Control headers.
+//   • non-GET           → never intercepted.
+//
+// A new VERSION deletes every older cache in `activate`, so a deployment can
+// never run with assets from an older build.
+const VERSION = "v2-2026-12-21";
+const STATIC_CACHE = `arthaved-static-${VERSION}`;
+const IMAGE_CACHE = `arthaved-images-${VERSION}`;
+const SHELL_CACHE = `arthaved-shell-${VERSION}`;
+
+const SHELL_ASSETS = [
+  "/offline.html",
+  "/manifest.json",
+  "/arthaved-nepse-market-logo.webp",
+  "/arthaved-nepse-mark.webp",
+  "/favicon-32.png",
+  "/favicon-64.png",
+  "/icon-192.png",
+];
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(SHELL_CACHE);
+      // addAll fails as a whole if one asset is missing; add one by one instead.
+      await Promise.all(
+        SHELL_ASSETS.map((url) => cache.add(new Request(url, { cache: "reload" })).catch(() => {}))
+      );
+      await self.skipWaiting();
+    })()
+  );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+    (async () => {
+      const keep = new Set([STATIC_CACHE, IMAGE_CACHE, SHELL_CACHE]);
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((k) => (k.startsWith("arthaved-") || k.startsWith("axion-nepse-")) && !keep.has(k))
+          .map((k) => caches.delete(k))
+      );
+      await self.clients.claim();
+    })()
   );
-  self.clients.claim();
 });
+
+function isStatic(url) {
+  return url.pathname.startsWith("/_next/static/");
+}
+
+function isImage(url, request) {
+  return (
+    url.origin === self.location.origin &&
+    (request.destination === "image" || /\.(png|jpe?g|webp|avif|svg|ico)$/i.test(url.pathname)) &&
+    !url.pathname.startsWith("/api/")
+  );
+}
+
+async function cacheFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const response = await fetch(request);
+  if (response && response.ok) cache.put(request, response.clone());
+  return response;
+}
+
+async function staleWhileRevalidate(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request);
+  const network = fetch(request)
+    .then((response) => {
+      if (response && response.ok) cache.put(request, response.clone());
+      return response;
+    })
+    .catch(() => null);
+  return hit || (await network) || Response.error();
+}
+
+async function networkFirstDocument(request) {
+  try {
+    const response = await fetch(request);
+    return response;
+  } catch {
+    const cache = await caches.open(SHELL_CACHE);
+    const offline = await cache.match("/offline.html");
+    return offline || new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } });
+  }
+}
 
 self.addEventListener("fetch", (event) => {
-  // Always go to the network; never serve stale cached responses.
-  return;
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
+
+  // Live data, auth and every user-specific response: straight to the network.
+  if (url.pathname.startsWith("/api/")) return;
+
+  // Cross-origin assets (fonts CDN, icons CDN): leave to the browser cache.
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(networkFirstDocument(request));
+    return;
+  }
+
+  if (isStatic(url)) {
+    event.respondWith(cacheFirst(request, STATIC_CACHE));
+    return;
+  }
+
+  if (isImage(url, request)) {
+    event.respondWith(staleWhileRevalidate(request, IMAGE_CACHE));
+  }
 });
 
-// Push notifications
+// ── Push notifications (unchanged behaviour) ──────────────────────────────
 self.addEventListener("push", function (event) {
   if (!event.data) return;
   let data;
@@ -49,4 +162,7 @@ self.addEventListener("notificationclick", function (event) {
     })
   );
 });
-EOF
+
+self.addEventListener("message", function (event) {
+  if (event.data === "skip-waiting") self.skipWaiting();
+});

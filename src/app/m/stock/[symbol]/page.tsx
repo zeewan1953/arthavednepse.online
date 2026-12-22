@@ -4,8 +4,9 @@ import Link from "next/link";
 import MobileLayout from "@/components/mobile/MobileLayout";
 import MobileStatCard from "@/components/mobile/MobileStatCard";
 import { npr, num, compact, pct, changeClass } from "@/lib/format";
-import { generateSignal, type Candle, type Signal } from "@/lib/signals";
-import { breakout, type Breakout } from "@/tactical-analysis/calculation/breakout";
+import type { Candle, Signal } from "@/lib/signals";
+import type { Breakout } from "@/tactical-analysis/calculation/breakout";
+import { useSymbolAnalysis } from "@/lib/workers/analysisClient";
 import { generateNepaliAnalysis } from "@/lib/nepaliAnalysis";
 
 export default function MobileStockPage({
@@ -75,14 +76,10 @@ export default function MobileStockPage({
   const change = ltp - prevClose;
   const changePct = prevClose ? (change / prevClose) * 100 : 0;
 
-  const signal: Signal | null = useMemo(
-    () => (candles.length >= 22 ? generateSignal(candles, ltp) : null),
-    [candles, ltp],
-  );
-  const brk: Breakout | null = useMemo(
-    () => (candles.length >= 22 ? breakout(candles, ltp) : null),
-    [candles, ltp],
-  );
+  // Signal + breakout run in a Web Worker (same functions, same result).
+  const analysis = useSymbolAnalysis(candles, ltp);
+  const signal: Signal | null = analysis.signal;
+  const brk: Breakout | null = analysis.breakout;
 
   const securityName = data?.details?.security?.securityName ?? sym;
   const runAnalysis = useCallback(() => {

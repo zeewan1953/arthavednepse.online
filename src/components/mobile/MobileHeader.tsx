@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { usePoll } from "@/lib/useLive";
+import { usePoll, usePersistentPoll } from "@/lib/useLive";
 import type { MarketStatus, NepseIndex, LiveMarketData } from "@/lib/types";
 import { npr, num } from "@/lib/format";
 import { Logo } from "@/components/Logo";
@@ -24,7 +24,7 @@ export default function MobileHeader() {
 
   const status = usePoll<MarketStatus>("/api/market-status", 30_000);
   const indices = usePoll<{ index: NepseIndex[] }>("/api/indices", 5_000);
-  const live = usePoll<{ data: LiveMarketData[]; count: number }>("/api/live", 5_000);
+  const live = usePersistentPoll<{ data: LiveMarketData[]; count: number }>("/api/live", 5_000);
 
   const nepse = indices.data?.index?.find((i) => i.index === "NEPSE Index");
   const open = status.data?.isOpen?.toUpperCase() === "OPEN";

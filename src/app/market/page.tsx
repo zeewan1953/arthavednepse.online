@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { usePoll } from "@/lib/useLive";
+import { usePoll, usePersistentPoll } from "@/lib/useLive";
 import type { LiveMarketData } from "@/lib/types";
 import MarketPanel, { type MarketAllRow } from "@/components/MarketPanel";
 
@@ -21,7 +21,7 @@ export default function MarketPage() {
     setMounted(true);
   }, []);
 
-  const live = usePoll<{ data: LiveMarketData[]; count: number }>("/api/live", 2_000);
+  const live = usePersistentPoll<{ data: LiveMarketData[]; count: number }>("/api/live", 2_000);
   const all = usePoll<MarketAllResp>("/api/market-all", 60_000);
 
   const allData = all.data?.data;

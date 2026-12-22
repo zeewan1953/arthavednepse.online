@@ -55,6 +55,7 @@
  */
 
 import { queryRows, listStockSymbols } from "@/lib/charting/store";
+import { BENCHMARK_ALIASES } from "@/lib/gateway/benchmark";
 
 export type RelativeStrengthRow = {
 
@@ -344,21 +345,31 @@ export async function computeRelativeStrength(): Promise<{
 
   // common spellings; without a benchmark nothing is ranked.
 
+  // The benchmark is stored under more than one spelling ("NEPSE" from an
+
+  // older writer, "NEPSE INDEX" from the index backfill). Taking the first
+
+  // one that has enough bars silently picked the frozen series, so every
+
+  // stock was dated to that old day. Take the series whose last bar is the
+
+  // most recent instead; preference order only breaks a tie.
+
   let indexBars: Bar[] = [];
 
-  for (const candidate of ["NEPSE", "NEPSE Index", "NEPSE INDEX"]) {
+  for (const candidate of BENCHMARK_ALIASES) {
 
     const m = await fetchBars([candidate], 600);
 
     const bars = m.get(candidate);
 
-    if (bars && bars.length >= 64) {
+    if (!bars || bars.length < 64) continue;
 
-      indexBars = bars;
+    const lastDate = bars[bars.length - 1].tradeDate;
 
-      break;
+    const chosenLast = indexBars.length ? indexBars[indexBars.length - 1].tradeDate : "";
 
-    }
+    if (lastDate > chosenLast) indexBars = bars;
 
   }
 
@@ -576,61 +587,69 @@ export async function computeRelativeStrength(): Promise<{
 
   {
 
-    const older: Array<{ symbol: string; trendOld: number; scoreNow: number }> = [];
+    // Both scores must come from the SAME set of stocks and the SAME scoring
+
+    // rule, otherwise the difference mixes two percentile scales and shows
+
+    // large fake moves. So: take the stocks that can be scored 5 sessions
+
+    // ago (trend needs 127 bars before the cut, i.e. 132 aligned bars now),
+
+    // then percentile today's trend and the older trend inside that one set.
+
+    const older: Array<{ symbol: string; trendOld: number; trendNow: number }> = [];
 
     for (const w of work) {
 
       const bars = barsBySymbol.get(w.symbol);
 
-      if (!bars || bars.length < 68) continue;
+      if (!bars || bars.length < 132) continue;
 
       const sub = bars.slice(0, bars.length - 5);
 
       const endDate = sub[sub.length - 1].tradeDate;
 
-      const beatVals: number[] = [];
+      const beat3 = ret(sub, 63);
 
-      for (const win of WINDOWS) {
+      const beat6 = ret(sub, 126);
 
-        const r = ret(sub, win.sessions);
+      const start3 = sub.length > 63 ? sub[sub.length - 1 - 63] : null;
 
-        const startBar = sub.length > win.sessions ? sub[sub.length - 1 - win.sessions] : null;
+      const start6 = sub.length > 126 ? sub[sub.length - 1 - 126] : null;
 
-        const ir = startBar ? idxRetBetween(startBar.tradeDate, endDate) : null;
+      const ir3 = start3 ? idxRetBetween(start3.tradeDate, endDate) : null;
 
-        if (r != null && ir != null) beatVals.push(r - ir);
+      const ir6 = start6 ? idxRetBetween(start6.tradeDate, endDate) : null;
 
-      }
+      if (beat3 == null || beat6 == null || ir3 == null || ir6 == null) continue;
 
-      if (!beatVals.length) continue;
+      const b3 = beat3 - ir3;
 
-      const b3 = beatVals[0]; const b6 = beatVals[1];
+      const b6 = beat6 - ir6;
 
-      older.push({
-
-        symbol: w.symbol,
-
-        trendOld: (b3 + b6) / 2,
-
-        scoreNow: (w as any).score as number,
-
-      });
+      older.push({ symbol: w.symbol, trendOld: (b3 + b6) / 2, trendNow: w.trend as number });
 
     }
 
-    if (older.length >= 10) {
+    if (older.length >= 2) {
+
+      const m = older.length;
 
       const byOld = [...older].sort((a, b) => b.trendOld - a.trendOld);
 
-      const m = byOld.length;
+      const byNow = [...older].sort((a, b) => b.trendNow - a.trendNow);
 
       const oldScore = new Map<string, number>();
 
+      const nowScore = new Map<string, number>();
+
       byOld.forEach((o, i) => oldScore.set(o.symbol, ((m - i) / m) * 100));
+
+      byNow.forEach((o, i) => nowScore.set(o.symbol, ((m - i) / m) * 100));
 
       for (const o of older) {
 
-        const d = Math.round((o.scoreNow - (oldScore.get(o.symbol) as number)) * 10) / 10;
+        const d = Math.round(((nowScore.get(o.symbol) as number) - (oldScore.get(o.symbol) as number)) * 10) / 10;
 
         deltaBySymbol.set(o.symbol, d);
 

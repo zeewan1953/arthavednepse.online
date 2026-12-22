@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from "react";
-import { usePoll } from "@/lib/useLive";
+import { usePoll, usePersistentPoll } from "@/lib/useLive";
 import type { LiveMarketData, MarketStatus, NepseIndex, NepseSubIndex } from "@/lib/types";
 import { npr, compact, pct } from "@/lib/format";
 
@@ -14,7 +14,9 @@ export default function SummaryBar() {
   const open = status.data?.isOpen?.toUpperCase() === "OPEN";
   const interval = 2_000;
   const indices = usePoll<IndicesResp>("/api/indices", interval);
-  const live = usePoll<LiveResp>("/api/live", interval);
+  // Live board: fast while NEPSE trades, slow when closed (no pointless
+  // 178 KB polls at night). Shared with every other component on the page.
+  const live = usePersistentPoll<LiveResp>("/api/live", interval);
 
   const nepse =
     indices.data?.index?.find((i) => i.index === "NEPSE Index") ?? indices.data?.index?.[0];

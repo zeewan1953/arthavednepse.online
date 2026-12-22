@@ -4,7 +4,6 @@ import { usePathname } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import NotificationWatcher from "@/components/NotificationWatcher";
 import MobileBottomNav from "@/components/mobile/MobileBottomNav";
-import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import CosmicRouteTheme from "@/components/cosmic/CosmicRouteTheme";
 
 // Permanently disable pinch / double-tap / Ctrl+wheel zoom on every page.
@@ -51,14 +50,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const watermark = <span className="brand-watermark" aria-hidden="true"><img src="/arthaved-nepse-market-logo.webp" alt="" /></span>;
   if (bare) {
-    return <>{watermark}<main className="flex w-full flex-1 items-center justify-center px-3 py-6 sm:px-4">{children}</main></>;
+    return (
+      <>
+        {watermark}
+        <main className="flex w-full flex-1 items-center justify-center px-3 pt-6 pb-24 sm:px-4 sm:pb-6">{children}</main>
+        {/* Phones keep a way to move between pages on these pages too. */}
+        <MobileBottomNav />
+      </>
+    );
   }
 
   return (
     <>
       {watermark}
       <CosmicRouteTheme />
-      <ServiceWorkerRegister />
       <NotificationWatcher />
       <AppHeader />
       <main className="w-full flex-1 px-3 pt-2 pb-20 sm:px-4 sm:pt-3 sm:pb-4">{children}</main>

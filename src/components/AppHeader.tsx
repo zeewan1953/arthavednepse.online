@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { usePathname } from "next/navigation";
 
-import { usePoll } from "@/lib/useLive";
+import { usePoll, usePersistentPoll } from "@/lib/useLive";
 
 import type { MarketStatus, NepseIndex, NepseSubIndex, LiveMarketData } from "@/lib/types";
 
@@ -94,11 +94,12 @@ const NAV: Array<{ href: string; label: string; icon: string; badge?: boolean }>
 
   { href: "/paper-trading", label: "Paper Trading", icon: icons.trending, badge: true },
 
-  { href: "/signals/performance", label: "Signal Perf", icon: icons.chart },
+  { href: "/signals/performance", label: "Signals", icon: icons.chart },
+  { href: "/signals/performance#indicators", label: "Indicators", icon: icons.chart },
 
 
 
-  { href: "/algo", label: "Strategy", icon: icons.chart },
+  { href: "/algo", label: "Trade your strategy", icon: icons.chart },
 
   { href: "/ipo", label: "IPO/FPO", icon: icons.news },
 
@@ -117,7 +118,7 @@ const MOBILE_GROUPS: Array<{ key: string; label: string; items: typeof NAV }> = 
 
   { key: "market", label: "Market", items: NAV.filter((n) => ["/", "/market", "/orderflow", "/news"].includes(n.href)) },
 
-  { key: "analysis", label: "Analysis", items: NAV.filter((n) => ["/breakout", "/level-trading", "/algo", "/market", "/probability"].includes(n.href)) },
+  { key: "analysis", label: "Analysis", items: NAV.filter((n) => ["/breakout", "/level-trading", "/algo", "/market", "/probability", "/signals/performance"].includes(n.href)) },
 
   { key: "tools", label: "Tools", items: NAV.filter((n) => ["/watchlist", "/paper-trading", "/ipo", "/portfolio", "/profile"].includes(n.href)) },
 
@@ -317,7 +318,7 @@ export default function AppHeader() {
 
   const indices = usePoll<IndicesResp>("/api/indices", 5_000);
 
-  const live = usePoll<LiveResp>("/api/live", 5_000);
+  const live = usePersistentPoll<LiveResp>("/api/live", 5_000);
 
   const mkt = useMarketSession();
 
@@ -607,7 +608,7 @@ export default function AppHeader() {
 
               {MOBILE_GROUPS.find((g) => g.key === openGroup)?.items.map((item) => {
 
-                const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                const active = item.href === "/" ? pathname === "/" : !item.href.includes("#") && pathname.startsWith(item.href);
 
                 return (
 
@@ -661,7 +662,7 @@ export default function AppHeader() {
 
             {NAV.map((item) => {
 
-              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              const active = item.href === "/" ? pathname === "/" : !item.href.includes("#") && pathname.startsWith(item.href);
 
               return (
 

@@ -4,7 +4,7 @@ import {
   useContext,
   useMemo,
 } from "react";
-import { usePoll } from "@/lib/useLive";
+import { usePoll, usePersistentPoll } from "@/lib/useLive";
 import type { LiveMarketData, MarketStatus } from "@/lib/types";
 
 type LiveResp = { data: LiveMarketData[]; count: number };
@@ -38,7 +38,7 @@ export function LiveMarketProvider({ children }: { children: React.ReactNode }) 
   const open = status.data?.isOpen?.toUpperCase() === "OPEN";
   const interval = open ? 2_000 : 30_000;
 
-  const live = usePoll<LiveResp>("/api/live", interval);
+  const live = usePersistentPoll<LiveResp>("/api/live", interval);
 
   const bySymbol = useMemo(() => {
     const m = new Map<string, LiveMarketData>();

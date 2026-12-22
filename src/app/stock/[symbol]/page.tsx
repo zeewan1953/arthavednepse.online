@@ -2,8 +2,9 @@
 import React, { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { SecurityResponse } from "@/lib/types";
-import { generateSignal, type Candle, type Signal } from "@/lib/signals";
-import { breakout, type Breakout } from "@/tactical-analysis/calculation/breakout";
+import type { Candle, Signal } from "@/lib/signals";
+import type { Breakout } from "@/tactical-analysis/calculation/breakout";
+import { useSymbolAnalysis } from "@/lib/workers/analysisClient";
 import { npr, num, compact, pct, changeClass } from "@/lib/format";
 import { generateNepaliAnalysis } from "@/lib/nepaliAnalysis";
 import TradePlanCard, { type TradePlanResponse } from "@/components/TradePlanCard";
@@ -77,14 +78,12 @@ export default function StockPage({
   const change = ltp - prevClose;
   const changePct = prevClose ? (change / prevClose) * 100 : 0;
 
-  const signal: Signal | null = useMemo(
-    () => (candles.length >= 22 ? generateSignal(candles, ltp) : null),
-    [candles, ltp],
-  );
-  const brk: Breakout | null = useMemo(
-    () => (candles.length >= 22 ? breakout(candles, ltp) : null),
-    [candles, ltp],
-  );
+  // Signal + breakout run in a Web Worker (same functions, same result); the
+  // main thread only renders. Falls back to the synchronous path if the
+  // browser has no Worker support.
+  const analysis = useSymbolAnalysis(candles, ltp);
+  const signal: Signal | null = analysis.signal;
+  const brk: Breakout | null = analysis.breakout;
 
   // Local AI analysis — no external API needed
   const [aiText, setAiText] = useState<string | null>(null);

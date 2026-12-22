@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef, useMemo } from "react";
-import { usePoll } from "@/lib/useLive";
+import { usePoll, usePersistentPoll } from "@/lib/useLive";
 import type { LiveMarketData } from "@/lib/types";
 import { classifySymbol, TYPE_BADGE } from "@/lib/types";
 import { npr, num, pct } from "@/lib/format";
@@ -31,7 +31,7 @@ export default function StockSearchPopup() {
   const inputRef = useRef<HTMLInputElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
-  const live = usePoll<LiveResp>("/api/live", 5_000);
+  const live = usePersistentPoll<LiveResp>("/api/live", 5_000);
   const liveData = live.data?.data ?? [];
 
   /* Search results */

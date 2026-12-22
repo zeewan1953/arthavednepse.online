@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
-import { usePoll } from "@/lib/useLive";
+import { usePersistentPoll } from "@/lib/useLive";
 import type { LiveMarketData } from "@/lib/types";
 import { npr } from "@/lib/format";
 
 export default function MobileTicker() {
-  const live = usePoll<{ data: LiveMarketData[]; count: number }>("/api/live", 5_000);
+  const live = usePersistentPoll<{ data: LiveMarketData[]; count: number }>("/api/live", 5_000);
 
   const stocks = live.data?.data ?? [];
 
