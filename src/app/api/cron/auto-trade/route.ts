@@ -90,6 +90,19 @@ export async function GET(req: Request) {
         const requestedQty = Math.max(1, Math.floor(budget / ltp));
         const r = await placeOrder(account.id, q.symbol, "BUY", ltp, requestedQty);
         const pendingQty = r.ok ? requestedQty : 0;
+        // Create trade plan so existing monitor handles SL/targets/trailing
+        if (r.ok) {
+          const tradeUid = `AUTO-${q.symbol}-${Date.now()}`;
+          const sl = ltp * 0.95;
+          const t1 = ltp * 1.05;
+          const t2 = ltp * 1.10;
+          const t3 = ltp * 1.15;
+          await execute(
+            `INSERT INTO paper_trade_plan (trade_uid, symbol, entry_price, entry_zone_low, entry_zone_high, stop_loss_initial, stop_loss_current, target1, target2, target3, position_size, risk_amount, lifecycle_status, position_type, created_at, updated_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+            [tradeUid, q.symbol, ltp, ltp * 0.995, ltp * 1.005, sl, sl, t1, t2, t3, requestedQty, (ltp - sl) * requestedQty, "BUY_CONFIRMED", "LONG", Date.now(), Date.now()],
+          ).catch(() => {});
+        }
         // Log trigger
         await execute(
           `INSERT INTO auto_trade_log (symbol, side, trigger_price, trigger_ts, consensus_votes, supporting, requested_qty, floorsheet_qty, filled_qty, pending_qty, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
