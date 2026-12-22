@@ -3,11 +3,11 @@ import { buildStrategyScan, type ScanInput } from "@/lib/strategy-scan";
 import type { Bar } from "@/lib/charting/indicators";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 let cache: { at: number; payload: unknown } | null = null;
 const CACHE_MS = 5 * 60 * 1000;
-const HISTORY_DAYS = 400;
+const HISTORY_DAYS = 250;
 
 export async function GET() {
   if (cache && Date.now() - cache.at < CACHE_MS) {
