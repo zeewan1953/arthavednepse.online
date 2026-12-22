@@ -2,7 +2,7 @@ import { computeRelativeStrength } from "@/lib/relative-strength";
 import { benchmarkStatus, type BenchmarkStatus } from "@/lib/gateway/benchmark";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 /**
  * Relative Strength API — one SQL window query for all symbols (no N+1).
