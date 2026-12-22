@@ -39,6 +39,7 @@ import {
 } from "@/lib/db";
 
 import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { perfMark, perfLog } from "@/lib/telemetry/timing";
 
 /**
 
@@ -216,6 +217,8 @@ const initialLiveState = {
 
   intradaySymbols: 0,
 
+  lastIndex: null as { current: number; change: number; changePct: number; high: number; low: number; prevClose: number } | null,
+
 };
 
 const syncLock=globalThis as typeof globalThis & {__nepseSyncRunning?:boolean;__nepseLiveState?:typeof initialLiveState};
@@ -383,8 +386,8 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
 
   syncLock.__nepseSyncRunning = true;
 
-  const started = Date.now();
-
+    const started = Date.now();
+  const done = perfMark("live-sync");
   state.lastRunAt = started;
 
   try {
@@ -445,9 +448,42 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
 
     let indexRowsForHash: IndexDailyInput[] = [];
 
+    // Primary: NEPSE direct API. Fallback: ShareHub live index candles (real
+    // traded minutes) when the direct API is slow or unavailable, so the HUD
+    // and pipeline still get a live, changing NEPSE value.
     try {
 
-      const idx = await fetchNepseIndices();
+      let mainRow: { current: number; high: number; low: number; prevClose: number; change: number; perChange: number } | null = null;
+      let subRows: Array<{ name: string; current: number; high: number; low: number; prevClose: number; change: number; perChange: number }> = [];
+
+      try {
+        const idx = await fetchNepseIndices();
+        if (idx.main && idx.main.current > 0) {
+          mainRow = { current: idx.main.current, high: idx.main.high, low: idx.main.low, prevClose: idx.main.prevClose, change: idx.main.change, perChange: idx.main.perChange };
+          subRows = idx.subs.map((s) => ({ name: s.name, current: s.current, high: s.high, low: s.low, prevClose: s.prevClose, change: s.change, perChange: s.perChange }));
+        }
+      } catch { /* fall through to ShareHub */ }
+
+      if (!mainRow) {
+        // ShareHub fallback: last close of today's 1-min candles.
+        const { fetchShareHubIndexCandles } = await import("@/lib/dual-source");
+        const candles = await fetchShareHubIndexCandles("NEPSE").catch(() => []);
+        if (candles.length) {
+          const last = candles[candles.length - 1];
+          const high = Math.max(...candles.map((c) => c.high));
+          const low = Math.min(...candles.map((c) => c.low));
+          // prev close from DB if available, else first candle open
+          let prevClose = candles[0].open;
+          try {
+            const { getIndexDaily } = await import("@/lib/db");
+            const rows = await getIndexDaily("NEPSE Index", 2);
+            if (rows.length) prevClose = rows[rows.length - 1].close;
+          } catch { /* keep */ }
+          const change = last.close - prevClose;
+          const perChange = prevClose ? (change / prevClose) * 100 : 0;
+          mainRow = { current: last.close, high, low, prevClose, change, perChange };
+        }
+      }
 
       const mk = (name: string, c: number, h: number, l: number, prev: number, chg: number, pct: number): IndexDailyInput | null => {
 
@@ -459,9 +495,19 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
 
       };
 
-      if (idx.main) { const r = mk("NEPSE Index", idx.main.current, idx.main.high, idx.main.low, idx.main.prevClose, idx.main.change, idx.main.perChange); if (r) indexRowsForHash.push(r); }
+      if (mainRow) {
+      const r = mk("NEPSE Index", mainRow.current, mainRow.high, mainRow.low, mainRow.prevClose, mainRow.change, mainRow.perChange); if (r) indexRowsForHash.push(r);
+      state.lastIndex = {
+        current: mainRow.current,
+        change: mainRow.change,
+        changePct: mainRow.perChange,
+        high: mainRow.high,
+        low: mainRow.low,
+        prevClose: mainRow.prevClose,
+      };
+    }
 
-      for (const s of idx.subs) { const r = mk(s.name, s.current, s.high, s.low, s.prevClose, s.change, s.perChange); if (r) indexRowsForHash.push(r); }
+      for (const s of subRows) { const r = mk(s.name, s.current, s.high, s.low, s.prevClose, s.change, s.perChange); if (r) indexRowsForHash.push(r); }
 
     } catch { /* no index this tick; stock write still proceeds */ }
 
@@ -528,8 +574,8 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
 
       state.lastSuccessAt = Date.now();
 
-      state.runs++;
-
+            state.runs++;
+      perfLog("live-sync.unchanged", done(), { durationMs: Date.now() - started });
       return { changed: false, stocks: state.lastStocks, brokers: state.lastBrokers, date: tradeDate, durationMs: Date.now() - started };
 
     }
@@ -772,10 +818,9 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
 
     state.writes++;
 
-    const durationMs = Date.now() - started;
-
+        const durationMs = Date.now() - started;
+    perfLog("live-sync.changed", done(), { stocks: stockRows, durationMs });
     const detail =
-
       `live-sync ${reason}: ${stockRows} checked stocks (rejected ${merged.rejected.length}, ` +
 
       `disagree ${merged.disagreements.length}), ${brokerRows} brokers, ${indexRowsSaved} index rows, ${chartRows} chart rows, ` +
@@ -828,10 +873,9 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
 
     state.lastError = (e as Error)?.message ?? "unknown error";
 
-    const durationMs = Date.now() - started;
-
+        const durationMs = Date.now() - started;
+    perfLog("live-sync.error", done(), { error: state.lastError, durationMs });
     await logSync("error", `live-sync ${reason} failed`, durationMs, state.lastError);
-
     return { error: state.lastError, durationMs };
 
   } finally {

@@ -167,7 +167,7 @@ async function shareHubLiveGet(path: string): Promise<any> {
       clearTimeout(t);
     }
   })();
-  shareHubMinuteCache.set(path, { expires: Date.now() + 20_000, promise });
+  shareHubMinuteCache.set(path, { expires: Date.now() + 5_000, promise });
   promise.then((v) => { if (v == null) shareHubMinuteCache.delete(path); }).catch(() => shareHubMinuteCache.delete(path));
   return promise;
 }

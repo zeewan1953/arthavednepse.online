@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fetchMeroLaganiSummary, calcMeroPercent } from "@/lib/merolagani";
 import { getNepse, safeNepseCall, cached, getDailyTradeStats } from "@/lib/nepse";
-import { getIndexDaily } from "@/lib/db";
+import { getIndexDaily, getAllStocks } from "@/lib/db";
 import { getDailyBars } from "@/lib/charting/store";
 import { buildHistory } from "@/lib/charting/udf";
 import { rsi as chartRsi, macd as chartMacd, atr as chartAtr } from "@/lib/charting/indicators";
@@ -97,6 +97,22 @@ type Summary = {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 async function fetchLive(): Promise<LiveStock[]> {
+  // Prefer the checked live board from the app database (updated by the shared
+  // live sync / market gateway pipeline) so the HUD tracks the same data as the
+  // rest of the dashboard instead of fetching MeroLagani on its own.
+  try {
+    const dbStocks = await getAllStocks();
+    if (dbStocks.length > 50) {
+      return dbStocks.map((s) => ({
+        symbol: s.symbol,
+        percentageChange: s.percentageChange ?? 0,
+        totalTradeValue: s.totalTradeQuantity * s.lastTradedPrice,
+        totalTradeQuantity: s.totalTradeQuantity,
+      }));
+    }
+  } catch {
+    // fall through to MeroLagani
+  }
   try {
     const mero = await fetchMeroLaganiSummary();
     if (mero?.stock?.detail?.length) {
@@ -121,7 +137,7 @@ async function fetchLive(): Promise<LiveStock[]> {
 
 async function fetchIndex(): Promise<IndexInfo | null> {
   try {
-    const raw = await cached("nepse-index", 15_000, () =>
+    const raw = await cached("nepse-index", 10_000, () =>
       safeNepseCall(() => getNepse().getNepseIndex(), "NEPSE Index"),
     );
     const list = (Array.isArray(raw) ? raw : [raw]) as Array<Record<string, any>>;
@@ -514,7 +530,7 @@ async function analyze(stocks: LiveStock[], idx: IndexInfo | null, history: Poin
 
 export async function GET() {
   try {
-    const summary = await cached("nepse-summary", 30_000, async () => {
+    const summary = await cached("nepse-summary", 10_000, async () => {
       // History for RSI/MACD/Fear&Greed: real daily NEPSE candles from DB
       // first (ohlcv_daily via UDF has years). index_daily is thin (3 days),
       // so prefer the UDF daily series when it has enough bars.

@@ -1,6 +1,8 @@
 "use client";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { readSnapshot, writeSnapshot } from "@/lib/clientCache";
+import { useMarketStream } from "@/lib/useMarketStream";
+import type { MarketFields } from "@/lib/gateway/market-gateway";
 
 export type LiveSummary = {
   nepseIndex?: number;
@@ -43,7 +45,7 @@ const LiveMarketContext = createContext<Ctx>({ summary: null, ok: false, lastUpd
 export const SUMMARY_CACHE_KEY = "market:summary:v1";
 /** Restored summary may be shown for at most this long after a reload. */
 const SUMMARY_CACHE_TTL_MS = 10 * 60_000;
-const POLL_MS = 15_000;
+const POLL_MS = 10_000;
 
 type PersistedSummary = { summary: LiveSummary; savedAt: number };
 
@@ -52,10 +54,13 @@ function isLiveSummary(d: unknown): d is LiveSummary {
 }
 
 export function LiveMarketProvider({ children }: { children: React.ReactNode }) {
+  const stream = useMarketStream();
   const [summary, setSummary] = useState<LiveSummary | null>(null);
   const [ok, setOk] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [stale, setStale] = useState(false);
+  const loadRef = useRef<(() => void) | null>(null);
+  const lastTriggerRef = useRef<number>(0);
 
   useEffect(() => {
     let alive = true;
@@ -74,6 +79,10 @@ export function LiveMarketProvider({ children }: { children: React.ReactNode }) 
       setOk(true);
       setLastUpdated(snap.data.savedAt ?? snap.savedAt);
       setStale(true);
+      const r = streamIndexRef.current;
+      if (r && r.ltp != null) {
+        setSummary((prev) => prev ? { ...prev, nepseIndex: r.ltp ?? prev.nepseIndex, changePct: r.pct ?? prev.changePct, change: (r.ltp != null && r.open != null) ? r.ltp - r.open : prev.change, dayHigh: r.high ?? prev.dayHigh, dayLow: r.low ?? prev.dayLow, previousClose: r.open ?? prev.previousClose } as LiveSummary : prev);
+      }
     }
 
     const load = async () => {
@@ -88,6 +97,10 @@ export function LiveMarketProvider({ children }: { children: React.ReactNode }) 
           if (isLiveSummary(json)) {
             const now = Date.now();
             setSummary(json);
+            const r = streamIndexRef.current;
+            if (r && r.ltp != null) {
+              setSummary((prev) => prev ? { ...prev, nepseIndex: r.ltp ?? prev.nepseIndex, changePct: r.pct ?? prev.changePct, change: (r.ltp != null && r.open != null) ? r.ltp - r.open : prev.change, dayHigh: r.high ?? prev.dayHigh, dayLow: r.low ?? prev.dayLow, previousClose: r.open ?? prev.previousClose } as LiveSummary : prev);
+            }
             setOk(true);
             setLastUpdated(now);
             setStale(false);
@@ -102,6 +115,7 @@ export function LiveMarketProvider({ children }: { children: React.ReactNode }) 
       } finally { busy = false; }
     };
     void load();
+    loadRef.current = load;
     const id = window.setInterval(load, POLL_MS);
     const onVis = () => { if (document.visibilityState === "visible") void load(); };
     document.addEventListener("visibilitychange", onVis);
@@ -112,6 +126,38 @@ export function LiveMarketProvider({ children }: { children: React.ReactNode }) 
       document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
+
+  useEffect(() => {
+    if (!stream.lastMessageAt) return;
+    const now = Date.now();
+    if (now - lastTriggerRef.current < 5_000) return;
+    lastTriggerRef.current = now;
+    loadRef.current?.();
+  }, [stream.lastMessageAt]);
+
+  const streamIndexRef = useRef<MarketFields | null>(null);
+  // Merge the real-time NEPSE index row from the market stream into the
+  // summary so the HUD updates without waiting for the polled endpoint.
+  useEffect(() => {
+    const row = stream.rows.get("NEPSE");
+    if (!row || row.ltp == null) return;
+    streamIndexRef.current = row;
+    setSummary((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        nepseIndex: row.ltp ?? prev.nepseIndex,
+        changePct: row.pct ?? prev.changePct,
+        change: (row.ltp != null && row.open != null) ? row.ltp - row.open : prev.change,
+        dayHigh: row.high ?? prev.dayHigh,
+        dayLow: row.low ?? prev.dayLow,
+        previousClose: row.open ?? prev.previousClose,
+      } as LiveSummary;
+    });
+    setOk(true);
+    setLastUpdated(Date.now());
+    setStale(false);
+  }, [stream.rows]);
 
   const value = useMemo<Ctx>(() => ({ summary, ok, lastUpdated, stale }), [summary, ok, lastUpdated, stale]);
 

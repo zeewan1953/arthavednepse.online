@@ -20,6 +20,10 @@ import "server-only";
 
 import type { WebSocket, WebSocketServer as WsServer } from "ws";
 import { ensureGatewayRunning, replaySince, snapshotMessage, subscribe } from "./market-gateway";
+import { encodeFrame, FIELD_MASK } from "./binary-frame";
+import type { MarketMessage } from "./market-gateway";
+import type { BinaryMarketFields } from "./binary-frame";
+import type { BinaryFrame } from "./binary-frame";
 
 type Started = { running: boolean; port: number | null; clients: number; error: string | null };
 
@@ -42,13 +46,68 @@ export function wsStatus(): Started {
   };
 }
 
-function send(ws: WebSocket, event: string, data: unknown, id?: number) {
+function sendJson(ws: WebSocket, event: string, data: unknown, id?: number) {
   if (ws.readyState !== 1) return;
   try {
     ws.send(JSON.stringify({ event, data, ...(id != null ? { id } : {}) }));
   } catch {
     /* a dead socket is cleaned up by its close handler */
   }
+}
+
+function marketMessageToBinary(event: string, data: unknown): BinaryFrame | null {
+  const m = data as MarketMessage;
+  if (!m || (m.type !== "market_snapshot" && m.type !== "market_delta")) return null;
+  const kind: 0 | 1 = m.type === "market_snapshot" ? 0 : 1;
+  const ts = m.timestamp ? Date.parse(m.timestamp) : Date.now();
+  const frame: BinaryFrame = {
+    kind,
+    sequence: m.sequence ?? 0,
+    timestampMs: Number.isFinite(ts) ? ts : Date.now(),
+    source: m.source ?? "database",
+    tradeDate: m.tradeDate ?? null,
+    lastSourceChangeAt: m.lastSourceChangeAt ?? null,
+  };
+  if (kind === 0 && m.rows) {
+    frame.rows = Object.entries(m.rows).map(([symbol, f]) => ({
+      symbol,
+      fields: {
+        ltp: f.ltp ?? null,
+        pct: f.pct ?? null,
+        volume: f.volume ?? null,
+        value: f.value ?? null,
+        open: f.open ?? null,
+        high: f.high ?? null,
+        low: f.low ?? null,
+      },
+    }));
+  }
+  if (kind === 1 && m.updates) {
+          frame.updates = m.updates.map((u) => {
+      const changes = u.changes ?? {};
+      let mask = 0;
+      const values: number[] = [];
+      for (const k of ["ltp", "pct", "volume", "value", "open", "high", "low"] as const) {
+        if (changes[k] !== undefined) {
+          mask |= FIELD_MASK[k];
+          values.push(changes[k] as number);
+        }
+      }
+      return { symbol: u.symbol, mask, values };
+    });
+  }
+  return frame;
+}
+
+function send(ws: WebSocket, event: string, data: unknown, id?: number, binary = false) {
+  if (ws.readyState !== 1) return;
+  if (binary && (event === "market_snapshot" || event === "market_delta")) {
+    const bf = marketMessageToBinary(event, data);
+    if (bf) {
+      try { ws.send(encodeFrame(bf)); return; } catch { /* fall through to json */ }
+    }
+  }
+  sendJson(ws, event, data, id);
 }
 
 export async function startMarketWebSocket(): Promise<Started> {
@@ -84,6 +143,7 @@ export async function startMarketWebSocket(): Promise<Started> {
       let unsubscribe: (() => void) | null = null;
       let symbols: Set<string> | null = null;
       let alive = true;
+      let binary = false;
 
       const drop = () => {
         alive = false;
@@ -100,6 +160,7 @@ export async function startMarketWebSocket(): Promise<Started> {
           return;
         }
         if (msg.type === "subscribe") {
+          binary = Boolean((msg as { binary?: boolean }).binary);
           // One subscription per socket: a new subscribe replaces the old one.
           unsubscribe?.();
           symbols = Array.isArray(msg.symbols) && msg.symbols.length
@@ -115,15 +176,15 @@ export async function startMarketWebSocket(): Promise<Started> {
               source: "replay",
               tradeDate: null,
               updates: replayed,
-            });
+            }, undefined, binary);
           } else {
-            send(ws, "market_snapshot", snapshotMessage(symbols));
+            send(ws, "market_snapshot", snapshotMessage(symbols), undefined, binary);
           }
 
           // Subscribe after the first frame so no delta can slip through.
           unsubscribe = subscribe({
             symbols,
-            send: (event, data, id) => send(ws, event, data, id),
+            send: (event, data, id) => send(ws, event, data, id, binary),
           });
         } else if (msg.type === "unsubscribe") {
           unsubscribe?.();
@@ -139,7 +200,7 @@ export async function startMarketWebSocket(): Promise<Started> {
         alive = true;
       });
 
-      send(ws, "hello", { ts: Date.now(), protocol: 1 });
+      send(ws, "hello", { ts: Date.now(), protocol: 1 }, undefined, false);
     });
 
     // Heartbeat: a socket that missed two pings is dropped, so a half-open

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import styles from "@/components/cosmic/cosmic.module.css";
 
 export type AdPeriodKey = "today" | "3d" | "7d" | "15d" | "1m";
 const PERIODS: Array<{ key: AdPeriodKey; label: string }> = [
@@ -161,7 +162,7 @@ export default function AccumulationPanel() {
   const showNearMiss = items.length === 0 && nearMiss.length > 0;
 
   return (
-    <section className="rounded-xl border border-border bg-surface shadow-sm" aria-label="Accumulation and Distribution">
+    <section className={styles.tableCard} style={{ "--surface": "rgba(255,255,255,0.04)", "--surface-2": "rgba(255,255,255,0.07)", "--border": "rgba(255,255,255,0.12)", "--fg": "#f4f6ff", "--muted": "#9ca8c5", "--primary": "#55ddf4", "--up": "#6ee7b7", "--down": "#fca5a5" } as any} aria-label="Accumulation and Distribution">
       <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 px-2.5 py-1.5">
         <div className="flex overflow-hidden rounded-lg border border-border" role="tablist" aria-label="Direction">
           {(["ACCUMULATION", "DISTRIBUTION"] as const).map((d) => (

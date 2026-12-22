@@ -1,4 +1,21 @@
 import { fetchMeroLaganiSummary, calcMeroPercent } from "@/lib/merolagani";
+
+// Shared upstream fetch cache: many chart streams (and the market gateway) used
+// to each fetch MeroLagani independently. Reuse one fetch result for a short
+// window so concurrent streams do not multiply upstream load. (Phase 5)
+const MEROLAGANI_CACHE_MS = 5_000;
+const meroCacheHolder = globalThis as typeof globalThis & {
+  __nepseMeroCache?: { at: number; value: Awaited<ReturnType<typeof fetchMeroLaganiSummary>> | null };
+};
+async function fetchMeroShared() {
+  const holder = (meroCacheHolder.__nepseMeroCache ??= { at: 0, value: null });
+  const now = Date.now();
+  if (holder.value && now - holder.at < MEROLAGANI_CACHE_MS) return holder.value;
+  const v = await fetchMeroLaganiSummary();
+  holder.at = now;
+  holder.value = v;
+  return v;
+}
 import { getMarketSession, getNPTNow } from "@/lib/market-hours";
 import { saveIntradayCandles, getIntradayCandles, type IntradayCandle } from "@/lib/db";
 
@@ -163,7 +180,7 @@ export async function GET(req: Request) {
           else if (session === "pre-open") pollDelay = 30_000; // 30s pre-open
 
           try {
-            const mero = await fetchMeroLaganiSummary();
+            const mero = await fetchMeroShared();
             if (!mero?.stock?.detail?.length) {
               controller.enqueue(encoder.encode(sseEvent("status", {
                 market: session, message: "No data from source", ts: Date.now(),

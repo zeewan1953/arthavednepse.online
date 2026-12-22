@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { perfMark } from "@/lib/telemetry/timing";
+import { parseMarketFrame, parseMarketBuffer } from "@/lib/marketFrameWorker";
+import { binaryFrameToMarketMessage } from "@/lib/gateway/binary-frame";
 import {
   MARKET_CACHE_MAX_AGE_MS,
   readMarketCache,
@@ -21,6 +24,7 @@ export type MarketStreamState = {
   lastMessageAt: number | null;
   tradeDate: string | null;
   source: string;
+  lastSourceChangeAt: string | null;
   /** True while the shown rows come from the cache and no live update arrived. */
   restoredFromCache: boolean;
 };
@@ -33,6 +37,7 @@ const INITIAL: MarketStreamState = {
   lastMessageAt: null,
   tradeDate: null,
   source: "",
+  lastSourceChangeAt: null,
   restoredFromCache: false,
 };
 
@@ -59,11 +64,51 @@ type Conn = {
   wsPortChecked: boolean;
   hydrating: boolean;
   closedByUs: boolean;
+  parseChain: Promise<void>;
 };
 
 // One connection per distinct symbol set, shared by every hook in the page.
 const connections = new Map<string, Conn>();
 let visibilityBound = false;
+let restFallbackBound = false;
+function ensureRestFallback() {
+  if (restFallbackBound || typeof window === "undefined") return;
+  restFallbackBound = true;
+  const timer = setInterval(async () => {
+    for (const conn of connections.values()) {
+      if (!conn.listeners.size) continue;
+      if (conn.state.connected) continue;
+      // Only poll if disconnected for a while.
+      const last = conn.state.lastMessageAt ?? 0;
+      if (last && Date.now() - last < 30_000) continue;
+      try {
+        const res = await fetch("/api/live", { cache: "no-store" });
+        if (!res.ok) continue;
+        const j = (await res.json()) as { data?: Array<{ symbol: string; lastTradedPrice: number; percentageChange: number; totalTradeQuantity: number; totalTradeValue: number; openPrice: number; highPrice: number; lowPrice: number }> };
+        const rows: Record<string, MarketFields> = {};
+        for (const r of j?.data ?? []) {
+          rows[r.symbol] = {
+            ltp: r.lastTradedPrice ?? null,
+            pct: r.percentageChange ?? null,
+            volume: r.totalTradeQuantity ?? null,
+            value: r.totalTradeValue ?? null,
+            open: r.openPrice ?? null,
+            high: r.highPrice ?? null,
+            low: r.lowPrice ?? null,
+          };
+        }
+        if (Object.keys(rows).length) {
+          applySnapshot(conn, rows, conn.state.sequence, conn.state.tradeDate, "rest-fallback");
+          conn.state = { ...conn.state, connected: false, transport: conn.state.transport };
+          emit(conn);
+        }
+      } catch {
+        /* ignore: keep trying */
+      }
+    }
+  }, 20_000);
+  (timer as unknown as { unref?: () => void })?.unref?.();
+}
 /** Cached port lookup, so the page asks for it at most once. */
 let wsPortPromise: Promise<number | null> | null = null;
 
@@ -90,7 +135,8 @@ function scheduleSave(conn: Conn) {
   }, 3000);
 }
 
-function applySnapshot(conn: Conn, rows: Record<string, MarketFields>, sequence: number, tradeDate: string | null, source: string) {
+function applySnapshot(conn: Conn, rows: Record<string, MarketFields>, sequence: number, tradeDate: string | null, source: string, lastSourceChangeAt: string | null = null) {
+  const done = perfMark("client.applySnapshot");
   const next = new Map<string, MarketFields>();
   for (const [symbol, fields] of Object.entries(rows ?? {})) next.set(symbol, fields);
   if (next.size === 0) return;
@@ -100,14 +146,17 @@ function applySnapshot(conn: Conn, rows: Record<string, MarketFields>, sequence:
     sequence: Math.max(conn.state.sequence, sequence || 0),
     tradeDate: tradeDate ?? conn.state.tradeDate,
     source: source || conn.state.source,
+    lastSourceChangeAt: lastSourceChangeAt ?? conn.state.lastSourceChangeAt,
     restoredFromCache: false,
   };
   emit(conn);
   scheduleSave(conn);
+  done();
 }
 
 function applyDeltas(conn: Conn, updates: Array<{ symbol: string; changes: Partial<MarketFields> }>, sequence: number) {
-  if (!updates?.length) return;
+  const done = perfMark("client.applyDeltas");
+  if (!updates?.length) { done(); return; }
   const rows = new Map(conn.state.rows);
   for (const u of updates) {
     const prev = rows.get(u.symbol);
@@ -116,12 +165,14 @@ function applyDeltas(conn: Conn, updates: Array<{ symbol: string; changes: Parti
   conn.state = { ...conn.state, rows, sequence: Math.max(conn.state.sequence, sequence || 0) };
   emit(conn);
   scheduleSave(conn);
+  done();
 }
 
 function handleFrame(conn: Conn, event: string, data: any) {
+  const done = perfMark(`client.frame.${event}`);
   if (event === "market_snapshot") {
     conn.state = { ...conn.state, connected: true, lastMessageAt: Date.now() };
-    applySnapshot(conn, data?.rows ?? {}, Number(data?.sequence) || 0, data?.tradeDate ?? null, String(data?.source ?? ""));
+    applySnapshot(conn, data?.rows ?? {}, Number(data?.sequence) || 0, data?.tradeDate ?? null, String(data?.source ?? ""), data?.lastSourceChangeAt ?? null);
     return;
   }
   if (event === "market_delta") {
@@ -135,6 +186,7 @@ function handleFrame(conn: Conn, event: string, data: any) {
     conn.state = { ...conn.state, connected: true, lastMessageAt: Date.now() };
     applyDeltas(conn, data?.updates ?? [], seq);
     if (data?.tradeDate) conn.state = { ...conn.state, tradeDate: data.tradeDate };
+    if (data?.lastSourceChangeAt) conn.state = { ...conn.state, lastSourceChangeAt: data.lastSourceChangeAt };
     return;
   }
   if (event === "ping" || event === "pong" || event === "hello" || event === "connected") {
@@ -177,7 +229,7 @@ function closeSockets(conn: Conn) {
 
 function resubscribe(conn: Conn) {
   if (conn.ws && conn.ws.readyState === WebSocket.OPEN) {
-    conn.ws.send(JSON.stringify({ type: "subscribe", symbols: conn.symbols, since: conn.state.sequence }));
+    conn.ws.send(JSON.stringify({ type: "subscribe", symbols: conn.symbols, since: conn.state.sequence, binary: true }));
   } else if (conn.es) {
     // SSE: reopen with the last sequence so the server replays the gap.
     conn.es.close();
@@ -222,11 +274,13 @@ function connectSse(conn: Conn) {
   };
   for (const ev of ["market_snapshot", "market_delta", "ping"]) {
     es.addEventListener(ev, (e) => {
-      try {
-        handleFrame(conn, ev, JSON.parse((e as MessageEvent).data));
-      } catch {
+      const raw = (e as MessageEvent).data;
+      conn.parseChain = conn.parseChain.then(async () => {
+        const frame = await parseMarketFrame(String(raw));
+        if (frame && frame.kind === "json") handleFrame(conn, ev, frame.data);
+      }).catch(() => {
         /* malformed frame: keep the state we have */
-      }
+      });
     });
   }
 }
@@ -262,15 +316,32 @@ function connectWs(conn: Conn, port: number) {
     conn.attempt = 0;
     conn.state = { ...conn.state, connected: true, lastMessageAt: Date.now(), transport: "websocket" };
     emit(conn);
-    ws.send(JSON.stringify({ type: "subscribe", symbols: conn.symbols, since: conn.state.sequence }));
+    ws.send(JSON.stringify({ type: "subscribe", symbols: conn.symbols, since: conn.state.sequence, binary: true }));
   };
   ws.onmessage = (e) => {
-    try {
-      const frame = JSON.parse(String(e.data)) as { event: string; data: unknown };
-      handleFrame(conn, frame.event, frame.data);
-    } catch {
-      /* malformed frame */
+    const data = e.data;
+    if (data instanceof ArrayBuffer) {
+      conn.parseChain = conn.parseChain.then(async () => {
+        const parsed = await parseMarketBuffer(data);
+        if (!parsed || parsed.kind !== "binary") return;
+        const msg = binaryFrameToMarketMessage(parsed.frame as any);
+        if (msg) handleFrame(conn, msg.event, msg.data);
+      }).catch(() => {
+        /* malformed frame: keep the state we have */
+      });
+      return;
     }
+    const raw = String(data);
+    conn.parseChain = conn.parseChain.then(async () => {
+      const frame = await parseMarketFrame(raw);
+      if (!frame) return;
+      if (frame.kind === "json") {
+        const ev = frame.event || (frame.data as { type?: string } | null)?.type || "";
+        if (ev) handleFrame(conn, ev, frame.data);
+      }
+    }).catch(() => {
+      /* malformed frame: keep the state we have */
+    });
   };
   ws.onerror = () => {
     /* the close handler decides what happens next */
@@ -341,6 +412,7 @@ async function hydrate(conn: Conn) {
       lastMessageAt: conn.state.lastMessageAt,
       tradeDate: rec.tradeDate,
       source: rec.source,
+      lastSourceChangeAt: conn.state.lastSourceChangeAt,
       restoredFromCache: true,
     };
     emit(conn);
@@ -368,6 +440,7 @@ function getConn(symbols: string[] | null): Conn {
       wsPortChecked: false,
       hydrating: false,
       closedByUs: false,
+      parseChain: Promise.resolve(),
     };
     connections.set(key, conn);
   }
@@ -409,6 +482,7 @@ export function useMarketStream(symbols?: string[] | null): MarketStreamState & 
       void hydrate(conn);
       connect(conn);
     }
+    ensureRestFallback();
 
     return () => {
       conn.listeners.delete(listener);
@@ -426,6 +500,11 @@ export function useMarketStream(symbols?: string[] | null): MarketStreamState & 
 }
 
 /** Freshness verdict for the UI. Never says "live" for cached data. */
+export function useMarketRow(symbol: string): MarketFields | null {
+  const stream = useMarketStream();
+  return (stream.rows.get(symbol.toUpperCase()) ?? null);
+}
+
 export function marketFreshness(state: MarketStreamState, now = Date.now()): {
   label: string;
   level: "live" | "stale" | "offline";

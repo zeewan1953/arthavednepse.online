@@ -173,8 +173,8 @@ export default function DashboardClient({ initialMovers, initialStats }: { initi
           inFlight = false;
         });
     };
-    const first = hasInitial ? window.setTimeout(load, 60_000) : window.setTimeout(load, 0);
-    const id = window.setInterval(load, 60_000);
+    const first = hasInitial ? window.setTimeout(load, 30_000) : window.setTimeout(load, 0);
+    const id = window.setInterval(load, 30_000);
     const onVis = () => {
       if (typeof document === "undefined") return;
       if (document.visibilityState === "visible") load();

@@ -18,6 +18,7 @@ import "server-only";
 import { getAllStocks, getOhlcMap } from "@/lib/db";
 import { getLiveSyncStatus } from "@/lib/live-sync";
 import { isNepseMarketOpen } from "@/lib/market-hours";
+import { perfMark, perfLog } from "@/lib/telemetry/timing";
 
 export type MarketFields = {
   ltp: number | null;
@@ -37,6 +38,7 @@ export type MarketMessage = {
   timestamp: string;
   source: string;
   tradeDate: string | null;
+  lastSourceChangeAt?: string | null;
   rows?: Record<string, MarketFields>;
   updates?: MarketUpdate[];
 };
@@ -57,6 +59,8 @@ type State = {
   publishedAt: number;
   tradeDate: string | null;
   source: string;
+  lastSourceChangeAt: string | null;
+  lastSyncSuccessAtSeen: number;
   bySymbol: Map<string, MarketFields>;
   buffer: Array<{ seq: number; update: MarketUpdate }>;
   started: boolean;
@@ -79,6 +83,8 @@ const state: State =
     publishedAt: 0,
     tradeDate: null,
     source: "database",
+    lastSourceChangeAt: null,
+    lastSyncSuccessAtSeen: 0,
     bySymbol: new Map(),
     buffer: [],
     started: false,
@@ -101,6 +107,21 @@ function num(v: unknown): number | null {
 async function readBoard(): Promise<{ rows: Map<string, MarketFields>; tradeDate: string | null }> {
   const [stocks, ohlc] = await Promise.all([getAllStocks(), getOhlcMap()]);
   const rows = new Map<string, MarketFields>();
+  // Inject the live NEPSE index as a pseudo-row so the dashboard HUD can
+  // subscribe to the real-time stream instead of polling a separate endpoint.
+  const sync = getLiveSyncStatus();
+  if (sync.lastIndex && sync.lastIndex.current > 0) {
+    const li = sync.lastIndex;
+    rows.set("NEPSE", {
+      ltp: li.current,
+      pct: li.changePct,
+      volume: null,
+      value: null,
+      open: li.prevClose,
+      high: li.high,
+      low: li.low,
+    });
+  }
   for (const s of stocks) {
     const symbol = String(s.symbol ?? "").trim().toUpperCase();
     if (!symbol) continue;
@@ -120,7 +141,6 @@ async function readBoard(): Promise<{ rows: Map<string, MarketFields>; tradeDate
   // The session date is the date of the last successful live sync, not
   // "today": at 02:00 NPT the board still holds last session's values, and
   // labelling them with today's date would present old data as current.
-  const sync = getLiveSyncStatus();
   const tradeDate = sync.lastSuccessAt
     ? new Date(sync.lastSuccessAt).toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" })
     : null;
@@ -163,6 +183,7 @@ export function snapshotMessage(symbols: Set<string> | null): MarketMessage {
     timestamp: new Date(state.publishedAt || Date.now()).toISOString(),
     source: state.source,
     tradeDate: state.tradeDate,
+    lastSourceChangeAt: state.lastSourceChangeAt,
     rows,
   };
 }
@@ -193,6 +214,7 @@ function publish(updates: MarketUpdate[]): void {
         timestamp,
         source: state.source,
         tradeDate: state.tradeDate,
+        lastSourceChangeAt: state.lastSourceChangeAt,
         updates: mine,
       } satisfies MarketMessage,
       seq,
@@ -204,7 +226,19 @@ function publish(updates: MarketUpdate[]): void {
 export async function tickMarketGateway(): Promise<{ changed: number; sequence: number } | null> {
   if (state.inFlight) return null;
   state.inFlight = true;
+  const done = perfMark("gateway.tick");
   try {
+    const sync = getLiveSyncStatus();
+    // Skip the DB read entirely when the source has not produced a new sync
+    // since our last tick and we already hold a board. This removes wasted
+    // reads between the 20s syncs and keeps the gateway honest about cadence.
+    if (state.bySymbol.size > 0 && sync.lastSuccessAt > 0 && sync.lastSuccessAt === state.lastSyncSuccessAtSeen) {
+      state.lastSourceChangeAt = sync.lastSuccessAt ? new Date(sync.lastSuccessAt).toISOString() : state.lastSourceChangeAt;
+      state.ticks++;
+      perfLog("gateway.tick.skipped", done());
+      return { changed: 0, sequence: state.sequence };
+    }
+    if (sync.lastSuccessAt > 0) state.lastSyncSuccessAtSeen = sync.lastSuccessAt;
     const board = await readBoard();
     if (!board.rows.size) {
       state.lastError = "The live board has no rows yet";
@@ -213,12 +247,15 @@ export async function tickMarketGateway(): Promise<{ changed: number; sequence: 
     const updates = diff(state.bySymbol, board.rows);
     state.source = "database";
     state.tradeDate = board.tradeDate;
+    state.lastSourceChangeAt = sync.lastSuccessAt ? new Date(sync.lastSuccessAt).toISOString() : state.lastSourceChangeAt;
     state.ticks++;
     state.lastError = null;
     publish(updates);
+    perfLog("gateway.tick", done(), { changed: updates.length, sequence: state.sequence });
     return { changed: updates.length, sequence: state.sequence };
   } catch (e) {
     state.lastError = (e as Error)?.message ?? "gateway read failed";
+    perfLog("gateway.tick.error", done(), { error: state.lastError });
     return null;
   } finally {
     state.inFlight = false;
@@ -286,6 +323,7 @@ export async function gatewayHealth(): Promise<{
     sequence: number;
     publishedAt: string | null;
     tradeDate: string | null;
+    lastSourceChangeAt: string | null;
     source: string;
     symbols: number;
     ticks: number;
@@ -303,6 +341,7 @@ export async function gatewayHealth(): Promise<{
       sequence: state.sequence,
       publishedAt: iso(state.publishedAt),
       tradeDate: state.tradeDate,
+      lastSourceChangeAt: state.lastSourceChangeAt,
       source: state.source,
       symbols: state.bySymbol.size,
       ticks: state.ticks,

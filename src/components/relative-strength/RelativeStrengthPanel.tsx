@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import styles from "@/components/cosmic/cosmic.module.css";
 
 type Row = {
   symbol: string;
@@ -82,7 +83,7 @@ export default function RelativeStrengthPanel() {
   const visible = showAll ? rows : rows.slice(0, 10);
 
   return (
-    <section className="rounded-xl border border-border bg-surface shadow-sm" aria-label="Relative strength leaders">
+    <section className={styles.tableCard} style={{ "--surface": "rgba(255,255,255,0.04)", "--surface-2": "rgba(255,255,255,0.07)", "--border": "rgba(255,255,255,0.12)", "--fg": "#f4f6ff", "--muted": "#9ca8c5", "--primary": "#55ddf4", "--up": "#6ee7b7", "--down": "#fca5a5" } as any} aria-label="Relative strength leaders">
       <div className="flex items-center justify-between border-b border-border/60 px-2.5 py-1.5">
         <h3 className="text-[11px] font-bold text-sky-300">Relative Strength (RS ≥ 85)</h3>
         <div className="flex items-center gap-1.5">
