@@ -68,6 +68,8 @@ function ManualPaperTradingPage() {
 
   const [activeSubTab, setActiveSubTab] = useState<"history" | "performance">("history");
   const [toast, setToast] = useState<{ msg: string; type: "ok" | "err" } | null>(null);
+  const [consensus, setConsensus] = useState<any>(null);
+  const [autoRunning, setAutoRunning] = useState(false);
   const showToast = (msg: string, type: "ok" | "err" = "ok") => { setToast({ msg, type }); setTimeout(() => setToast(null), 3000); };
 
   const live = usePoll<LiveResp>("/api/live", 30_000);
@@ -88,8 +90,13 @@ function ManualPaperTradingPage() {
     } catch { setError("Failed to load data"); } finally { setLoading(false); }
   }, []);
 
-  // Account data changes only on order actions; refetch on action, not on a timer.
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  const fetchConsensus = useCallback(async () => {
+    try {
+      const r = await fetch("/api/paper-trading/consensus");
+      if (r.ok) setConsensus(await r.json());
+    } catch {}
+  }, []);
+  useEffect(() => { fetchAll(); fetchConsensus(); }, [fetchAll, fetchConsensus]);
 
   const liveMap = useMemo(() => {
     const m: Record<string, LiveMarketData> = {};
@@ -128,6 +135,19 @@ function ManualPaperTradingPage() {
     await fetch(`/api/paper-trading/orders/${id}`, { method: "DELETE" });
     showToast("Order cancelled");
     fetchAll();
+  };
+
+  const handleAutoRun = async () => {
+    setAutoRunning(true);
+    try {
+      const r = await fetch("/api/paper-trading/auto-run", { method: "POST" });
+      const d = await r.json();
+      if (!r.ok) { showToast(d.error ?? "Auto-run failed", "err"); return; }
+      showToast(`Auto-run: ${d.opened ?? 0} opened`);
+      fetchAll();
+      fetchConsensus();
+    } catch { showToast("Auto-run failed", "err"); }
+    finally { setAutoRunning(false); }
   };
 
   const handleReset = async () => {
@@ -205,6 +225,62 @@ function ManualPaperTradingPage() {
             <div className="text-lg font-black tabular-nums">{orders.length}</div>
           </div>
         </div>
+      </div>
+
+      {/* ── Auto Trading (Consensus) Panels ── */}
+      <div className="mb-6 rounded-xl border border-border bg-surface p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-foreground">Auto Trading — 10-Strategy Consensus</h2>
+          <button onClick={handleAutoRun} disabled={autoRunning}
+            className="rounded-lg bg-primary px-3 py-1.5 text-[10px] font-bold text-text-inverse hover:opacity-90 disabled:opacity-50">
+            {autoRunning ? "Running..." : "Run Auto-Trade"}
+          </button>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-lg border border-border bg-surface-2 p-3">
+            <div className="mb-2 text-[10px] font-bold text-up">LONG (BUY) — Qualified</div>
+            <div className="max-h-[200px] overflow-y-auto">
+              {(consensus?.consensus ?? []).filter((c: any) => c.direction === "BUY").length === 0 ? (
+                <div className="text-[10px] text-muted">No qualified BUY</div>
+              ) : (
+                <table className="w-full text-[9px]">
+                  <thead className="text-left text-[9px] font-semibold uppercase text-muted"><tr><th className="py-1">Symbol</th><th>Votes</th><th>Supporting</th></tr></thead>
+                  <tbody>
+                    {(consensus?.consensus ?? []).filter((c: any) => c.direction === "BUY").map((c: any) => (
+                      <tr key={c.symbol} className="border-t border-border">
+                        <td className="py-1 font-bold text-foreground">{c.symbol}</td>
+                        <td className="tabular-nums text-up">{c.buyVotes}/10</td>
+                        <td className="text-muted truncate max-w-[120px]">{c.supporting?.join(", ")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+          <div className="rounded-lg border border-border bg-surface-2 p-3">
+            <div className="mb-2 text-[10px] font-bold text-down">SHORT (SELL) — Qualified</div>
+            <div className="max-h-[200px] overflow-y-auto">
+              {(consensus?.consensus ?? []).filter((c: any) => c.direction === "SELL").length === 0 ? (
+                <div className="text-[10px] text-muted">No qualified SELL</div>
+              ) : (
+                <table className="w-full text-[9px]">
+                  <thead className="text-left text-[9px] font-semibold uppercase text-muted"><tr><th className="py-1">Symbol</th><th>Votes</th><th>Supporting</th></tr></thead>
+                  <tbody>
+                    {(consensus?.consensus ?? []).filter((c: any) => c.direction === "SELL").map((c: any) => (
+                      <tr key={c.symbol} className="border-t border-border">
+                        <td className="py-1 font-bold text-foreground">{c.symbol}</td>
+                        <td className="tabular-nums text-down">{c.sellVotes}/10</td>
+                        <td className="text-muted truncate max-w-[120px]">{c.supporting?.join(", ")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+        {consensus && <div className="mt-2 text-[9px] text-muted">Scanned {consensus.scanned} stocks, {consensus.qualified} qualified (threshold {consensus.threshold}/10). As of {consensus.asOf}.</div>}
       </div>
 
       {/* ── Place Order + Order Calculator ── */}
