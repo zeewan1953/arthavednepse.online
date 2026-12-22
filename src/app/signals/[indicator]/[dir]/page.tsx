@@ -61,10 +61,21 @@ export default function IndicatorListPage({
   const [query, setQuery] = useState("");
   const [retry, setRetry] = useState(0);
 
+  // Restore last good payload immediately so refresh never blanks the list.
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem("indicator-list-cache");
+      if (raw) {
+        const j = JSON.parse(raw) as Resp;
+        if (j && (j.s === "ok" || j.s === "pending")) { setData(j); setLoading(false); }
+      }
+    } catch { /* ignore */ }
+  }, []);
+
   useEffect(() => {
     let alive = true;
     const ctrl = new AbortController();
-    setLoading(true);
+    setLoading((prev) => (data ? prev : true));
     setErr(null);
     (async () => {
       try {
@@ -73,6 +84,7 @@ export default function IndicatorListPage({
         if (!alive) return;
         if (!res.ok || j.s === "error") throw new Error(j.error ?? `HTTP ${res.status}`);
         setData(j);
+        try { window.sessionStorage.setItem("indicator-list-cache", JSON.stringify(j)); } catch { /* ignore */ }
       } catch (e) {
         if (!alive || (e as Error)?.name === "AbortError") return;
         setErr("Could not load this list. Tap Retry.");

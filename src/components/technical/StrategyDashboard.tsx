@@ -30,10 +30,20 @@ export default function StrategyDashboard() {
   const [err, setErr] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
 
+  // Restore last good payload immediately.
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem("strategy-scan-cache");
+      if (raw) {
+        const j = JSON.parse(raw) as Resp;
+        if (j && (j.s === "ok" || j.s === "pending")) { setData(j); setLoading(false); }
+      }
+    } catch { /* ignore */ }
+  }, []);
   useEffect(() => {
     let alive = true;
     const ctrl = new AbortController();
-    setLoading(true);
+    setLoading((prev) => (data ? prev : true));
     setErr(null);
     (async () => {
       try {
@@ -42,9 +52,10 @@ export default function StrategyDashboard() {
         if (!alive) return;
         if (!res.ok || j.s === "error") throw new Error(j.error ?? `HTTP ${res.status}`);
         setData(j);
+        try { window.sessionStorage.setItem("strategy-scan-cache", JSON.stringify(j)); } catch { /* ignore */ }
       } catch (e) {
         if (!alive || (e as Error)?.name === "AbortError") return;
-        setErr("Could not load strategy data. Tap Retry.");
+        setErr((prev) => (data ? prev : "Could not load strategy data. Tap Retry."));
       } finally {
         if (alive) setLoading(false);
       }

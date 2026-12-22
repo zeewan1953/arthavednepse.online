@@ -54,8 +54,8 @@ export default function IndicatorDashboard() {
   const [retry, setRetry] = useState(0);
   const [visible, setVisible] = useState(10);
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
+  const load = useCallback(async (signal?: AbortSignal, background = false) => {
+    if (!background) setLoading(true);
     setErr(null);
     try {
       const res = await fetch("/api/indicator-scan", { signal });
@@ -63,17 +63,29 @@ export default function IndicatorDashboard() {
       if (signal?.aborted) return;
       if (!res.ok || j.s === "error") throw new Error(j.error ?? `HTTP ${res.status}`);
       setData(j);
+      try { window.sessionStorage.setItem("indicator-scan-cache", JSON.stringify(j)); } catch { /* ignore */ }
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return;
-      setErr("Could not load indicator data. Tap Retry.");
+      if (!background) setErr("Could not load indicator data. Tap Retry.");
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   }, []);
 
+  // Restore the last good payload immediately so a remount/refresh never
+  // shows an empty loading state.
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem("indicator-scan-cache");
+      if (raw) {
+        const j = JSON.parse(raw) as Resp;
+        if (j && (j.s === "ok" || j.s === "pending")) { setData(j); setLoading(false); }
+      }
+    } catch { /* ignore */ }
+  }, []);
   useEffect(() => {
     const ctrl = new AbortController();
-    load(ctrl.signal);
+    load(ctrl.signal, false);
     return () => ctrl.abort();
   }, [retry, load]);
 
@@ -85,7 +97,7 @@ export default function IndicatorDashboard() {
     const now = Date.now();
     if (now - lastRefresh.current < 60_000) return;
     lastRefresh.current = now;
-    load();
+    load(undefined, true);
   }, [load]);
   useEffect(() => {
     if (stream.lastMessageAt) maybeRefresh();
@@ -93,7 +105,7 @@ export default function IndicatorDashboard() {
   useEffect(() => {
     // Slow fallback poll so DB updates (new sessions) are picked up even when
     // the market stream is quiet. Reuses the existing scan API.
-    const poll = setInterval(maybeRefresh, 300_000);
+    const poll = setInterval(() => maybeRefresh(), 300_000);
     return () => clearInterval(poll);
   }, [maybeRefresh]);
 

@@ -62,9 +62,19 @@ export default function StrategyListPage({
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem("strategy-list-cache");
+      if (raw) {
+        const j = JSON.parse(raw) as Resp;
+        if (j && (j.s === "ok" || j.s === "pending")) { setData(j); setLoading(false); }
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => {
     let alive = true;
     const ctrl = new AbortController();
-    setLoading(true);
+    setLoading((prev) => (data ? prev : true));
     setErr(null);
     (async () => {
       try {
@@ -73,6 +83,7 @@ export default function StrategyListPage({
         if (!alive) return;
         if (!res.ok || j.s === "error") throw new Error(j.error ?? `HTTP ${res.status}`);
         setData(j);
+        try { window.sessionStorage.setItem("strategy-list-cache", JSON.stringify(j)); } catch { /* ignore */ }
       } catch (e) {
         if (!alive || (e as Error)?.name === "AbortError") return;
         setErr("Could not load this list. Tap Retry.");
