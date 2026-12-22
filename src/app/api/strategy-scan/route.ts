@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 let cache: { at: number; payload: unknown } | null = null;
 const CACHE_MS = 5 * 60 * 1000;
-const HISTORY_DAYS = 730;
+const HISTORY_DAYS = 400;
 
 export async function GET() {
   if (cache && Date.now() - cache.at < CACHE_MS) {

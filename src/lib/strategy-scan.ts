@@ -6,10 +6,34 @@
  * in src/lib/charting/indicators.ts (no duplicate engine, no new API).
  */
 import {
-  adx, aroon, atr, bbWidth, bollinger, dmi, ema, ichimoku, macd, psar,
-  rsi, rvol, sma, stdev, stochastic, vwap, volumeProfile, williamsR,
+  adx as adxFn, aroon as aroonFn, atr as atrFn, bbWidth as bbWidthFn, bollinger as bollingerFn,
+  dmi as dmiFn, ema as emaFn, ichimoku as ichimokuFn, macd as macdFn, psar as psarFn,
+  rsi as rsiFn, rvol as rvolFn, sma as smaFn, stdev as stdevFn, stochastic as stochasticFn,
+  vwap as vwapFn, volumeProfile as volumeProfileFn, williamsR as williamsRFn,
   type Bar, type Pt,
 } from "./charting/indicators";
+
+// Memoize indicator calls per bars array so each stock's series is computed
+// once and reused across all 10 strategies (big speedup on the scan route).
+function memoize<T extends (...args: any[]) => any>(fn: T): T {
+  const cache = new WeakMap<object, Map<string, any>>();
+  return ((bars: any, ...rest: any[]) => {
+    if (!bars || typeof bars !== "object") return (fn as any)(bars, ...rest);
+    let inner = cache.get(bars);
+    if (!inner) { inner = new Map(); cache.set(bars, inner); }
+    const key = JSON.stringify(rest);
+    if (inner.has(key)) return inner.get(key);
+    const res = (fn as any)(bars, ...rest);
+    inner.set(key, res);
+    return res;
+  }) as T;
+}
+const adx = memoize(adxFn); const aroon = memoize(aroonFn); const atr = memoize(atrFn);
+const bbWidth = memoize(bbWidthFn); const bollinger = memoize(bollingerFn); const dmi = memoize(dmiFn);
+const ema = memoize(emaFn); const ichimoku = memoize(ichimokuFn); const macd = memoize(macdFn);
+const psar = memoize(psarFn); const rsi = memoize(rsiFn); const rvol = memoize(rvolFn);
+const sma = memoize(smaFn); const stdev = memoize(stdevFn); const stochastic = memoize(stochasticFn);
+const vwap = memoize(vwapFn); const volumeProfile = memoize(volumeProfileFn); const williamsR = memoize(williamsRFn);
 
 export type ScanInput = { symbol: string; name: string | null; bars: Bar[] };
 export type Evaluation = { buy: boolean; sell: boolean } | null;
