@@ -848,6 +848,26 @@ async function migrateSchema(): Promise<void> {
     )
   `);
   await db.execute(`CREATE INDEX IF NOT EXISTS idx_tmr_started ON trade_monitor_run(started_at)`);
+  // ─── Auto Trade Trigger Log (append-only) ──────────────────────────────
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS auto_trade_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      symbol TEXT NOT NULL,
+      side TEXT NOT NULL CHECK (side IN ('BUY','SELL')),
+      trigger_price REAL NOT NULL,
+      trigger_ts INTEGER NOT NULL,
+      consensus_votes INTEGER NOT NULL,
+      supporting TEXT,
+      requested_qty INTEGER NOT NULL,
+      floorsheet_qty INTEGER,
+      filled_qty INTEGER,
+      pending_qty INTEGER,
+      status TEXT NOT NULL DEFAULT 'TRIGGERED',
+      created_at INTEGER NOT NULL
+    )
+  `);
+  await db.execute("CREATE INDEX IF NOT EXISTS idx_atl_symbol ON auto_trade_log(symbol, trigger_ts DESC)");
+  await db.execute("CREATE INDEX IF NOT EXISTS idx_atl_ts ON auto_trade_log(trigger_ts DESC)");
 
   // ─── Terms & Conditions acceptance ──────────────────────────────────────
   await db.execute(`

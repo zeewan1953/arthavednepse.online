@@ -70,6 +70,7 @@ function ManualPaperTradingPage() {
   const [toast, setToast] = useState<{ msg: string; type: "ok" | "err" } | null>(null);
   const [consensus, setConsensus] = useState<any>(null);
   const [autoRunning, setAutoRunning] = useState(false);
+  const [triggers, setTriggers] = useState<any[]>([]);
   const showToast = (msg: string, type: "ok" | "err" = "ok") => { setToast({ msg, type }); setTimeout(() => setToast(null), 3000); };
 
   const live = usePoll<LiveResp>("/api/live", 30_000);
@@ -96,7 +97,13 @@ function ManualPaperTradingPage() {
       if (r.ok) setConsensus(await r.json());
     } catch {}
   }, []);
-  useEffect(() => { fetchAll(); fetchConsensus(); }, [fetchAll, fetchConsensus]);
+  const fetchTriggers = useCallback(async () => {
+    try {
+      const r = await fetch("/api/paper-trading/triggers");
+      if (r.ok) setTriggers((await r.json()).triggers ?? []);
+    } catch {}
+  }, []);
+  useEffect(() => { fetchAll(); fetchConsensus(); fetchTriggers(); }, [fetchAll, fetchConsensus, fetchTriggers]);
 
   const liveMap = useMemo(() => {
     const m: Record<string, LiveMarketData> = {};
@@ -146,6 +153,7 @@ function ManualPaperTradingPage() {
       showToast(`Auto-run: ${d.opened ?? 0} opened`);
       fetchAll();
       fetchConsensus();
+      fetchTriggers();
     } catch { showToast("Auto-run failed", "err"); }
     finally { setAutoRunning(false); }
   };
@@ -535,6 +543,39 @@ function ManualPaperTradingPage() {
             <p className="text-[9px] text-muted italic">{DISCLAIMER}</p>
           </div>
         )}
+      </div>
+
+      {/* ── Trigger Log ── */}
+      <div className="mb-6 rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-2.5">
+          <h2 className="text-sm font-bold text-foreground">Auto-Trade Trigger Log ({triggers.length})</h2>
+        </div>
+        <div className="max-h-[260px] overflow-x-auto overflow-y-auto">
+          {triggers.length === 0 ? (
+            <div className="px-4 py-8 text-center text-xs text-muted">No triggers yet (cron runs during market hours)</div>
+          ) : (
+            <table className="w-full min-w-[760px] text-[9px]">
+              <thead className="sticky top-0 bg-surface text-left text-[9px] font-semibold uppercase text-muted">
+                <tr><th className="px-4 py-2">Time</th><th>Symbol</th><th>Side</th><th>Price</th><th>Votes</th><th>Req Qty</th><th>Floorsheet</th><th>Pending</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {triggers.map((t) => (
+                  <tr key={t.id} className="border-t border-border hover:bg-surface-2">
+                    <td className="px-4 py-2 tabular-nums text-muted">{new Date(t.trigger_ts).toLocaleString("en-IN")}</td>
+                    <td className="font-bold text-foreground">{t.symbol}</td>
+                    <td className={`font-semibold ${t.side === "BUY" ? "text-up" : "text-down"}`}>{t.side}</td>
+                    <td className="tabular-nums text-foreground">{npr(t.trigger_price)}</td>
+                    <td className="tabular-nums text-foreground">{t.consensus_votes}/10</td>
+                    <td className="tabular-nums text-foreground">{t.requested_qty}</td>
+                    <td className="tabular-nums text-muted">{t.floorsheet_qty ?? "—"}</td>
+                    <td className="tabular-nums text-muted">{t.pending_qty ?? 0}</td>
+                    <td className={`font-semibold ${t.status === "OPENED" ? "text-up" : t.status === "REJECTED" ? "text-down" : "text-muted"}`}>{t.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
 
       {/* ── Reset ── */}

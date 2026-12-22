@@ -1,76 +1,8 @@
 {
-  "routes": [
-    {
-      "src": "/news(/.*)?",
-      "dest": "/news",
-      "headers": {
-        "x-middleware-subcall": "true"
-      }
-    },
-    {
-      "src": "/demo(/.*)?",
-      "dest": "/demo",
-      "headers": {
-        "x-middleware-subcall": "true"
-      }
-    }
-  ],
   "crons": [
     {
-      "path": "/api/cron/daily-archive",
-      "schedule": "15 10 * * 1-5"
-    },
-    {
-      "path": "/api/cron/collect?attempt=1",
-      "schedule": "20 9 * * 1-5"
-    },
-    {
-      "path": "/api/cron/collect?attempt=2",
-      "schedule": "40 9 * * 1-5"
-    },
-    {
-      "path": "/api/cron/collect?attempt=3",
-      "schedule": "45 4 * * 1-5"
-    },
-    {
-      "path": "/api/cron/retention",
-      "schedule": "45 9 * * 1-5"
-    },
-    {
-      "path": "/api/cron/signal-snapshot",
-      "schedule": "50 9 * * 1-5"
-    },
-    {
-      "path": "/api/cron/signal-backtest",
-      "schedule": "0 6 * * 1"
-    },
-    {
-      "path": "/api/cron/ipo-collect",
-      "schedule": "0 0 * * 1-5"
-    },
-    {
-      "path": "/api/cron/apify-import?dataset=BuvHYwh8Ej7plTqRl",
-      "schedule": "30 9 * * 1-5"
-    },
-    {
-      "path": "/api/cron/broker-sync",
-      "schedule": "25 9 * * 1-5"
-    },
-    {
-      "path": "/api/cron/breakout-scan",
-      "schedule": "0 11 * * 1-5"
-    },
-    {
-      "path": "/api/cron/trade-monitor",
-      "schedule": "0 16 * * 1-5"
-    },
-    {
-      "path": "/api/cron/scan-execute",
-      "schedule": "0 16 * * 1-5"
-    },
-    {
-      "path": "/api/cron/engine-paper",
-      "schedule": "30 11 * * 1-5"
+      "path": "/api/cron/auto-trade",
+      "schedule": "*/5 5-9 * * 1-5"
     }
   ]
 }
