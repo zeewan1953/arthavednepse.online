@@ -57,7 +57,6 @@ export default function CosmicUniverse({ movers }: { initialStats?: UniverseStat
   const grid = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<PlanetKey | null>(null);
   const [reduced, setReduced] = useState(false);
-  const [contextOpen, setContextOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const motion = !reduced;
 
@@ -140,10 +139,6 @@ export default function CosmicUniverse({ movers }: { initialStats?: UniverseStat
           <MoversPanel movers={movers} />
           <AccumulationPanel />
           <RelativeStrengthPanel />
-          <details className={styles.contextDetails} onToggle={e => setContextOpen(e.currentTarget.open)}>
-            <summary>Signal context · ADBL</summary>
-            {contextOpen && <CombinedIntelligencePanel symbol="ADBL" />}
-          </details>
         </aside>
       </div>
     </div></LiveMarketProvider>

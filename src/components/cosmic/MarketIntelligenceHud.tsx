@@ -31,7 +31,7 @@ export default function MarketIntelligenceHud() {
     return () => window.clearInterval(id);
   }, []);
   const open = session === "open" || session === "pre-open";
-  const status = !ok || !s ? "Unavailable" : (stale || s.syncOk === false) ? "Delayed" : !session ? "Checking" : open ? "Live" : "Market closed";
+  const status = !ok || !s ? "Unavailable" : (stale || s.syncOk === false) ? "Delayed" : !session ? "Checking" : open ? "Live" : "Today";
   const up = s?.upCount, down = s?.downCount, flat = s?.flatCount;
   const total = (up ?? 0) + (down ?? 0) + (flat ?? 0);
   const breadth = typeof up === "number" && typeof down === "number" && typeof flat === "number" && total > 0;
