@@ -80,7 +80,7 @@ export const COSMIC_PLANETS: CosmicPlanet[] = [
     key: "neptune",
     name: "NEPTUNE",
     label: "Orders",
-    hint: "Live order flow",
+    hint: "TMS & My Share login",
     href: "/orderflow",
     accent: "#5A86FF",
   },

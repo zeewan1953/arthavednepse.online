@@ -40,6 +40,8 @@ import {
 
 import { isNepseTradingDay } from "@/lib/charting/calendar";
 import { perfMark, perfLog } from "@/lib/telemetry/timing";
+import { upsertMarketLive } from "@/lib/db";
+import { marketWriteHappened } from "@/lib/gateway/notify";
 
 /**
 
@@ -626,6 +628,30 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
 
     );
 
+    // 1b) The same board in the shared live table, tagged with its source,
+    //     so the gateway can serve a MeroLagani channel and a unified
+    //     channel from one table. Upsert on (symbol, source): no duplicates.
+    try {
+      await upsertMarketLive(
+        "merolagani",
+        mero.stock.detail.map((s) => {
+          const t = turnoverBySymbol.get(s.s);
+          return {
+            symbol: s.s,
+            ltp: s.lp,
+            pct: calcMeroPercent(s),
+            volume: s.q,
+            value: t?.t ?? null,
+            open: t?.op ?? null,
+            high: t?.h ?? null,
+            low: t?.l ?? null,
+            tradeDate,
+          };
+        }),
+        tradeDate,
+      );
+      marketWriteHappened("merolagani");
+    } catch { /* the stocks and live_ohlc tables already hold the board */ }
     // 2) Today's daily OHLCV — ONLY the checked bars from the dual-source merge.
 
     //    Bad bars were dropped in buildCheckedDailyBars and are reported above.

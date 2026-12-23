@@ -127,7 +127,11 @@ export async function runStatement(sql: string, params: unknown[] = []): Promise
   return run(sql, params);
 }
 
-/** Every listed stock with its sector, A-Z. Used by the Level Trading scanner. */
+/**
+ * Every listed stock with its sector, A-Z. Used by the Level Trading scanner
+ * and by data collection, so it returns the full listed universe. Trade
+ * signals filter to ordinary shares later (src/lib/instrument-filter.ts).
+ */
 export async function listStockSymbols(): Promise<Array<{ symbol: string; name: string; sector: string | null }>> {
   const rows = (await query(
     `SELECT symbol, name, sector FROM symbols

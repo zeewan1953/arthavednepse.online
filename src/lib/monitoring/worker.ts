@@ -5,6 +5,7 @@ import { acquireLock, renewLease, releaseLock, newRunId } from "./lock";
 import { evaluateTransition } from "./transitions";
 import { detectAmbiguity } from "./ambiguity";
 import { idempotencyKey } from "./idempotency";
+import { sellForExit } from "@/lib/paper-trading/auto-exit";
 import { HEARTBEAT_MS } from "./lock";
 
 export type WorkerResult = {
@@ -48,6 +49,7 @@ export async function runMonitorPass(workerId = "manual"): Promise<WorkerResult>
         entryZoneLow: r.entry_zone_low == null ? null : Number(r.entry_zone_low),
         entryZoneHigh: r.entry_zone_high == null ? null : Number(r.entry_zone_high),
         stopLossInitial: Number(r.stop_loss_initial),
+        positionSize: Number(r.position_size ?? 0),
         stopLossCurrent: Number(r.stop_loss_current),
         breakEven: r.break_even == null ? null : Number(r.break_even),
         trailingStop: r.trailing_stop == null ? null : Number(r.trailing_stop),
@@ -87,6 +89,7 @@ export async function runMonitorPass(workerId = "manual"): Promise<WorkerResult>
             entryPrice: plan.entryPrice,
             entryZoneLow: plan.entryZoneLow,
             entryZoneHigh: plan.entryZoneHigh,
+            stopLossInitial: plan.stopLossInitial,
             stopLossCurrent: plan.stopLossCurrent,
             breakEven: plan.breakEven,
             trailingStop: plan.trailingStop,
@@ -125,6 +128,20 @@ export async function runMonitorPass(workerId = "manual"): Promise<WorkerResult>
           newSL = newTrailing;
         } else if (transition.eventType === "SL_HIT") {
           // closed handled by status
+        }
+
+        // An exit event must actually sell, not only change the status: a
+        // target takes part of the position, a trailing stop or a stop loss
+        // closes the rest. Buys stay pending positions until this sell books
+        // the net profit or loss.
+        if (["TARGET_1_HIT", "TARGET_2_HIT", "TARGET_3_HIT", "STOP_LOSS_HIT"].includes(transition.eventType)) {
+          const exit = await sellForExit(
+            plan.symbol,
+            price,
+            transition.eventType as "TARGET_1_HIT" | "TARGET_2_HIT" | "TARGET_3_HIT" | "STOP_LOSS_HIT",
+            plan.positionSize || Number(r.position_size ?? 0),
+          ).catch((e) => ({ ok: false, sold: 0, reason: String(e) }));
+          if (!exit.ok) errors.push(`${plan.symbol}: exit ${transition.eventType} not sold (${exit.reason})`);
         }
 
         await execute(

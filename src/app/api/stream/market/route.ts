@@ -3,7 +3,9 @@ import {
   replaySince,
   snapshotMessage,
   subscribe,
+  MARKET_CHANNELS,
 } from "@/lib/gateway/market-gateway";
+import type { MarketChannel } from "@/lib/gateway/market-gateway";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +18,9 @@ export const dynamic = "force-dynamic";
  *  2. After that only changed fields are sent (`market_delta`), each with a
  *     sequence number, symbol, field changes, timestamp and source.
  *  3. `?symbols=A,B` narrows a subscription to those symbols.
- *  4. A reconnect with the EventSource `Last-Event-ID` header (or `?since=`)
+ *  4. `?channel=unified|merolagani|nepsealpha` picks one stream (default
+ *     `unified`, the merged board for the dashboard and the chart).
+ *  5. A reconnect with the EventSource `Last-Event-ID` header (or `?since=`)
  *     replays the missed deltas from an in-memory buffer. If the gap is older
  *     than the buffer, a fresh snapshot is sent instead, so a client can never
  *     resume from a state it cannot rebuild.
@@ -29,6 +33,10 @@ export async function GET(req: Request) {
   const symbols = symbolsParam
     ? new Set(symbolsParam.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean))
     : null;
+  const asked = url.searchParams.get("channel");
+  const channel: MarketChannel = MARKET_CHANNELS.includes(asked as MarketChannel)
+    ? (asked as MarketChannel)
+    : "unified";
 
   const lastEventId = Number(req.headers.get("last-event-id") ?? url.searchParams.get("since") ?? "");
   ensureGatewayRunning();
@@ -67,21 +75,22 @@ export async function GET(req: Request) {
 
       // Subscribe before the first frame, so a delta published while the
       // snapshot is being built cannot be missed.
-      unsubscribe = subscribe({ symbols, send });
+      unsubscribe = subscribe({ symbols, channel, send });
 
       // Recovery first: replay what was missed, else start from a snapshot.
-      const replayed = replaySince(lastEventId, symbols);
+      const replayed = replaySince(lastEventId, symbols, channel);
       if (replayed && replayed.length) {
         send("market_delta", {
           type: "market_delta",
           sequence: lastEventId,
           timestamp: new Date().toISOString(),
           source: "replay",
+          channel,
           tradeDate: null,
           updates: replayed,
         });
       } else {
-        send("market_snapshot", snapshotMessage(symbols));
+        send("market_snapshot", snapshotMessage(symbols, channel));
       }
 
       req.signal.addEventListener("abort", close);

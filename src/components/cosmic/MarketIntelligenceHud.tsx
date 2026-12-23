@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { getMarketSession, getNPTNow } from "@/lib/market-hours";
 import { useLiveSummary } from "./LiveMarketProvider";
 import styles from "./cosmic.module.css";
@@ -21,7 +21,7 @@ function NepalClock() {
   }, []);
   return <span>{now ? new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hour12: true }).format(now) + " NPT" : "— NPT"}</span>;
 }
-export default function MarketIntelligenceHud() {
+function MarketIntelligenceHud() {
   const { summary: s, ok, stale, lastUpdated } = useLiveSummary();
   const [session, setSession] = useState<string | null>(null);
   useEffect(() => {
@@ -31,7 +31,17 @@ export default function MarketIntelligenceHud() {
     return () => window.clearInterval(id);
   }, []);
   const open = session === "open" || session === "pre-open";
-  const status = !ok || !s ? "Unavailable" : (stale || s.syncOk === false) ? "Delayed" : !session ? "Checking" : open ? "Live" : "Today";
+  // Never show "Unavailable" for data we still hold. When the market is
+  // closed (or a request fails) the last stored values stay on screen and the
+  // badge says how fresh they are.
+  const hasValues = typeof s?.nepseIndex === "number";
+  const status = !hasValues
+    ? (ok ? "No data" : "Connecting")
+    : open && !stale && s?.syncOk !== false
+      ? "Live"
+      : open
+        ? "Delayed"
+        : "Closed · cached";
   const up = s?.upCount, down = s?.downCount, flat = s?.flatCount;
   const total = (up ?? 0) + (down ?? 0) + (flat ?? 0);
   const breadth = typeof up === "number" && typeof down === "number" && typeof flat === "number" && total > 0;
@@ -65,7 +75,13 @@ export default function MarketIntelligenceHud() {
         </div>
       </div>
       <div className={styles.marketMetrics}>{metrics.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
-      <div className={styles.marketFoot}><NepalClock />{lastUpdated && stale ? <span>Snapshot</span> : null}</div>
+      <div className={styles.marketFoot}>
+        <NepalClock />
+        {s?.sessionDate ? <span>{open ? "Session " : "Close of "}{s.sessionDate}</span> : null}
+        {lastUpdated && stale ? <span>Snapshot</span> : null}
+      </div>
     </section>
   );
 }
+
+export default memo(MarketIntelligenceHud);

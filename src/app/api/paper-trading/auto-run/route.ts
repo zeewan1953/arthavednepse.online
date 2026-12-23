@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureAccount, getHolding, placeOrder, resolveLtpMap } from "@/lib/paper-trading/matcher";
+import { ensureAccount, getHolding, hasOpenTrade, placeOrder, resolveLtpMap } from "@/lib/paper-trading/matcher";
 import { db, execute } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -27,6 +27,7 @@ export async function POST() {
       if (q.direction === "BUY") {
         const holding = await getHolding(account.id, q.symbol);
         if (holding && holding.quantity > 0) { results.push({ symbol: q.symbol, direction: "BUY", action: "skipped", detail: "already holding" }); continue; }
+        if (await hasOpenTrade(q.symbol)) { results.push({ symbol: q.symbol, direction: "BUY", action: "skipped", detail: "trade still open" }); continue; }
         const budget = account.cash_balance * RISK_PCT;
         const qty = Math.max(1, Math.floor(budget / ltp));
         const r = await placeOrder(account.id, q.symbol, "BUY", ltp, qty);

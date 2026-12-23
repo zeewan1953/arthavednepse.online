@@ -5,6 +5,7 @@
  * rule evaluated on confirmed daily bars, reusing the existing indicator maths
  * in src/lib/charting/indicators.ts (no duplicate engine, no new API).
  */
+import { isOrdinaryShare } from "./instrument-filter";
 import {
   adx as adxFn, aroon as aroonFn, atr as atrFn, bbWidth as bbWidthFn, bollinger as bollingerFn,
   dmi as dmiFn, ema as emaFn, ichimoku as ichimokuFn, macd as macdFn, psar as psarFn,
@@ -63,6 +64,8 @@ export type StrategyScan = {
   s: "ok" | "pending";
   asOf: string | null;
   scanned: number;
+  /** Instruments left out because they are not ordinary shares. */
+  excluded: number;
   strategies: StrategyRow[];
   ltp: Record<string, number>;
   lists: Record<string, string[]>;
@@ -285,8 +288,15 @@ export function buildStrategyScan(inputs: ScanInput[]): StrategyScan {
   }
   let asOf: number | null = null;
   let scanned = 0;
+  let excluded = 0;
   const seen = new Set<string>();
   for (const inp of inputs) {
+    // Trade signals are for ordinary shares only: promoter shares,
+    // preference shares, debentures and mutual fund units are skipped.
+    if (!isOrdinaryShare(inp.symbol, inp.name)) {
+      excluded += 1;
+      continue;
+    }
     const bars = inp.bars.filter((b) => Number.isFinite(b.c) && b.c > 0 && b.h >= b.l);
     if (!bars.length) continue;
     if (seen.has(inp.symbol)) continue;
@@ -309,6 +319,7 @@ export function buildStrategyScan(inputs: ScanInput[]): StrategyScan {
     s: scanned ? "ok" : "pending",
     asOf: asOf ? new Date(asOf * 1000).toISOString().slice(0, 10) : null,
     scanned,
+    excluded,
     strategies: [...counts.values()],
     ltp,
     lists,

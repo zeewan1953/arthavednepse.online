@@ -316,7 +316,11 @@ export default function AppHeader() {
 
   const status = usePoll<MarketStatus>("/api/market-status", 30_000);
 
-  const indices = usePoll<IndicesResp>("/api/indices", 5_000);
+  // Sector/index rows change at most once a minute at the source. The old 5 s
+  // poll was 12 requests a minute for data that barely moves; the shared
+  // persistent poller refreshes every 30 s while open and every 5 min when
+  // closed, and serves the persisted copy meanwhile.
+  const indices = usePersistentPoll<IndicesResp>("/api/indices", 30_000);
 
   const live = usePersistentPoll<LiveResp>("/api/live", 5_000);
 

@@ -55,7 +55,17 @@ export default function NotificationWatcher() {
   }, [notify, settings.enabled, settings.price]);
 
   // ─── News monitor (10min intervals) ──────────────────────────
+  // Persist seen ids so a page reload does not re-notify the same news.
   const prevNewsIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("seen-news-ids");
+        if (saved) prevNewsIdsRef.current = new Set(JSON.parse(saved));
+      } catch {}
+    }
+  }, []);
 
   useEffect(() => {
     if (!settings.enabled || !settings.news) return;
@@ -67,18 +77,28 @@ export default function NotificationWatcher() {
         const json: NewsResp = await res.json();
         if (!json.news?.length) return;
 
-        const currentIds = new Set(json.news.map((n) => n.id));
         const prevIds = prevNewsIdsRef.current;
+        const isFirst = prevIds.size === 0;
         const newItems = json.news.filter((n) => !prevIds.has(n.id));
 
-        if (prevIds.size > 0 && newItems.length > 0) {
+        // On first run, seed seen ids without notifying (avoid burst).
+        if (isFirst) {
+          const ids = json.news.map((n) => n.id);
+          prevNewsIdsRef.current = new Set(ids);
+          try { localStorage.setItem("seen-news-ids", JSON.stringify(ids)); } catch {}
+          return;
+        }
+
+        if (newItems.length > 0) {
           newItems.forEach((item, idx) => {
             setTimeout(() => {
-              notify("📰 New News", item.title.substring(0, 100), "news", item.image || undefined);
+              notify("📰 New News", item.title.substring(0, 100), "news", item.image || undefined, "/news");
             }, idx * 500);
           });
+          const ids = Array.from(new Set([...prevIds, ...newItems.map((n) => n.id)]));
+          prevNewsIdsRef.current = new Set(ids);
+          try { localStorage.setItem("seen-news-ids", JSON.stringify(ids)); } catch {}
         }
-        prevNewsIdsRef.current = currentIds;
       } catch {}
     };
 

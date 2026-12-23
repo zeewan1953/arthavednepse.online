@@ -1,22 +1,50 @@
-import { NextRequest, NextResponse } from "next/server";
-import { execute } from "@/lib/db";
+import { NextResponse } from "next/server";
+import { db, execute } from "@/lib/db";
 
-export async function POST(req: NextRequest) {
-  const uid = req.headers.get("x-user-id");
-  if (!uid) return NextResponse.json({ error: "x-user-id header required" }, { status: 401 });
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-  const body = await req.json();
-  const { endpoint, keys } = body;
+async function ensureTable() {
+  await execute(`CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_agent TEXT,
+    created_at INTEGER NOT NULL
+  )`);
+}
 
-  if (!endpoint || !keys?.p256dh || !keys?.auth) {
-    return NextResponse.json({ error: "Missing endpoint/keys" }, { status: 400 });
+export async function POST(req: Request) {
+  try {
+    await ensureTable();
+    const body = await req.json();
+    const sub = body?.subscription;
+    if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) {
+      return NextResponse.json({ s: "error", error: "invalid subscription" }, { status: 400 });
+    }
+    const ua = req.headers.get("user-agent") || "";
+    await execute(
+      `INSERT INTO push_subscriptions (endpoint, p256dh, auth, user_agent, created_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent`,
+      [sub.endpoint, sub.keys.p256dh, sub.keys.auth, ua, Date.now()]
+    );
+    return NextResponse.json({ s: "ok" });
+  } catch (e: any) {
+    return NextResponse.json({ s: "error", error: e?.message ?? "failed" }, { status: 500 });
   }
+}
 
-  await execute(
-    `INSERT OR REPLACE INTO push_subscriptions (user_id, endpoint, p256dh_key, auth_key, created_at)
-     VALUES (?, ?, ?, ?, ?)`,
-    [uid, endpoint, keys.p256dh, keys.auth, Date.now()]
-  );
-
-  return NextResponse.json({ ok: true });
+export async function DELETE(req: Request) {
+  try {
+    await ensureTable();
+    const body = await req.json().catch(() => ({}));
+    const endpoint = body?.endpoint;
+    if (!endpoint) return NextResponse.json({ s: "error", error: "endpoint required" }, { status: 400 });
+    await execute(`DELETE FROM push_subscriptions WHERE endpoint = ?`, [endpoint]);
+    return NextResponse.json({ s: "ok" });
+  } catch (e: any) {
+    return NextResponse.json({ s: "error", error: e?.message ?? "failed" }, { status: 500 });
+  }
 }

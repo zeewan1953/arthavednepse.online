@@ -97,3 +97,7 @@ __pycache__/
 !public/icon-192.png
 !public/icon-512.png
 !public/arthaved-nepse-logo.png
+
+# TMS automation persistent browser profile (local only)
+.tms-profile/
+tms-automate*.png

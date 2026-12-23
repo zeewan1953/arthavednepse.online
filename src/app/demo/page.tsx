@@ -651,20 +651,14 @@ type AutoTraderState = {
 function AutoRobotDashboard() {
   const [state, setState] = useState<AutoTraderState | null>(null);
   const [loading, setLoading] = useState(true);
-  const [running, setRunning] = useState(false);
-  const [runResult, setRunResult] = useState<string | null>(null);
+  // Orders are placed automatically while the market is open; this panel only
+  // reads the robot state. The old "Run Cycle Now" button is gone.
 
   const refresh = useCallback(async () => {
     try { const r = await fetch("/api/auto-trader"); const d = await r.json(); if (!d.error) setState(d); } catch {} finally { setLoading(false); }
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
-
-  const triggerRun = async () => {
-    setRunning(true); setRunResult(null);
-    try { const r = await fetch("/api/cron/auto-trader"); const d = await r.json(); setRunResult(d.summary ?? JSON.stringify(d)); await refresh(); } catch (e) { setRunResult("Error: " + ((e as Error)?.message ?? "unknown")); }
-    setRunning(false);
-  };
 
   const cycleCount = state?.trades?.filter(t => t.timestamp && new Date(t.timestamp) > new Date(Date.now() - 3600000)).length ?? 0;
 
@@ -678,21 +672,16 @@ function AutoRobotDashboard() {
           </div>
           <div className="flex gap-2">
             {cycleCount > 0 && <span className="text-xs text-muted self-center">{cycleCount} trades last hr</span>}
-            <button onClick={triggerRun} disabled={running}
-              className="rounded-lg bg-warning px-4 py-2 text-xs font-bold text-text-inverse transition hover:bg-warning disabled:opacity-50">
-              {running ? "Running..." : "Run Cycle Now"}
-            </button>
+            <span className="self-center rounded border border-border px-2 py-1 text-[10px] font-semibold text-muted">
+              Auto · runs while market is open
+            </span>
           </div>
         </div>
-
-        {runResult && (
-          <div className="mb-3 rounded-lg bg-up-bg/10 px-3 py-2 text-xs font-bold text-up">{runResult}</div>
-        )}
 
         {loading ? (
           <div className="py-8 text-center text-muted">Loading robot state...</div>
         ) : !state ? (
-          <div className="py-8 text-center text-muted">No robot state found. Click "Run Cycle Now" during market hours (Mon-Fri 11:00-15:00 NPT) to start.</div>
+          <div className="py-8 text-center text-muted">No robot state yet. It starts automatically during market hours (Mon-Fri 11:00-15:00 NPT).</div>
         ) : (
           <>
             {/* Summary Cards */}

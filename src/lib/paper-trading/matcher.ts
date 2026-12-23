@@ -137,6 +137,24 @@ export function getHolding(accountId: number, symbol: string): Promise<Holding |
   );
 }
 
+/**
+ * True while a symbol still has an open trade: a pending buy, or a plan that
+ * has not closed. A symbol is traded again only after the old trade closes.
+ */
+export async function hasOpenTrade(symbol: string): Promise<boolean> {
+  const [orders, plans] = await Promise.all([
+    db.execute({
+      sql: `SELECT 1 FROM paper_order WHERE symbol = ? AND side = 'BUY' AND status = 'PENDING' LIMIT 1`,
+      args: [symbol],
+    }),
+    db.execute({
+      sql: `SELECT 1 FROM paper_trade_plan WHERE symbol = ? AND lifecycle_status NOT IN ('CLOSED','EXPIRED','STOP_LOSS_HIT','INVALIDATED') LIMIT 1`,
+      args: [symbol],
+    }).catch(() => ({ rows: [] as unknown[] })),
+  ]);
+  return orders.rows.length > 0 || plans.rows.length > 0;
+}
+
 export function getTrades(accountId: number, limit = 100): Promise<Trade[]> {
   return db.execute({
     sql: `SELECT id, account_id, symbol, side, quantity, price, realized_pnl, fees, executed_at
@@ -274,6 +292,9 @@ export async function matchOrders(ltpMap: LtpMap): Promise<number> {
     });
 
     if (order.side === "BUY") {
+      // A filled buy is a pending position, not a finished trade. It stays in
+      // paper_holding (shown under Pending Positions) and never enters trade
+      // history: the trade is only complete after the sell is booked.
       const existing = await getHolding(accountId, order.symbol);
       if (existing) {
         const newQty = existing.quantity + order.quantity;
@@ -288,17 +309,17 @@ export async function matchOrders(ltpMap: LtpMap): Promise<number> {
           args: [accountId, order.symbol, order.quantity, order.limit_price],
         });
       }
-      await db.execute({
-        sql: `INSERT INTO paper_trade_history (account_id, symbol, side, quantity, price, realized_pnl, fees, executed_at)
-              VALUES (?, ?, 'BUY', ?, ?, NULL, ?, ?)`,
-        args: [accountId, order.symbol, order.quantity, order.limit_price, fees.total, Date.now()],
-      });
     } else {
       const holding = await getHolding(accountId, order.symbol);
       if (!holding) continue;
       const newQty = holding.quantity - order.quantity;
+      // Net profit or loss after commission on BOTH sides: the buy fee was
+      // paid when the position opened, the sell fee now. History records the
+      // net figure, so the performance section shows what was really earned.
+      const buyFees = calcFees("BUY", holding.avg_buy_price * order.quantity).total;
+      const totalFees = Math.round((fees.total + buyFees) * 100) / 100;
       const grossPnl = (order.limit_price - holding.avg_buy_price) * order.quantity;
-      const realizedPnl = grossPnl - fees.total;
+      const realizedPnl = Math.round((grossPnl - totalFees) * 100) / 100;
       const netProceeds = tradeValue - fees.total;
       await db.execute({
         sql: `UPDATE paper_trading_account SET cash_balance = cash_balance + ? WHERE id = ?`,
@@ -318,7 +339,7 @@ export async function matchOrders(ltpMap: LtpMap): Promise<number> {
       await db.execute({
         sql: `INSERT INTO paper_trade_history (account_id, symbol, side, quantity, price, realized_pnl, fees, executed_at)
               VALUES (?, ?, 'SELL', ?, ?, ?, ?, ?)`,
-        args: [accountId, order.symbol, order.quantity, order.limit_price, realizedPnl, fees.total, Date.now()],
+        args: [accountId, order.symbol, order.quantity, order.limit_price, realizedPnl, totalFees, Date.now()],
       });
     }
 
@@ -510,7 +531,7 @@ export async function resolveLtpMap(): Promise<LtpMap> {
   try {
     const url = process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}/api/live`
-      : "http://localhost:3001/api/live";
+      : `http://127.0.0.1:${process.env.PORT ?? 3000}/api/live`;
     const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
     if (res.ok) {
       const json = await res.json();

@@ -1,6 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { readSnapshot, writeSnapshot } from "@/lib/clientCache";
+import { isMarketStreamLive, subscribeUnifiedStream } from "@/lib/useMarketStream";
+import { rowsToLegacy } from "@/lib/liveRows";
+
+/** The one endpoint the socket replaces. */
+const LIVE_URL = "/api/live";
 
 type State<T> = {
   data: T | null;
@@ -65,6 +70,33 @@ function isHidden(): boolean {
 
 const registry = new Map<string, PollEntry>();
 let visibilityBound = false;
+let liveBridgeBound = false;
+let lastLivePersist = 0;
+
+/**
+ * Mirror the market socket into the `/api/live` poll entry, so old pages get
+ * the same shape with zero HTTP requests. Each stream change patches only its
+ * own state value; nothing is refetched and no component remounts.
+ */
+function bindLiveBridge(): void {
+  if (liveBridgeBound || typeof window === "undefined") return;
+  liveBridgeBound = true;
+  subscribeUnifiedStream((stream) => {
+    const entry = registry.get(LIVE_URL);
+    if (!entry || entry.subscribers.size === 0) return;
+    if (!stream.rows.size) return;
+    const payload = rowsToLegacy(stream.rows);
+    const at = stream.lastMessageAt ?? Date.now();
+    entry.state = { data: payload, error: null, loading: false, updatedAt: at, stale: stream.restoredFromCache };
+    // Write the persisted copy at most every few seconds: a fast feed must
+    // not turn into a localStorage write on every tick.
+    if (at - lastLivePersist > 3000) {
+      lastLivePersist = at;
+      persist(LIVE_URL, payload, at);
+    }
+    emit(entry);
+  });
+}
 
 function initialState<T>(): State<T> {
   return { data: null, error: null, loading: true, updatedAt: null, stale: false };
@@ -117,6 +149,9 @@ function schedule(entry: PollEntry) {
 async function load(entry: PollEntry): Promise<void> {
   if (!entry.url) return;
   if (isHidden()) return;
+  // The market socket already pushes this board. Do not fetch it again:
+  // one socket feeds every component that used to poll this URL.
+  if (entry.url === LIVE_URL && isMarketStreamLive()) return;
   // One request per URL at a time: a slow response never stacks up more.
   if (entry.inFlight) return entry.inFlight;
   const gen = ++entry.generation;
@@ -201,6 +236,7 @@ function acquire<T>(url: string, intervalMs: number, listener: (state: State<T>)
   }
   const sub: Subscriber = { listener: listener as (state: State<unknown>) => void, intervalMs, immediate };
   entry.subscribers.add(sub);
+  bindLiveBridge();
   if (!visibilityBound && typeof document !== "undefined") {
     visibilityBound = true;
     document.addEventListener("visibilitychange", onVisibility);

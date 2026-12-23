@@ -5,6 +5,7 @@ import { npr, num, pct, compact } from "@/lib/format";
 import { usePoll } from "@/lib/useLive";
 import type { LiveMarketData } from "@/lib/types";
 import { Logo } from "@/components/Logo";
+import { VirtualTradeHistory } from "@/components/paper/VirtualTradeHistory";
 
 type LiveResp = { data: LiveMarketData[]; count: number };
 
@@ -69,7 +70,7 @@ function ManualPaperTradingPage() {
   const [activeSubTab, setActiveSubTab] = useState<"history" | "performance">("history");
   const [toast, setToast] = useState<{ msg: string; type: "ok" | "err" } | null>(null);
   const [consensus, setConsensus] = useState<any>(null);
-  const [autoRunning, setAutoRunning] = useState(false);
+
   const [triggers, setTriggers] = useState<any[]>([]);
   const showToast = (msg: string, type: "ok" | "err" = "ok") => { setToast({ msg, type }); setTimeout(() => setToast(null), 3000); };
 
@@ -97,6 +98,97 @@ function ManualPaperTradingPage() {
       if (r.ok) setConsensus(await r.json());
     } catch {}
   }, []);
+
+  const [tmsPrompt, setTmsPrompt] = useState<{ side: "BUY" | "SELL"; symbol: string } | null>(null);
+  const [tmsBrokerInput, setTmsBrokerInput] = useState("");
+  const [bulkPrompt, setBulkPrompt] = useState<{ side: "BUY" | "SELL"; items: { symbol: string; qty: string; price: string }[] } | null>(null);
+  const [bulkBrokerInput, setBulkBrokerInput] = useState("");
+  const [bulkCollateralOk, setBulkCollateralOk] = useState(false);
+
+  const openTmsPrompt = (side: "BUY" | "SELL", symbol: string) => {
+    let broker = "";
+    try { broker = (localStorage.getItem("paper:tms:broker") || "").padStart(2, "0"); } catch { /* ignore */ }
+    setTmsBrokerInput(broker === "00" ? "" : broker);
+    setTmsPrompt({ side, symbol });
+  };
+
+  const openBulkPrompt = (side: "BUY" | "SELL") => {
+    const list = side === "BUY"
+      ? (consensus?.consensus ?? []).filter((c: any) => c.direction === "BUY")
+      : (consensus?.consensus ?? []).filter((c: any) => c.direction === "SELL");
+    const items = list.map((c: any) => {
+      const live = liveMap[c.symbol];
+      const price = live?.lastTradedPrice ? String(live.lastTradedPrice) : "";
+      return { symbol: c.symbol, qty: "10", price };
+    });
+    let broker = "";
+    try { broker = (localStorage.getItem("paper:tms:broker") || "").padStart(2, "0"); } catch { /* ignore */ }
+    setBulkBrokerInput(broker === "00" ? "" : broker);
+    setBulkCollateralOk(false);
+    setBulkPrompt({ side, items });
+  };
+
+  const confirmBulkBroker = async () => {
+    if (!bulkPrompt) return;
+    const n = bulkBrokerInput.trim().padStart(2, "0");
+    if (!/^\d{2}$/.test(n) || Number(n) < 1 || Number(n) > 92) {
+      window.alert("Invalid broker number. Use 01 to 92.");
+      return;
+    }
+    if (!bulkCollateralOk) {
+      window.alert("Please confirm you have sufficient collateral and DP holder status.");
+      return;
+    }
+    const broker = n;
+    try { localStorage.setItem("paper:tms:broker", broker); } catch { /* ignore */ }
+    const { side, items } = bulkPrompt;
+    setBulkPrompt(null);
+    // Refresh prices for any missing
+    const enriched = [...items];
+    try {
+      const r = await fetch("/api/market-all");
+      const j = await r.json();
+      const map: Record<string, any> = {};
+      for (const x of (j.data ?? [])) map[x.symbol] = x;
+      for (const it of enriched) {
+        if (!it.price && map[it.symbol]?.ltp) it.price = String(map[it.symbol].ltp);
+      }
+    } catch { /* ignore */ }
+    const orders = enriched.map((it) => ({ side, symbol: it.symbol, qty: it.qty || "10", price: it.price || "0" }));
+    const b64 = btoa(JSON.stringify(orders));
+    const cmd = `node scripts/tms-automate.mjs --broker=${broker} --data=${b64}`;
+    navigator.clipboard?.writeText(cmd).catch(() => {});
+    const url = `https://tms${broker}.nepsetms.com.np/tms/me/memberclientorderentry`;
+    window.open(url, "_blank", "noopener,noreferrer");
+    window.alert(`Copied bulk command for ${orders.length} orders.\n\nRun it in a terminal. Add --submit to auto-submit each, otherwise it fills and waits for your confirmation.`);
+  };
+
+  const confirmTmsBroker = async () => {
+    if (!tmsPrompt) return;
+    const n = tmsBrokerInput.trim().padStart(2, "0");
+    if (!/^\d{2}$/.test(n) || Number(n) < 1 || Number(n) > 92) {
+      window.alert("Invalid broker number. Use 01 to 92.");
+      return;
+    }
+    const broker = n;
+    try { localStorage.setItem("paper:tms:broker", broker); } catch { /* ignore */ }
+    const { side, symbol } = tmsPrompt;
+    setTmsPrompt(null);
+    // Fetch the latest price so the command carries real values.
+    let price = "";
+    try {
+      const r = await fetch("/api/market-all");
+      const j = await r.json();
+      const row = (j.data ?? []).find((x: any) => x.symbol === symbol);
+      if (row?.ltp) price = String(row.ltp);
+    } catch { /* ignore */ }
+    const qty = "10"; // one lot
+    const cmd = `node scripts/tms-automate.mjs --broker=${broker} --side=${side} --symbol=${symbol} --qty=${qty} --price=${price}`;
+    navigator.clipboard?.writeText(cmd).catch(() => {});
+    const url = `https://tms${broker}.nepsetms.com.np/tms/me/memberclientorderentry`;
+    window.open(url, "_blank", "noopener,noreferrer");
+    window.alert(`Copied: ${cmd}\n\nRun it in a terminal for auto-fill (login first in that browser profile).`);
+  };
   const fetchTriggers = useCallback(async () => {
     try {
       const r = await fetch("/api/paper-trading/triggers");
@@ -104,6 +196,17 @@ function ManualPaperTradingPage() {
     } catch {}
   }, []);
   useEffect(() => { fetchAll(); fetchConsensus(); fetchTriggers(); }, [fetchAll, fetchConsensus, fetchTriggers]);
+  // The cycle runs on the server; this page only reflects it. Poll so new
+  // positions, orders and exits appear without a manual refresh.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      fetchAll();
+      fetchConsensus();
+      fetchTriggers();
+    }, 60_000);
+    return () => clearInterval(id);
+  }, [fetchAll, fetchConsensus, fetchTriggers]);
 
   const liveMap = useMemo(() => {
     const m: Record<string, LiveMarketData> = {};
@@ -136,26 +239,6 @@ function ManualPaperTradingPage() {
     setPlSym(""); setPlPrice(""); setPlQty("");
     showToast("Order placed");
     fetchAll();
-  };
-
-  const handleCancel = async (id: number) => {
-    await fetch(`/api/paper-trading/orders/${id}`, { method: "DELETE" });
-    showToast("Order cancelled");
-    fetchAll();
-  };
-
-  const handleAutoRun = async () => {
-    setAutoRunning(true);
-    try {
-      const r = await fetch("/api/paper-trading/auto-run", { method: "POST" });
-      const d = await r.json();
-      if (!r.ok) { showToast(d.error ?? "Auto-run failed", "err"); return; }
-      showToast(`Auto-run: ${d.opened ?? 0} opened`);
-      fetchAll();
-      fetchConsensus();
-      fetchTriggers();
-    } catch { showToast("Auto-run failed", "err"); }
-    finally { setAutoRunning(false); }
   };
 
   const handleReset = async () => {
@@ -239,26 +322,26 @@ function ManualPaperTradingPage() {
       <div className="mb-6 rounded-xl border border-border bg-surface p-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-bold text-foreground">Auto Trading — 10-Strategy Consensus</h2>
-          <button onClick={handleAutoRun} disabled={autoRunning}
-            className="rounded-lg bg-primary px-3 py-1.5 text-[10px] font-bold text-text-inverse hover:opacity-90 disabled:opacity-50">
-            {autoRunning ? "Running..." : "Run Auto-Trade"}
-          </button>
+          <span className="rounded-md border border-border px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-muted">
+            Automatic · runs itself while the market is open
+          </span>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-lg border border-border bg-surface-2 p-3">
-            <div className="mb-2 text-[10px] font-bold text-up">LONG (BUY) — Qualified</div>
+            <div className="mb-2 flex items-center justify-between text-[10px] font-bold text-up"><span>LONG (BUY) — Qualified</span><button onClick={() => openBulkPrompt("BUY")} className="rounded bg-up px-2 py-0.5 text-[9px] font-bold text-text-inverse">Bulk Buy (TMS)</button></div>
             <div className="max-h-[200px] overflow-y-auto">
               {(consensus?.consensus ?? []).filter((c: any) => c.direction === "BUY").length === 0 ? (
                 <div className="text-[10px] text-muted">No qualified BUY</div>
               ) : (
                 <table className="w-full text-[9px]">
-                  <thead className="text-left text-[9px] font-semibold uppercase text-muted"><tr><th className="py-1">Symbol</th><th>Votes</th><th>Supporting</th></tr></thead>
+                  <thead className="text-left text-[9px] font-semibold uppercase text-muted"><tr><th className="py-1">Symbol</th><th>Votes</th><th>Supporting</th><th></th></tr></thead>
                   <tbody>
                     {(consensus?.consensus ?? []).filter((c: any) => c.direction === "BUY").map((c: any) => (
                       <tr key={c.symbol} className="border-t border-border">
                         <td className="py-1 font-bold text-foreground">{c.symbol}</td>
                         <td className="tabular-nums text-up">{c.buyVotes}/10</td>
                         <td className="text-muted truncate max-w-[120px]">{c.supporting?.join(", ")}</td>
+                        <td className="py-1 text-right"><button onClick={() => openTmsPrompt("BUY", c.symbol)} className="rounded bg-primary px-2 py-0.5 text-[9px] font-bold text-text-inverse">TMS</button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -267,19 +350,20 @@ function ManualPaperTradingPage() {
             </div>
           </div>
           <div className="rounded-lg border border-border bg-surface-2 p-3">
-            <div className="mb-2 text-[10px] font-bold text-down">SHORT (SELL) — Qualified</div>
+            <div className="mb-2 flex items-center justify-between text-[10px] font-bold text-down"><span>SHORT (SELL) — Qualified</span><button onClick={() => openBulkPrompt("SELL")} className="rounded bg-down px-2 py-0.5 text-[9px] font-bold text-text-inverse">Bulk Sell (TMS)</button></div>
             <div className="max-h-[200px] overflow-y-auto">
               {(consensus?.consensus ?? []).filter((c: any) => c.direction === "SELL").length === 0 ? (
                 <div className="text-[10px] text-muted">No qualified SELL</div>
               ) : (
                 <table className="w-full text-[9px]">
-                  <thead className="text-left text-[9px] font-semibold uppercase text-muted"><tr><th className="py-1">Symbol</th><th>Votes</th><th>Supporting</th></tr></thead>
+                  <thead className="text-left text-[9px] font-semibold uppercase text-muted"><tr><th className="py-1">Symbol</th><th>Votes</th><th>Supporting</th><th></th></tr></thead>
                   <tbody>
                     {(consensus?.consensus ?? []).filter((c: any) => c.direction === "SELL").map((c: any) => (
                       <tr key={c.symbol} className="border-t border-border">
                         <td className="py-1 font-bold text-foreground">{c.symbol}</td>
                         <td className="tabular-nums text-down">{c.sellVotes}/10</td>
                         <td className="text-muted truncate max-w-[120px]">{c.supporting?.join(", ")}</td>
+                        <td className="py-1 text-right"><button onClick={() => openTmsPrompt("SELL", c.symbol)} className="rounded bg-primary px-2 py-0.5 text-[9px] font-bold text-text-inverse">TMS</button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -292,7 +376,7 @@ function ManualPaperTradingPage() {
       </div>
 
       {/* ── Place Order + Order Calculator ── */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-[340px_1fr]">
+      <div className="mb-6 max-w-[420px]">
         <div className="rounded-xl border border-border bg-surface p-4">
           <h2 className="mb-3 text-sm font-bold text-foreground">Place Order</h2>
           <div className="space-y-2.5">
@@ -338,44 +422,6 @@ function ManualPaperTradingPage() {
           </div>
         </div>
 
-        {/* Pending Orders */}
-        <div className="rounded-xl border border-border bg-surface">
-          <div className="border-b border-border px-4 py-2.5">
-            <h2 className="text-sm font-bold text-foreground">Pending Orders ({orders.length})</h2>
-          </div>
-          <div className="max-h-[340px] overflow-x-auto overflow-y-auto">
-            {orders.length === 0 ? (
-              <div className="px-4 py-8 text-center text-xs text-muted">No pending orders</div>
-            ) : (
-              <table className="w-full min-w-[620px] text-[10px]">
-                <thead className="sticky top-0 bg-surface text-left text-[9px] font-semibold uppercase text-muted">
-                  <tr><th className="px-4 py-2">Symbol</th><th>Side</th><th>Price</th><th>Qty</th><th>Value</th><th>Expires</th><th></th></tr>
-                </thead>
-                <tbody>
-                  {orders.map((o) => {
-                    const remain = Math.max(0, o.expires_at - Date.now());
-                    const hours = Math.floor(remain / 3600000);
-                    const mins = Math.floor((remain % 3600000) / 60000);
-                    return (
-                      <tr key={o.id} className="border-t border-border hover:bg-surface-2">
-                        <td className="px-4 py-2 font-bold text-foreground">{o.symbol}</td>
-                        <td className={`font-semibold ${o.side === "BUY" ? "text-up" : "text-down"}`}>{o.side}</td>
-                        <td className="tabular-nums text-foreground">{npr(o.limit_price)}</td>
-                        <td className="tabular-nums text-foreground">{num(o.quantity)}</td>
-                        <td className="tabular-nums text-foreground">{npr(o.limit_price * o.quantity)}</td>
-                        <td className="tabular-nums text-muted">{hours}h {mins}m</td>
-                        <td>
-                          <button onClick={() => handleCancel(o.id)}
-                            className="rounded bg-down-bg px-2 py-0.5 text-[9px] font-semibold text-down hover:opacity-80">Cancel</button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
       </div>
 
       {/* ── Portfolio ── */}
@@ -446,32 +492,11 @@ function ManualPaperTradingPage() {
         </div>
 
         {activeSubTab === "history" ? (
-          <div className="overflow-x-auto">
-            {history.length === 0 ? (
-              <div className="px-4 py-8 text-center text-xs text-muted">No trades yet</div>
-            ) : (
-              <table className="w-full text-[10px]">
-                <thead className="bg-surface text-left text-[9px] font-semibold uppercase text-muted">
-                  <tr><th className="px-4 py-2">Date</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Fees</th><th>Realized P&L</th></tr>
-                </thead>
-                <tbody>
-                  {history.map((t) => (
-                    <tr key={t.id} className="border-t border-border hover:bg-surface-2">
-                      <td className="px-4 py-2 tabular-nums text-muted">{new Date(t.executed_at).toLocaleDateString("en-IN")}</td>
-                      <td className="font-bold text-foreground">{t.symbol}</td>
-                      <td className={`font-semibold ${t.side === "BUY" ? "text-up" : "text-down"}`}>{t.side}</td>
-                      <td className="tabular-nums text-foreground">{num(t.quantity)}</td>
-                      <td className="tabular-nums text-foreground">{npr(t.price)}</td>
-                      <td className="tabular-nums text-muted">{t.fees > 0 ? npr(t.fees) : "—"}</td>
-                      <td className={`tabular-nums font-semibold ${t.realized_pnl != null ? (t.realized_pnl >= 0 ? "text-up" : "text-down") : "text-muted"}`}>
-                        {t.realized_pnl != null ? `${t.realized_pnl >= 0 ? "+" : ""}${npr(t.realized_pnl)}` : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+          history.length === 0 ? (
+            <div className="px-4 py-8 text-center text-xs text-muted">No trades yet</div>
+          ) : (
+            <VirtualTradeHistory rows={history} />
+          )
         ) : (
           <div className="p-4">
             <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
@@ -595,6 +620,64 @@ function ManualPaperTradingPage() {
         )}
       </div>
       {resetMsg && <div className="mt-2 text-center text-[10px] font-semibold text-up">{resetMsg}</div>}
+
+      {tmsPrompt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-4 space-y-3">
+            <h3 className="text-sm font-bold text-foreground">Choose broker for TMS</h3>
+            <p className="text-xs text-muted">{tmsPrompt.side} {tmsPrompt.symbol} — pick broker number (01-92) before opening TMS.</p>
+            <input
+              value={tmsBrokerInput}
+              onChange={(e) => setTmsBrokerInput(e.target.value)}
+              placeholder="Broker number (e.g. 32)"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs"
+              autoFocus
+            />
+            <div className="flex gap-2">
+              <button onClick={() => setTmsPrompt(null)} className="flex-1 rounded-lg border border-border py-2 text-xs font-bold text-foreground">Cancel</button>
+              <button onClick={confirmTmsBroker} className="flex-1 rounded-lg bg-primary py-2 text-xs font-bold text-text-inverse">Open TMS</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {bulkPrompt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-lg rounded-xl border border-border bg-surface p-4 space-y-3 max-h-[80vh] overflow-y-auto">
+            <h3 className="text-sm font-bold text-foreground">Bulk {bulkPrompt.side} — {bulkPrompt.items.length} orders</h3>
+            <p className="text-xs text-muted">Broker number (01-92) and confirm collateral/DP before opening TMS.</p>
+            <input
+              value={bulkBrokerInput}
+              onChange={(e) => setBulkBrokerInput(e.target.value)}
+              placeholder="Broker number (e.g. 32)"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs"
+              autoFocus
+            />
+            <div className="max-h-48 overflow-y-auto rounded border border-border">
+              <table className="w-full text-[10px]">
+                <thead className="bg-surface-2 text-muted"><tr><th className="p-1 text-left">Symbol</th><th className="p-1">Qty</th><th className="p-1">Price</th></tr></thead>
+                <tbody>
+                  {bulkPrompt.items.map((it, i) => (
+                    <tr key={i} className="border-t border-border">
+                      <td className="p-1 font-bold">{it.symbol}</td>
+                      <td className="p-1 text-center">{it.qty}</td>
+                      <td className="p-1 text-center">{it.price || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-foreground">
+              <input type="checkbox" checked={bulkCollateralOk} onChange={(e) => setBulkCollateralOk(e.target.checked)} />
+              I confirm sufficient collateral limit and DP holder status.
+            </label>
+            <div className="flex gap-2">
+              <button onClick={() => setBulkPrompt(null)} className="flex-1 rounded-lg border border-border py-2 text-xs font-bold text-foreground">Cancel</button>
+              <button onClick={confirmBulkBroker} className="flex-1 rounded-lg bg-primary py-2 text-xs font-bold text-text-inverse">Open TMS (copy bulk cmd)</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

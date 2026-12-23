@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import NotificationWatcher from "@/components/NotificationWatcher";
+import PushSubscriber from "@/components/PushSubscriber";
 import MobileBottomNav from "@/components/mobile/MobileBottomNav";
 import CosmicRouteTheme from "@/components/cosmic/CosmicRouteTheme";
 
@@ -65,6 +66,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {watermark}
       <CosmicRouteTheme />
       <NotificationWatcher />
+      <PushSubscriber />
       <AppHeader />
       <main className="w-full flex-1 px-3 pt-2 pb-20 sm:px-4 sm:pt-3 sm:pb-4">{children}</main>
       <MobileBottomNav />

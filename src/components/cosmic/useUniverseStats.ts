@@ -3,12 +3,22 @@ import { useEffect, useRef, useState } from "react";
 import { buildStats, type Movers, type Summary, type UniverseStats } from "./universeStats";
 import { useLiveSummary, type LiveSummary } from "./LiveMarketProvider";
 import { readSnapshot, writeSnapshot } from "@/lib/clientCache";
+import { isNepseMarketOpen } from "@/lib/market-hours";
 
 export type { UniverseStats };
 
 const CACHE_KEY = "universe:stats:v2";
 const CACHE_TTL_MS = 10 * 60_000;
-const REFRESH_MS = 45_000;
+/** Movers refresh: fast while the market trades, slow when it is closed. */
+const REFRESH_OPEN_MS = 15_000;
+const REFRESH_CLOSED_MS = 5 * 60_000;
+const refreshMs = () => {
+  try {
+    return isNepseMarketOpen() ? REFRESH_OPEN_MS : REFRESH_CLOSED_MS;
+  } catch {
+    return REFRESH_CLOSED_MS;
+  }
+};
 
 function readLots(): number {
   try {
@@ -70,9 +80,10 @@ export function useUniverseStats(initial?: UniverseStats, externalMovers?: Mover
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Only poll /api/movers here when the parent does not provide movers.
+  // Poll /api/movers even when the parent supplied the first paint. The
+  // server-rendered copy is a starting point, not a live feed: without this
+  // poll the movers panel never changed until a full page refresh.
   useEffect(() => {
-    if (hasExternalMovers) return;
     let active = true;
     const loadMovers = async () => {
       if (document.visibilityState === "hidden") return;
@@ -89,18 +100,28 @@ export function useUniverseStats(initial?: UniverseStats, externalMovers?: Mover
       finally { window.clearTimeout(timer); }
     };
     void loadMovers();
-    const id = window.setInterval(loadMovers, REFRESH_MS);
+    // Re-arm after every run, so the interval follows the market session
+    // (15 s while open, 5 min when closed) instead of a fixed number.
+    let timer: number | null = null;
+    const loop = () => {
+      timer = window.setTimeout(async () => {
+        if (!active) return;
+        await loadMovers();
+        if (active) loop();
+      }, refreshMs());
+    };
+    loop();
     const onVis = () => { if (document.visibilityState === "visible") void loadMovers(); };
     document.addEventListener("visibilitychange", onVis);
     return () => {
       active = false;
-      window.clearInterval(id);
+      if (timer) window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVis);
       ctrl.current?.abort();
     };
-  }, [hasExternalMovers]);
+  }, []);
 
-  const effectiveMovers = hasExternalMovers ? (externalMovers as Movers) : movers;
+  const effectiveMovers = movers ?? (hasExternalMovers ? (externalMovers as Movers) : null);
 
   // Rebuild stats whenever summary or movers change.
   useEffect(() => {

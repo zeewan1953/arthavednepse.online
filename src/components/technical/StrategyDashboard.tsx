@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 
 type StratRow = {
   id: string;
@@ -19,12 +19,13 @@ type Resp = {
   s: "ok" | "pending" | "error";
   asOf: string | null;
   scanned?: number;
+  excluded?: number;
   strategies?: StratRow[];
   message?: string;
   error?: string;
 };
 
-export default function StrategyDashboard() {
+function StrategyDashboard() {
   const [data, setData] = useState<Resp | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -77,6 +78,14 @@ export default function StrategyDashboard() {
             {data?.asOf ? `Last ${data.asOf}` : "Latest"}
           </span>
           {data?.scanned != null && <span className="rounded border border-border px-1.5 py-0.5">{data.scanned} scanned</span>}
+          {data?.excluded ? (
+            <span
+              className="rounded border border-border px-1.5 py-0.5"
+              title="Promoter shares, preference shares, debentures and mutual funds are not in trade signals."
+            >
+              {data.excluded} filtered
+            </span>
+          ) : null}
           <span className="rounded border border-border px-1.5 py-0.5">Daily 1D</span>
         </div>
       </div>
@@ -148,3 +157,4 @@ export default function StrategyDashboard() {
     </section>
   );
 }
+export default memo(StrategyDashboard);

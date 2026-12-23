@@ -8,6 +8,7 @@ export type Toast = {
   type: "news" | "broker" | "info" | "signal" | "price";
   time: number;
   image?: string; // Optional thumbnail for news
+  url?: string; // Where to navigate when clicked
 };
 
 export type NotificationSettings = {
@@ -36,7 +37,7 @@ type NotifCtx = {
   toasts: Toast[];
   unread: number;
   settings: NotificationSettings;
-  notify: (title: string, message: string, type?: Toast["type"], image?: string) => void;
+  notify: (title: string, message: string, type?: Toast["type"], image?: string, url?: string) => void;
   clear: () => void;
   dismiss: (id: string) => void;
   updateSettings: (settings: Partial<NotificationSettings>) => void;
@@ -80,7 +81,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     setSettings((prev) => ({ ...prev, [type]: !prev[type] }));
   }, []);
 
-  const notify = useCallback((title: string, message: string, type: Toast["type"] = "info", image?: string) => {
+  const notify = useCallback((title: string, message: string, type: Toast["type"] = "info", image?: string, url?: string) => {
     // Check if notifications are globally enabled
     if (!settings.enabled) return;
 
@@ -88,7 +89,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     if (!settings[type]) return;
 
     const id = `n${++counter}`;
-    const t: Toast = { id, title, message, type, time: Date.now(), image };
+    const t: Toast = { id, title, message, type, time: Date.now(), image, url };
     setToasts((prev) => [t, ...prev].slice(0, 50));
     setUnread((prev) => prev + 1);
 
@@ -103,13 +104,17 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
     // Browser notification if enabled
     if (settings.desktop && typeof window !== "undefined" && "Notification" in window) {
+      const showBrowserNotif = () => {
+        try {
+          const n = new Notification(title, { body: message, icon: "/favicon.ico", data: { url: url || "/news" } });
+          n.onclick = () => { try { window.focus(); window.location.href = url || "/news"; } catch {} };
+        } catch {}
+      };
       if (Notification.permission === "granted") {
-        new Notification(title, { body: message, icon: "/favicon.ico" });
+        showBrowserNotif();
       } else if (Notification.permission !== "denied") {
         Notification.requestPermission().then((perm) => {
-          if (perm === "granted") {
-            new Notification(title, { body: message, icon: "/favicon.ico" });
-          }
+          if (perm === "granted") showBrowserNotif();
         });
       }
     }

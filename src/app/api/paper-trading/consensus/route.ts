@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { listStockSymbols, queryRows } from "@/lib/charting/store";
 import { buildStrategyScan, type ScanInput } from "@/lib/strategy-scan";
 import type { Bar } from "@/lib/charting/indicators";
-import { consensusFromScan, CONSENSUS_THRESHOLD } from "@/lib/paper-trading/consensus";
+import { consensusFromScan, CONSENSUS_THRESHOLD, agreementConsensus, TRADE_AGREEMENT } from "@/lib/paper-trading/consensus";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,13 +50,15 @@ export async function GET() {
 
     const scan = buildStrategyScan(inputs);
     const consensus = consensusFromScan(scan as any);
-    const qualified = consensus.filter((c) => c.qualified);
+    // Trade gate: EMA Momentum and Volume Zone Master must agree.
+    const qualified = agreementConsensus(scan as any);
 
     return NextResponse.json({
       s: "ok",
       asOf: scan.asOf,
       scanned: scan.scanned,
       threshold: CONSENSUS_THRESHOLD,
+      agreement: TRADE_AGREEMENT,
       total: consensus.length,
       qualified: qualified.length,
       buy: qualified.filter((c) => c.direction === "BUY").length,

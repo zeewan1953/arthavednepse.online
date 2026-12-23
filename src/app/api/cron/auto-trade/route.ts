@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { db, execute } from "@/lib/db";
-import { ensureAccount, getHolding, placeOrder, resolveLtpMap, matchOrders } from "@/lib/paper-trading/matcher";
+import { ensureAccount, getHolding, hasOpenTrade, placeOrder, resolveLtpMap, matchOrders } from "@/lib/paper-trading/matcher";
 import { buildStrategyScan, type ScanInput } from "@/lib/strategy-scan";
-import { consensusFromScan } from "@/lib/paper-trading/consensus";
+import { agreementConsensus } from "@/lib/paper-trading/consensus";
 import { listStockSymbols, queryRows } from "@/lib/charting/store";
 
 export const runtime = "nodejs";
@@ -10,6 +10,19 @@ export const dynamic = "force-dynamic";
 
 const HISTORY_DAYS = 250;
 const RISK_PCT = 0.01;
+
+/** Average true range of the last 14 bars (0 when there is not enough data). */
+function atr14(bars: Array<{ h: number; l: number; c: number }>): number {
+  if (bars.length < 2) return 0;
+  const n = Math.min(14, bars.length - 1);
+  let sum = 0;
+  for (let i = bars.length - n; i < bars.length; i++) {
+    const prev = bars[i - 1].c;
+    const b = bars[i];
+    sum += Math.max(b.h - b.l, Math.abs(b.h - prev), Math.abs(b.l - prev));
+  }
+  return sum / n;
+}
 
 function isMarketHours(): boolean {
   const now = new Date();
@@ -37,6 +50,36 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, skipped: "outside market hours" });
   }
 
+  // Loop control: a new run must never start while the last one is still
+  // working. The in-process flag stops double clicks; the database lease
+  // stops two processes (cron + server) from trading at the same time.
+  const shared = globalThis as typeof globalThis & { __autoTradeCronBusy?: boolean };
+  if (shared.__autoTradeCronBusy) {
+    return NextResponse.json({ ok: true, skipped: "previous run still running" });
+  }
+  const leaseKey = `auto-trade:${new Date().toISOString().slice(0, 10)}`;
+  const leaseMs = 10 * 60_000;
+  try {
+    const started = Date.now();
+    const ins = await db.execute({
+      sql: `INSERT OR IGNORE INTO pipeline_run_log (run_date, pipeline, status, rows_written, started_at) VALUES (?, 'auto_trade', 'running', 0, ?)`,
+      args: [leaseKey, started],
+    });
+    if (ins.rowsAffected === 0) {
+      const cur = await db.execute({ sql: "SELECT status, started_at FROM pipeline_run_log WHERE run_date = ?", args: [leaseKey] });
+      const row = cur.rows[0];
+      const since = Number(row?.started_at ?? 0);
+      if (String(row?.status ?? "") === "running" && started - since < leaseMs) {
+        return NextResponse.json({ ok: true, skipped: "previous run still running" });
+      }
+      // A crashed run left a stale lease: take it over.
+      await db.execute({ sql: "UPDATE pipeline_run_log SET status = 'running', started_at = ? WHERE run_date = ?", args: [started, leaseKey] });
+    }
+  } catch {
+    // A missing log table must not stop trading; the in-process flag still holds.
+  }
+  shared.__autoTradeCronBusy = true;
+
   try {
     // Build scan
     const symbols = await listStockSymbols();
@@ -63,8 +106,8 @@ export async function GET(req: Request) {
     }
     const inputs: ScanInput[] = [...bySymbol.entries()].map(([symbol, bars]) => ({ symbol, name: meta.get(symbol)?.name ?? null, bars }));
     const scan = buildStrategyScan(inputs);
-    const consensus = consensusFromScan(scan as any);
-    const qualified = consensus.filter((c) => c.qualified);
+    // Only symbols where EMA Momentum AND Volume Zone Master agree.
+    const qualified = agreementConsensus(scan as any);
 
     const account = await ensureAccount();
     const ltpMap = await resolveLtpMap();
@@ -86,6 +129,9 @@ export async function GET(req: Request) {
       if (q.direction === "BUY") {
         const holding = await getHolding(account.id, q.symbol);
         if (holding && holding.quantity > 0) { results.push({ symbol: q.symbol, action: "skipped", detail: "already holding" }); continue; }
+        // One trade per symbol until it closes: no second pending order while
+        // an order or an open plan for the same symbol still exists.
+        if (await hasOpenTrade(q.symbol)) { results.push({ symbol: q.symbol, action: "skipped", detail: "trade still open" }); continue; }
         const budget = account.cash_balance * RISK_PCT;
         const requestedQty = Math.max(1, Math.floor(budget / ltp));
         const r = await placeOrder(account.id, q.symbol, "BUY", ltp, requestedQty);
@@ -93,14 +139,20 @@ export async function GET(req: Request) {
         // Create trade plan so existing monitor handles SL/targets/trailing
         if (r.ok) {
           const tradeUid = `AUTO-${q.symbol}-${Date.now()}`;
-          const sl = ltp * 0.95;
-          const t1 = ltp * 1.05;
-          const t2 = ltp * 1.10;
-          const t3 = ltp * 1.15;
+          // Risk management from the market itself: the stop and the targets
+          // are set in ATR units, not fixed percentages. The trade risks 1.5
+          // ATR (at least 2%) and the targets sit at 1R, 2R and 3R, so the
+          // trailing stop can take over after the first target.
+          const atr = atr14(bySymbol.get(q.symbol) ?? []);
+          const riskPerShare = Math.max(atr * 1.5, ltp * 0.02);
+          const sl = Math.max(0.01, ltp - riskPerShare);
+          const t1 = ltp + riskPerShare;
+          const t2 = ltp + riskPerShare * 2;
+          const t3 = ltp + riskPerShare * 3;
           await execute(
             `INSERT INTO paper_trade_plan (trade_uid, symbol, entry_price, entry_zone_low, entry_zone_high, stop_loss_initial, stop_loss_current, target1, target2, target3, position_size, risk_amount, lifecycle_status, position_type, created_at, updated_at)
              VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-            [tradeUid, q.symbol, ltp, ltp * 0.995, ltp * 1.005, sl, sl, t1, t2, t3, requestedQty, (ltp - sl) * requestedQty, "BUY_CONFIRMED", "LONG", Date.now(), Date.now()],
+            [tradeUid, q.symbol, ltp, ltp - riskPerShare * 0.25, ltp + riskPerShare * 0.25, sl, sl, t1, t2, t3, requestedQty, riskPerShare * requestedQty, "BUY_CONFIRMED", "LONG", Date.now(), Date.now()],
           ).catch(() => {});
         }
         // Log trigger
@@ -126,5 +178,12 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, scanned: scan.scanned, qualified: qualified.length, triggers: results.length, filled, results, at: Date.now() });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e?.message ?? "Failed" }, { status: 500 });
+  } finally {
+    shared.__autoTradeCronBusy = false;
+    // Release the lease so the next run starts cleanly.
+    await execute(
+      `UPDATE pipeline_run_log SET status = 'completed', completed_at = ? WHERE run_date = ? AND pipeline = 'auto_trade'`,
+      [Date.now(), leaseKey],
+    ).catch(() => {});
   }
 }

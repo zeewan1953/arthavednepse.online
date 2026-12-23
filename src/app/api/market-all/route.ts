@@ -1,6 +1,8 @@
 import { cached } from "@/lib/nepse";
 import { getOhlcMap, getAllStocks } from "@/lib/db";
 import { getDailyBars, listChartSymbols } from "@/lib/charting/store";
+import { classifyInstrument, isOrdinaryShare } from "@/lib/instrument-filter";
+import { jsonCompressed } from "@/lib/http/json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -118,6 +120,15 @@ async function load(): Promise<{
     if (!sym || seen.has(sym)) continue;
     seen.add(sym);
     const kind = kindBySym.get(sym) ?? "stock";
+    const displayName = r.name && r.name !== sym ? r.name : nameBySym.get(sym) ?? r.name ?? sym;
+    // This list shows ordinary shares only. Promoter shares, preference
+    // shares, debentures and mutual funds stay out, but are counted under
+    // their own type so the header totals still add up.
+    if (!isOrdinaryShare(sym, displayName, kind)) {
+      const type = classifyInstrument(sym, displayName, kind);
+      hiddenByKind[type] = (hiddenByKind[type] ?? 0) + 1;
+      continue;
+    }
     const price = r.lastTradedPrice != null && r.lastTradedPrice > 0 ? r.lastTradedPrice : null;
     if (price == null) {
       hiddenByKind[kind] = (hiddenByKind[kind] ?? 0) + 1;
@@ -125,7 +136,7 @@ async function load(): Promise<{
     }
     out.push({
       symbol: sym,
-      name: r.name && r.name !== sym ? r.name : nameBySym.get(sym) ?? r.name ?? sym,
+      name: displayName,
       kind,
       status: "live",
       ltp: price,
@@ -145,18 +156,35 @@ async function load(): Promise<{
     (s) => s.kind === "stock" || s.kind === "mutual_fund" || s.kind === "debenture",
   );
 
+  // One small query per symbol made this route take ~9 s (500 round trips).
+  // The same calls now run 24 at a time: same data, same order, far less wait.
+  const pending = universe
+    .map((s) => String(s.symbol || "").toUpperCase())
+    .filter((sym) => sym && !seen.has(sym));
+  const nowSec = Math.floor(Date.now() / 1000);
+  const barsBySym = new Map<string, Awaited<ReturnType<typeof getDailyBars>>>();
+  const LANES = 24;
+  for (let i = 0; i < pending.length; i += LANES) {
+    const chunk = pending.slice(i, i + LANES);
+    const got = await Promise.all(
+      chunk.map((sym) => getDailyBars(sym, 0, nowSec, 2).catch(() => [])),
+    );
+    chunk.forEach((sym, k) => barsBySym.set(sym, got[k]));
+  }
+
   for (const s of universe) {
     const sym = String(s.symbol || "").toUpperCase();
     if (!sym || seen.has(sym)) continue;
     seen.add(sym);
 
-    let last: Awaited<ReturnType<typeof getDailyBars>> = [];
-    try {
-      const nowSec = Math.floor(Date.now() / 1000);
-      last = await getDailyBars(sym, 0, nowSec, 2);
-    } catch {
-      last = [];
+    const listedName = nameBySym.get(sym) ?? sym;
+    if (!isOrdinaryShare(sym, listedName, s.kind)) {
+      const type = classifyInstrument(sym, listedName, s.kind);
+      hiddenByKind[type] = (hiddenByKind[type] ?? 0) + 1;
+      continue;
     }
+
+    const last = barsBySym.get(sym) ?? [];
     const bar = last.length ? last[last.length - 1] : null;
     const prev = last.length > 1 ? last[last.length - 2] : null;
     const close = bar?.close ?? null;
@@ -201,10 +229,14 @@ async function load(): Promise<{
   };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const payload = await cached("market-all", 30_000, load);
-    return Response.json({ ...payload, source: "live+chartdb" });
+    // ~77 KB: gzip keeps the stock table download small on every host.
+    return jsonCompressed(
+      { ...payload, source: "live+chartdb" },
+      { acceptEncoding: req.headers.get("accept-encoding"), headers: { "cache-control": "no-store" } },
+    );
   } catch (e) {
     return Response.json(
       { error: (e as Error)?.message ?? "Failed to load full market list", data: [], count: 0 },

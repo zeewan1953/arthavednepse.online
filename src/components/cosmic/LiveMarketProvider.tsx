@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { readSnapshot, writeSnapshot } from "@/lib/clientCache";
 import { useMarketStream } from "@/lib/useMarketStream";
+import { getMarketSession, getNPTNow } from "@/lib/market-hours";
 import type { MarketFields } from "@/lib/gateway/market-gateway";
 
 export type LiveSummary = {
@@ -29,6 +30,8 @@ export type LiveSummary = {
   generatedAt?: number;
   syncOk?: boolean;
   syncedAt?: number | null;
+  /** Trade date of the index value shown (e.g. "2026-12-22"). */
+  sessionDate?: string;
 };
 
 type Ctx = {
@@ -45,7 +48,19 @@ const LiveMarketContext = createContext<Ctx>({ summary: null, ok: false, lastUpd
 export const SUMMARY_CACHE_KEY = "market:summary:v1";
 /** Restored summary may be shown for at most this long after a reload. */
 const SUMMARY_CACHE_TTL_MS = 10 * 60_000;
-const POLL_MS = 10_000;
+// The index and breadth come from the socket. This endpoint only adds the
+// heavier summary fields (RSI, ATR, pivots). It refreshes every 10 s while
+// the market is open, so those fields move with the session.
+const POLL_OPEN_MS = 10_000;
+const POLL_CLOSED_MS = 60_000;
+const pollMs = () => {
+  try {
+    const session = getMarketSession(getNPTNow());
+    return session === "open" || session === "pre-open" ? POLL_OPEN_MS : POLL_CLOSED_MS;
+  } catch {
+    return POLL_CLOSED_MS;
+  }
+};
 
 type PersistedSummary = { summary: LiveSummary; savedAt: number };
 
@@ -116,13 +131,23 @@ export function LiveMarketProvider({ children }: { children: React.ReactNode }) 
     };
     void load();
     loadRef.current = load;
-    const id = window.setInterval(load, POLL_MS);
+    // Self-arming timer: each cycle uses the interval for the current session,
+    // so an open market is polled every 10 s and a closed one every 60 s.
+    let timer: number | null = null;
+    const loop = () => {
+      timer = window.setTimeout(async () => {
+        if (!alive) return;
+        await load();
+        if (alive) loop();
+      }, pollMs());
+    };
+    loop();
     const onVis = () => { if (document.visibilityState === "visible") void load(); };
     document.addEventListener("visibilitychange", onVis);
     return () => {
       alive = false;
       ctrl.abort();
-      window.clearInterval(id);
+      if (timer) window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
@@ -138,20 +163,28 @@ export function LiveMarketProvider({ children }: { children: React.ReactNode }) 
   const streamIndexRef = useRef<MarketFields | null>(null);
   // Merge the real-time NEPSE index row from the market stream into the
   // summary so the HUD updates without waiting for the polled endpoint.
+  // Only while the market trades: when it is closed, the stream row is a
+  // stored copy and the summary holds the authoritative last close.
   useEffect(() => {
     const row = stream.rows.get("NEPSE");
     if (!row || row.ltp == null) return;
+    try {
+      const session = getMarketSession(getNPTNow());
+      if (session !== "open" && session !== "pre-open") return;
+    } catch { return; }
     streamIndexRef.current = row;
     setSummary((prev) => {
-      if (!prev) return prev;
+      // Even when the summary request fails (or the market is closed), the
+      // stream row is real stored data, so show it instead of an empty HUD.
+      const base: LiveSummary = prev ?? { generatedAt: Date.now() };
       return {
-        ...prev,
-        nepseIndex: row.ltp ?? prev.nepseIndex,
-        changePct: row.pct ?? prev.changePct,
-        change: (row.ltp != null && row.open != null) ? row.ltp - row.open : prev.change,
-        dayHigh: row.high ?? prev.dayHigh,
-        dayLow: row.low ?? prev.dayLow,
-        previousClose: row.open ?? prev.previousClose,
+        ...base,
+        nepseIndex: row.ltp ?? base.nepseIndex,
+        changePct: row.pct ?? base.changePct,
+        change: (row.ltp != null && row.open != null) ? row.ltp - row.open : base.change,
+        dayHigh: row.high ?? base.dayHigh,
+        dayLow: row.low ?? base.dayLow,
+        previousClose: row.open ?? base.previousClose,
       } as LiveSummary;
     });
     setOk(true);

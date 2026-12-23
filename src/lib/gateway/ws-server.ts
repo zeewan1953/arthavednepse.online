@@ -13,13 +13,14 @@ import "server-only";
  * long-lived process, so it stays off and the client uses the SSE route.
  *
  * Protocol
- *   client -> {"type":"subscribe","symbols":["NABIL"],"since":123}
+ *   client -> {"type":"subscribe","symbols":["NABIL"],"since":123,"channel":"unified"}
  *   client -> {"type":"unsubscribe"}
  *   server -> {"event":"market_snapshot"|"market_delta"|"ping","data":{...}}
  */
 
 import type { WebSocket, WebSocketServer as WsServer } from "ws";
-import { ensureGatewayRunning, replaySince, snapshotMessage, subscribe } from "./market-gateway";
+import { ensureGatewayRunning, replaySince, snapshotMessage, subscribe, MARKET_CHANNELS } from "./market-gateway";
+import type { MarketChannel } from "./market-gateway";
 import { encodeFrame, FIELD_MASK } from "./binary-frame";
 import type { MarketMessage } from "./market-gateway";
 import type { BinaryMarketFields } from "./binary-frame";
@@ -101,7 +102,10 @@ function marketMessageToBinary(event: string, data: unknown): BinaryFrame | null
 
 function send(ws: WebSocket, event: string, data: unknown, id?: number, binary = false) {
   if (ws.readyState !== 1) return;
-  if (binary && (event === "market_snapshot" || event === "market_delta")) {
+  // Binary frames carry the merged board only. A per-source channel is JSON,
+  // because its rows use the same field set but a different channel tag.
+  const onUnified = (data as { channel?: string } | null)?.channel === "unified" || (data as { channel?: string } | null)?.channel == null;
+  if (binary && onUnified && (event === "market_snapshot" || event === "market_delta")) {
     const bf = marketMessageToBinary(event, data);
     if (bf) {
       try { ws.send(encodeFrame(bf)); return; } catch { /* fall through to json */ }
@@ -128,7 +132,10 @@ export async function startMarketWebSocket(): Promise<Started> {
     const { WebSocketServer } = await import("ws");
     const base = Number(process.env.PORT ?? 3000) || 3000;
     const port = Number(process.env.MARKET_WS_PORT ?? base + 1);
-    const server = new WebSocketServer({ port, host: "0.0.0.0" });
+    // Local socket only by default. Set MARKET_WS_HOST=0.0.0.0 when a device on
+    // the LAN must reach it.
+    const host = process.env.MARKET_WS_HOST ?? "127.0.0.1";
+    const server = new WebSocketServer({ port, host });
     const clients = new Set<WebSocket>();
 
     await new Promise<void>((resolve, reject) => {
@@ -142,11 +149,24 @@ export async function startMarketWebSocket(): Promise<Started> {
       clients.add(ws);
       let unsubscribe: (() => void) | null = null;
       let symbols: Set<string> | null = null;
+      let channel: MarketChannel = "unified";
       let alive = true;
       let binary = false;
+      // A socket that never subscribes is closed, so an abandoned tab or a
+      // crashed client cannot hold a connection for ever.
+      const idleTimer = setTimeout(() => {
+        if (!unsubscribe) drop();
+        try {
+          ws.close(1000, "idle");
+        } catch {
+          /* already closed */
+        }
+      }, 60_000);
+      (idleTimer as unknown as { unref?: () => void })?.unref?.();
 
       const drop = () => {
         alive = false;
+        clearTimeout(idleTimer);
         unsubscribe?.();
         unsubscribe = null;
         clients.delete(ws);
@@ -160,30 +180,35 @@ export async function startMarketWebSocket(): Promise<Started> {
           return;
         }
         if (msg.type === "subscribe") {
+          clearTimeout(idleTimer);
           binary = Boolean((msg as { binary?: boolean }).binary);
+          const asked = (msg as { channel?: string }).channel;
+          channel = MARKET_CHANNELS.includes(asked as MarketChannel) ? (asked as MarketChannel) : "unified";
           // One subscription per socket: a new subscribe replaces the old one.
           unsubscribe?.();
           symbols = Array.isArray(msg.symbols) && msg.symbols.length
             ? new Set(msg.symbols.map((s) => String(s).trim().toUpperCase()).filter(Boolean))
             : null;
 
-          const replayed = replaySince(Number(msg.since), symbols);
+          const replayed = replaySince(Number(msg.since), symbols, channel);
           if (replayed && replayed.length) {
             send(ws, "market_delta", {
               type: "market_delta",
               sequence: Number(msg.since),
               timestamp: new Date().toISOString(),
               source: "replay",
+              channel,
               tradeDate: null,
               updates: replayed,
             }, undefined, binary);
           } else {
-            send(ws, "market_snapshot", snapshotMessage(symbols), undefined, binary);
+            send(ws, "market_snapshot", snapshotMessage(symbols, channel), undefined, binary);
           }
 
           // Subscribe after the first frame so no delta can slip through.
           unsubscribe = subscribe({
             symbols,
+            channel,
             send: (event, data, id) => send(ws, event, data, id, binary),
           });
         } else if (msg.type === "unsubscribe") {
@@ -200,7 +225,7 @@ export async function startMarketWebSocket(): Promise<Started> {
         alive = true;
       });
 
-      send(ws, "hello", { ts: Date.now(), protocol: 1 }, undefined, false);
+      send(ws, "hello", { ts: Date.now(), protocol: 1, channels: MARKET_CHANNELS }, undefined, false);
     });
 
     // Heartbeat: a socket that missed two pings is dropped, so a half-open

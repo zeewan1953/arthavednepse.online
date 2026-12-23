@@ -136,7 +136,37 @@ async function fetchLive(): Promise<LiveStock[]> {
   }));
 }
 
-async function fetchIndex(): Promise<IndexInfo | null> {
+async function fetchIndex(): Promise<IndexInfo | null> {
+  // 1) NEPSE's own feed is the authoritative value. The live-sync copy is
+  // second choice: when its ShareHub candle fallback runs it can lag a
+  // session behind, and an older close must never replace a newer one.
+  try {
+    const raw = await cached("nepse-index-direct", 8_000, () =>
+      safeNepseCall(() => getNepse().getNepseIndex(), "NEPSE Index"),
+    );
+    const list = (Array.isArray(raw) ? raw : [raw]) as Array<Record<string, any>>;
+    const idx = list.find((i) => i.index === "NEPSE Index");
+    const current = Number(idx?.currentValue ?? idx?.close ?? 0);
+    if (current > 0) {
+      let change = Number(idx?.change ?? 0);
+      let prevClose = Number(idx?.previousClose ?? 0);
+      if (!Number.isFinite(prevClose) || prevClose <= 0 || Math.abs(prevClose - current) < 0.01) {
+        prevClose = Number.isFinite(change) && change !== 0 ? current - change : current;
+      }
+      if (!Number.isFinite(change) || change === 0) change = current - prevClose;
+      return {
+        currentValue: current,
+        previousClose: prevClose,
+        change: round2(change),
+        changePct: prevClose ? round2((change / prevClose) * 100) : 0,
+        dayHigh: Number(idx?.high ?? 0) || current,
+        dayLow: Number(idx?.low ?? 0) || current,
+        week52High: Number(idx?.fiftyTwoWeekHigh ?? 0),
+        week52Low: Number(idx?.fiftyTwoWeekLow ?? 0),
+      };
+    }
+  } catch { /* try the live-sync copy next */ }
+
   // Prefer the shared live-sync state, which is refreshed every 5s (NEPSE
   // direct API when available, ShareHub 1-min candles otherwise). This keeps
   // the HUD on the same fresh value as the rest of the pipeline instead of
@@ -601,6 +631,13 @@ export async function GET() {
       const [stocks, idx] = await Promise.all([fetchLive(), fetchIndex()]);
       return analyze(stocks, idx, history, atrBars);
     });
+    // Session date of the shown index value: the HUD prints it, so a closed
+    // market reads "close of 2026-12-22" instead of looking like live data.
+    try {
+      const rows = await getIndexDaily("NEPSE Index", 1);
+      const lastRow = rows[rows.length - 1];
+      if (lastRow?.tradeDate) (summary as Record<string, unknown>).sessionDate = lastRow.tradeDate;
+    } catch { /* the HUD simply omits the date */ }
     return NextResponse.json(jsonSafe(summary));
   } catch (err) {
     console.error("NEPSE Summary Error:", err);

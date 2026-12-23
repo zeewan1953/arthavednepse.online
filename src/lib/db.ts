@@ -97,6 +97,29 @@ async function migrateSchema(): Promise<void> {
       updatedAt INTEGER NOT NULL
     )
   `);
+  // One live row per (symbol, source). Every feed upserts here, so the
+  // dashboard can show either a single source channel or one merged view.
+  // The primary key keeps duplicates out: the same symbol from the same
+  // source is always the same row, overwritten in place.
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS market_live (
+      symbol TEXT NOT NULL,
+      source TEXT NOT NULL,
+      ltp REAL,
+      pct REAL,
+      volume REAL,
+      value REAL,
+      open REAL,
+      high REAL,
+      low REAL,
+      tradeDate TEXT,
+      updatedAt INTEGER NOT NULL,
+      PRIMARY KEY (symbol, source)
+    )
+  `);
+  try {
+    await db.execute("CREATE INDEX IF NOT EXISTS idx_market_live_source ON market_live(source, updatedAt DESC)");
+  } catch { /* index may exist */ }
   // All NEPSE stocks for search
   await db.execute(`
     CREATE TABLE IF NOT EXISTS stocks (
@@ -1019,6 +1042,71 @@ export async function getAllStocks(): Promise<StockRow[]> {
     totalTradeQuantity: Number(r.totalTradeQuantity),
   }));
 }
+// ─── Live rows per source (market_live) ──────────────────────────────────
+export type MarketLiveRow = {
+  symbol: string;
+  source: string;
+  ltp: number | null;
+  pct: number | null;
+  volume: number | null;
+  value: number | null;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  tradeDate: string | null;
+  updatedAt: number;
+};
+
+/** Upsert one source's live rows. Same (symbol, source) always overwrites. */
+export async function upsertMarketLive(
+  source: string,
+  rows: Array<Omit<MarketLiveRow, "source" | "updatedAt">>,
+  tradeDate: string | null = null,
+): Promise<number> {
+  if (!rows.length) return 0;
+  const now = Date.now();
+  const statements = rows.map((r) => ({
+    sql: `INSERT INTO market_live(symbol, source, ltp, pct, volume, value, open, high, low, tradeDate, updatedAt)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(symbol, source) DO UPDATE SET
+            ltp=excluded.ltp, pct=excluded.pct, volume=excluded.volume, value=excluded.value,
+            open=excluded.open, high=excluded.high, low=excluded.low,
+            tradeDate=excluded.tradeDate, updatedAt=excluded.updatedAt`,
+    args: [
+      r.symbol, source, r.ltp, r.pct, r.volume, r.value,
+      r.open, r.high, r.low, r.tradeDate ?? tradeDate, now,
+    ],
+  }));
+  await db.batch(statements, "write");
+  return rows.length;
+}
+
+/** All live rows, or only one source's rows. */
+export async function getMarketLive(source?: string): Promise<MarketLiveRow[]> {
+  const r = source
+    ? await db.execute({ sql: "SELECT * FROM market_live WHERE source = ?", args: [source] })
+    : await db.execute("SELECT * FROM market_live");
+  return r.rows.map((row) => ({
+    symbol: String(row.symbol).toUpperCase(),
+    source: String(row.source),
+    ltp: row.ltp == null ? null : Number(row.ltp),
+    pct: row.pct == null ? null : Number(row.pct),
+    volume: row.volume == null ? null : Number(row.volume),
+    value: row.value == null ? null : Number(row.value),
+    open: row.open == null ? null : Number(row.open),
+    high: row.high == null ? null : Number(row.high),
+    low: row.low == null ? null : Number(row.low),
+    tradeDate: row.tradeDate == null ? null : String(row.tradeDate),
+    updatedAt: Number(row.updatedAt),
+  }));
+}
+
+/** Newest write time for one source (0 when it has no rows yet). */
+export async function getMarketLiveStamp(source: string): Promise<number> {
+  const r = await db.execute({ sql: "SELECT MAX(updatedAt) AS ts FROM market_live WHERE source = ?", args: [source] });
+  return Number(r.rows[0]?.ts ?? 0) || 0;
+}
+
 // ─── Floorsheet trades (DB-backed) ────────────────────────────────────────
 export type FsTrade = {
   tradeDate: string;

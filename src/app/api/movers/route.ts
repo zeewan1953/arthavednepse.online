@@ -1,5 +1,7 @@
 import { getNepse, cached, safeNepseCall } from "@/lib/nepse";
 import { getAllStocks } from "@/lib/db";
+import { listChartSymbols } from "@/lib/charting/store";
+import { isOrdinaryShare } from "@/lib/instrument-filter";
 import { fetchMeroLaganiSummary, calcMeroGainers, calcMeroLosers, calcMeroPercent } from "@/lib/merolagani";
 
 export const runtime = "nodejs";
@@ -119,8 +121,30 @@ async function getMoversFromDb(): Promise<MoversResp> {
   return { gainers, losers, turnover, volume, transactions, source: "database" };
 }
 
+/**
+ * Movers show ordinary shares only. Instrument kind comes from the chart DB,
+ * so a debenture like EBLD91 never appears as a "top gainer".
+ */
+async function ordinaryOnly(): Promise<(symbol: string) => boolean> {
+  const map = new Map<string, { name: string; kind: string }>();
+  try {
+    for (const s of await listChartSymbols(5000)) {
+      const sym = String(s.symbol ?? "").toUpperCase();
+      if (sym) map.set(sym, { name: String(s.name ?? ""), kind: String(s.kind ?? "") });
+    }
+  } catch {
+    /* no universe: fall back to the name rule alone */
+  }
+  return (symbol: string) => {
+    const m = map.get(symbol.toUpperCase());
+    return isOrdinaryShare(symbol, m?.name ?? null, m?.kind ?? null);
+  };
+}
+
 export async function GET() {
-  const data = await cached("movers-all", 30_000, async () => {
+  // 10 s server cache while the poll is 15 s: the client sees a fresh set on
+  // almost every request, and the upstream feed is never hammered.
+  const data = await cached("movers-all", 10_000, async () => {
     // 1. Try MeroLagani first (real NEPSE data)
     const meroMovers = await fetchMoversFromMeroLagani();
     if (meroMovers) return meroMovers;
@@ -158,5 +182,14 @@ export async function GET() {
       return { gainers: [], losers: [], turnover: [], volume: [], transactions: [], source: "empty" };
     }
   });
-  return Response.json(data);
+  const keep = await ordinaryOnly();
+  const filtered = {
+    ...data,
+    gainers: data.gainers.filter((m) => keep(m.symbol)),
+    losers: data.losers.filter((m) => keep(m.symbol)),
+    turnover: data.turnover.filter((m) => keep(m.symbol)),
+    volume: data.volume.filter((m) => keep(m.symbol)),
+    transactions: data.transactions.filter((m) => keep(m.symbol)),
+  };
+  return Response.json(filtered);
 }

@@ -3,6 +3,7 @@ import { saveLiveSnapshot, getOhlcMap, getAllStocks, syncMeroOhlcv, saveStocks }
 import { fetchMeroLaganiSummary, calcMeroPercent } from "@/lib/merolagani";
 import { syncLiveOnce } from "@/lib/live-sync";
 import type { LiveMarketData, Security } from "@rumess/nepse-api";
+import { jsonCompressed } from "@/lib/http/json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -202,10 +203,15 @@ async function loadAll(): Promise<{ rows: LiveMarketData[]; source: string }> {
   return { rows: [], source: "empty" };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const { rows, source } = await cached("live", 1_000, loadAll);
-    return Response.json({ data: rows, count: rows.length, source });
+    // 177 KB uncompressed: gzip cuts it to about a tenth in dev and on hosts
+    // that do not compress API routes. Market data is never cached.
+    return jsonCompressed(
+      { data: rows, count: rows.length, source },
+      { acceptEncoding: req.headers.get("accept-encoding"), headers: { "cache-control": "no-store" } },
+    );
   } catch (e) {
     return Response.json(
       { error: (e as Error)?.message ?? "Failed to load live market" },

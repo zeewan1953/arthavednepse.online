@@ -3,6 +3,8 @@ export type Plan = {
   entryZoneLow: number | null;
   entryZoneHigh: number | null;
   stopLossCurrent: number;
+  stopLossInitial?: number;
+  positionSize?: number;
   breakEven: number | null;
   trailingStop: number | null;
   target1: number | null;
@@ -32,7 +34,7 @@ export function evaluateTransition(plan: Plan, price: number, hasIntraday: boole
     return { newStatus: "STOP_LOSS_HIT", eventType: "SL_HIT", reason: "price <= active stop", slType: plan.trailingStop ? "TRAILING" : "CURRENT" };
   }
   // Targets
-  if (plan.target3 != null && price >= plan.target3 && (st === "ACTIVE" || st === "TRAILING_ACTIVE" || st === "BREAK_EVEN")) {
+  if (plan.target3 != null && price >= plan.target3 && (st === "ACTIVE" || st === "TRAILING_ACTIVE" || st === "BREAK_EVEN" || st === "TARGET_2_HIT")) {
     return { newStatus: "TARGET_3_HIT", eventType: "T3_HIT", reason: "price >= T3" };
   }
   if (plan.target2 != null && price >= plan.target2 && (st === "ACTIVE" || st === "TRAILING_ACTIVE" || st === "BREAK_EVEN")) {
@@ -45,9 +47,17 @@ export function evaluateTransition(plan: Plan, price: number, hasIntraday: boole
   if (st === "TARGET_1_HIT") {
     return { newStatus: "BREAK_EVEN", eventType: "BREAK_EVEN_APPLIED", reason: "T1 hit -> SL to entry" };
   }
-  // Trailing after T2
-  if (st === "TARGET_2_HIT") {
-    return { newStatus: "TRAILING_ACTIVE", eventType: "TRAILING_UPDATED", reason: "T2 hit -> trailing active" };
+  // Trailing stop from T1 onward. The stop follows the price, never moves
+  // back, and only steps up when it gains at least a quarter of the risk.
+  if (st === "BREAK_EVEN" || st === "TRAILING_ACTIVE" || st === "TARGET_2_HIT") {
+    const risk = plan.entryPrice - (plan.stopLossInitial ?? plan.stopLossCurrent);
+    if (risk > 0 && price >= plan.entryPrice + risk) {
+      const floor = Math.max(plan.trailingStop ?? 0, plan.breakEven ?? plan.entryPrice, plan.stopLossCurrent);
+      const candidate = price - risk * 0.5;
+      if (candidate >= floor + risk * 0.25) {
+        return { newStatus: "TRAILING_ACTIVE", eventType: "TRAILING_UPDATED", reason: "new high -> trailing stop up", slType: "TRAILING" };
+      }
+    }
   }
   return null;
 }

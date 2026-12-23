@@ -185,7 +185,7 @@ export default function NotificationBell() {
             >
               ⚙️ Manage Alerts →
             </button>
-            <button 
+            <button
               onClick={() => {
                 setIsOpen(false);
                 router.push('/alerts');
@@ -193,6 +193,15 @@ export default function NotificationBell() {
               className="w-full text-xs text-muted hover:text-foreground font-medium py-2 rounded-lg hover:bg-surface-2 transition-colors"
             >
               📋 View All Alerts
+            </button>
+            <button
+              onClick={() => {
+                setIsOpen(false);
+                router.push('/news');
+              }}
+              className="w-full text-xs text-muted hover:text-foreground font-medium py-2 rounded-lg hover:bg-surface-2 transition-colors"
+            >
+              📰 View News
             </button>
           </div>
         </div>

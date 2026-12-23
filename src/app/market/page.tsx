@@ -21,7 +21,10 @@ export default function MarketPage() {
     setMounted(true);
   }, []);
 
-  const live = usePersistentPoll<{ data: LiveMarketData[]; count: number }>("/api/live", 2_000);
+  // 177 KB per response: 2 s polling sent ~88 copies a minute to every tab.
+  // The source updates every 30 s, so 15 s is enough; the dashboard still uses
+  // the socket for tick-level changes.
+  const live = usePersistentPoll<{ data: LiveMarketData[]; count: number }>("/api/live", 15_000);
   const all = usePoll<MarketAllResp>("/api/market-all", 60_000);
 
   const allData = all.data?.data;

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { perfMark } from "@/lib/telemetry/timing";
 import { parseMarketFrame, parseMarketBuffer } from "@/lib/marketFrameWorker";
 import { binaryFrameToMarketMessage } from "@/lib/gateway/binary-frame";
+import type { MarketChannel } from "@/lib/gateway/market-gateway";
 import {
   MARKET_CACHE_MAX_AGE_MS,
   readMarketCache,
@@ -45,6 +46,16 @@ const INITIAL: MarketStreamState = {
 export const STALE_AFTER_MS = 90_000;
 /** Give up waiting for the WebSocket and use SSE. */
 const WS_OPEN_TIMEOUT_MS = 4000;
+/** An open socket that says nothing for this long is treated as dead. */
+const DEAD_AFTER_MS = 45_000;
+/**
+ * Delta batching: new rows are applied to the state at once, but the screen
+ * is re-rendered at most this often. A busy tick stream no longer forces a
+ * render on every message; the user sees a steady, readable update.
+ */
+// The board is batched, not rendered per tick. 250 ms keeps the HUD close to
+// the socket without re-rendering the page hundreds of times a minute.
+const FLUSH_MS = 250;
 const BACKOFF_MS = [1000, 2000, 4000, 8000, 16000, 30000];
 
 type Listener = (state: MarketStreamState) => void;
@@ -52,6 +63,8 @@ type Listener = (state: MarketStreamState) => void;
 type Conn = {
   key: string;
   symbols: string[] | null;
+  /** "unified" = merged board; a feed name = that feed only. */
+  channel: MarketChannel;
   es: EventSource | null;
   ws: WebSocket | null;
   state: MarketStreamState;
@@ -65,10 +78,39 @@ type Conn = {
   hydrating: boolean;
   closedByUs: boolean;
   parseChain: Promise<void>;
+  flushTimer: ReturnType<typeof setTimeout> | null;
 };
 
 // One connection per distinct symbol set, shared by every hook in the page.
 const connections = new Map<string, Conn>();
+
+/**
+ * One app-wide view of the merged board, readable outside React.
+ *
+ * Pages that still call usePoll("/api/live") read this instead of making
+ * their own HTTP request, so one socket feeds every surface. Nothing is
+ * fetched here: this only mirrors the state the stream already has.
+ */
+let unifiedState: MarketStreamState | null = null;
+const stateListeners = new Set<(state: MarketStreamState) => void>();
+
+export function getUnifiedStreamState(): MarketStreamState | null {
+  return unifiedState;
+}
+
+/** True when the socket is up and holds rows, so a poll is unnecessary. */
+export function isMarketStreamLive(): boolean {
+  return Boolean(unifiedState?.connected && unifiedState.rows.size > 0);
+}
+
+/** Subscribe to every merged-board change. Calls back once with the current state. */
+export function subscribeUnifiedStream(cb: (state: MarketStreamState) => void): () => void {
+  stateListeners.add(cb);
+  if (unifiedState) cb(unifiedState);
+  return () => {
+    stateListeners.delete(cb);
+  };
+}
 let visibilityBound = false;
 let restFallbackBound = false;
 function ensureRestFallback() {
@@ -77,7 +119,22 @@ function ensureRestFallback() {
   const timer = setInterval(async () => {
     for (const conn of connections.values()) {
       if (!conn.listeners.size) continue;
+      // Dead-connection check: an open socket that has been silent for too
+      // long is closed here, and the normal backoff path opens a new one.
+      if (conn.ws && conn.ws.readyState === WebSocket.OPEN) {
+        const last = conn.state.lastMessageAt ?? 0;
+        if (last && Date.now() - last > DEAD_AFTER_MS) {
+          try {
+            conn.ws.close();
+          } catch {
+            /* ignore */
+          }
+        }
+        continue;
+      }
       if (conn.state.connected) continue;
+      // Only the merged board has a REST fallback endpoint.
+      if (conn.channel !== "unified") continue;
       // Only poll if disconnected for a while.
       const last = conn.state.lastMessageAt ?? 0;
       if (last && Date.now() - last < 30_000) continue;
@@ -112,15 +169,39 @@ function ensureRestFallback() {
 /** Cached port lookup, so the page asks for it at most once. */
 let wsPortPromise: Promise<number | null> | null = null;
 
-function keyFor(symbols: string[] | null): string {
-  return symbols && symbols.length ? [...symbols].sort().join(",") : "*";
+function keyFor(symbols: string[] | null, channel: MarketChannel): string {
+  const list = symbols && symbols.length ? [...symbols].sort().join(",") : "*";
+  return `${channel}|${list}`;
 }
 
 function emit(conn: Conn) {
+  if (conn.flushTimer) {
+    clearTimeout(conn.flushTimer);
+    conn.flushTimer = null;
+  }
   for (const l of conn.listeners) l(conn.state);
+  if (conn.channel === "unified") {
+    unifiedState = conn.state;
+    for (const cb of stateListeners) cb(conn.state);
+  }
+}
+
+/** Deliver the latest state once per FLUSH_MS, not once per message. */
+function scheduleEmit(conn: Conn) {
+  if (conn.flushTimer) return;
+  conn.flushTimer = setTimeout(() => {
+    conn.flushTimer = null;
+    for (const l of conn.listeners) l(conn.state);
+    if (conn.channel === "unified") {
+      unifiedState = conn.state;
+      for (const cb of stateListeners) cb(conn.state);
+    }
+  }, FLUSH_MS);
 }
 
 function scheduleSave(conn: Conn) {
+  // The IndexedDB cache holds the merged board only.
+  if (conn.channel !== "unified") return;
   if (conn.saveTimer) return;
   conn.saveTimer = setTimeout(() => {
     conn.saveTimer = null;
@@ -163,13 +244,16 @@ function applyDeltas(conn: Conn, updates: Array<{ symbol: string; changes: Parti
     rows.set(u.symbol, { ...(prev ?? {}), ...u.changes } as MarketFields);
   }
   conn.state = { ...conn.state, rows, sequence: Math.max(conn.state.sequence, sequence || 0) };
-  emit(conn);
+  // Batched: the state is ready now, the screen updates on the next flush.
+  scheduleEmit(conn);
   scheduleSave(conn);
   done();
 }
 
 function handleFrame(conn: Conn, event: string, data: any) {
   const done = perfMark(`client.frame.${event}`);
+  // A socket carries one channel. Ignore anything tagged for another.
+  if (data?.channel && data.channel !== conn.channel) { done(); return; }
   if (event === "market_snapshot") {
     conn.state = { ...conn.state, connected: true, lastMessageAt: Date.now() };
     applySnapshot(conn, data?.rows ?? {}, Number(data?.sequence) || 0, data?.tradeDate ?? null, String(data?.source ?? ""), data?.lastSourceChangeAt ?? null);
@@ -229,7 +313,7 @@ function closeSockets(conn: Conn) {
 
 function resubscribe(conn: Conn) {
   if (conn.ws && conn.ws.readyState === WebSocket.OPEN) {
-    conn.ws.send(JSON.stringify({ type: "subscribe", symbols: conn.symbols, since: conn.state.sequence, binary: true }));
+    conn.ws.send(JSON.stringify({ type: "subscribe", symbols: conn.symbols, since: conn.state.sequence, channel: conn.channel, binary: conn.channel === "unified" }));
   } else if (conn.es) {
     // SSE: reopen with the last sequence so the server replays the gap.
     conn.es.close();
@@ -257,6 +341,7 @@ function scheduleRetry(conn: Conn) {
 function connectSse(conn: Conn) {
   if (conn.es || typeof EventSource === "undefined") return;
   const qs = new URLSearchParams();
+  qs.set("channel", conn.channel);
   if (conn.symbols?.length) qs.set("symbols", conn.symbols.join(","));
   if (conn.state.sequence > 0) qs.set("since", String(conn.state.sequence));
   const es = new EventSource(`/api/stream/market${qs.toString() ? `?${qs}` : ""}`);
@@ -316,7 +401,7 @@ function connectWs(conn: Conn, port: number) {
     conn.attempt = 0;
     conn.state = { ...conn.state, connected: true, lastMessageAt: Date.now(), transport: "websocket" };
     emit(conn);
-    ws.send(JSON.stringify({ type: "subscribe", symbols: conn.symbols, since: conn.state.sequence, binary: true }));
+    ws.send(JSON.stringify({ type: "subscribe", symbols: conn.symbols, since: conn.state.sequence, channel: conn.channel, binary: conn.channel === "unified" }));
   };
   ws.onmessage = (e) => {
     const data = e.data;
@@ -397,6 +482,7 @@ function onVisibility() {
 }
 
 async function hydrate(conn: Conn) {
+  if (conn.channel !== "unified") return;
   if (conn.hydrating || conn.state.rows.size > 0) return;
   conn.hydrating = true;
   try {
@@ -421,13 +507,14 @@ async function hydrate(conn: Conn) {
   }
 }
 
-function getConn(symbols: string[] | null): Conn {
-  const key = keyFor(symbols);
+function getConn(symbols: string[] | null, channel: MarketChannel): Conn {
+  const key = keyFor(symbols, channel);
   let conn = connections.get(key);
   if (!conn) {
     conn = {
       key,
       symbols,
+      channel,
       es: null,
       ws: null,
       state: INITIAL,
@@ -441,6 +528,7 @@ function getConn(symbols: string[] | null): Conn {
       hydrating: false,
       closedByUs: false,
       parseChain: Promise.resolve(),
+      flushTimer: null,
     };
     connections.set(key, conn);
   }
@@ -461,15 +549,19 @@ function getConn(symbols: string[] | null): Conn {
  *   A gap on the full stream triggers a fresh snapshot.
  * - The connection closes while the tab is hidden and reopens when it returns.
  */
-export function useMarketStream(symbols?: string[] | null): MarketStreamState & {
+export function useMarketStream(
+  symbols?: string[] | null,
+  channel: MarketChannel = "unified",
+): MarketStreamState & {
   getRow: (symbol: string) => MarketFields | null;
 } {
-  const symbolKey = keyFor(symbols ?? null);
+  const symbolKey = keyFor(symbols ?? null, channel);
   const [state, setState] = useState<MarketStreamState>(INITIAL);
 
   useEffect(() => {
-    const list = symbolKey === "*" ? null : symbolKey.split(",");
-    const conn = getConn(list);
+    const listKey = symbolKey.slice(symbolKey.indexOf("|") + 1);
+    const list = listKey === "*" ? null : listKey.split(",");
+    const conn = getConn(list, channel);
     const listener: Listener = (s) => setState(s);
     conn.listeners.add(listener);
     listener(conn.state);
@@ -489,7 +581,7 @@ export function useMarketStream(symbols?: string[] | null): MarketStreamState & 
       // A shared connection stays open for the other components.
       if (!conn.listeners.size) disconnect(conn);
     };
-  }, [symbolKey]);
+  }, [symbolKey, channel]);
 
   const getRow = useCallback(
     (symbol: string) => state.rows.get(symbol.toUpperCase()) ?? null,
