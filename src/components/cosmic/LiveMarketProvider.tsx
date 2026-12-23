@@ -75,7 +75,6 @@ export function LiveMarketProvider({ children }: { children: React.ReactNode }) 
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [stale, setStale] = useState(false);
   const loadRef = useRef<(() => void) | null>(null);
-  const lastTriggerRef = useRef<number>(0);
 
   useEffect(() => {
     let alive = true;
@@ -152,14 +151,6 @@ export function LiveMarketProvider({ children }: { children: React.ReactNode }) 
     };
   }, []);
 
-  useEffect(() => {
-    if (!stream.lastMessageAt) return;
-    const now = Date.now();
-    if (now - lastTriggerRef.current < 5_000) return;
-    lastTriggerRef.current = now;
-    loadRef.current?.();
-  }, [stream.lastMessageAt]);
-
   const streamIndexRef = useRef<MarketFields | null>(null);
   // Merge the real-time NEPSE index row from the market stream into the
   // summary so the HUD updates without waiting for the polled endpoint.
@@ -173,18 +164,35 @@ export function LiveMarketProvider({ children }: { children: React.ReactNode }) 
       if (session !== "open" && session !== "pre-open") return;
     } catch { return; }
     streamIndexRef.current = row;
+    // Only publish a new summary object when a displayed value really changed.
+    // Without this guard the context re-rendered the HUD on every 250 ms
+    // socket flush, which is wasted work when the tick did not move.
     setSummary((prev) => {
-      // Even when the summary request fails (or the market is closed), the
-      // stream row is real stored data, so show it instead of an empty HUD.
-      const base: LiveSummary = prev ?? { generatedAt: Date.now() };
+      if (!prev) return { generatedAt: Date.now(), nepseIndex: row.ltp ?? undefined } as LiveSummary;
+      const nextIndex = row.ltp ?? prev.nepseIndex;
+      const nextPct = row.pct ?? prev.changePct;
+      const nextChange = (row.ltp != null && row.open != null) ? row.ltp - row.open : prev.change;
+      const nextHigh = row.high ?? prev.dayHigh;
+      const nextLow = row.low ?? prev.dayLow;
+      const nextPrev = row.open ?? prev.previousClose;
+      if (
+        nextIndex === prev.nepseIndex &&
+        nextPct === prev.changePct &&
+        nextChange === prev.change &&
+        nextHigh === prev.dayHigh &&
+        nextLow === prev.dayLow &&
+        nextPrev === prev.previousClose
+      ) {
+        return prev;
+      }
       return {
-        ...base,
-        nepseIndex: row.ltp ?? base.nepseIndex,
-        changePct: row.pct ?? base.changePct,
-        change: (row.ltp != null && row.open != null) ? row.ltp - row.open : base.change,
-        dayHigh: row.high ?? base.dayHigh,
-        dayLow: row.low ?? base.dayLow,
-        previousClose: row.open ?? base.previousClose,
+        ...prev,
+        nepseIndex: nextIndex,
+        changePct: nextPct,
+        change: nextChange,
+        dayHigh: nextHigh,
+        dayLow: nextLow,
+        previousClose: nextPrev,
       } as LiveSummary;
     });
     setOk(true);

@@ -638,7 +638,12 @@ export async function GET() {
       const lastRow = rows[rows.length - 1];
       if (lastRow?.tradeDate) (summary as Record<string, unknown>).sessionDate = lastRow.tradeDate;
     } catch { /* the HUD simply omits the date */ }
-    return NextResponse.json(jsonSafe(summary));
+    // Public market data: let Vercel's edge serve it to every user for a few
+    // seconds. This is not personalized, so shared caching is safe and stops
+    // each tab from recomputing the same summary.
+    return NextResponse.json(jsonSafe(summary), {
+      headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" },
+    });
   } catch (err) {
     console.error("NEPSE Summary Error:", err);
     return NextResponse.json({ error: "Analysis failed" }, { status: 500 });

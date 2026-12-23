@@ -191,5 +191,9 @@ export async function GET() {
     volume: data.volume.filter((m) => keep(m.symbol)),
     transactions: data.transactions.filter((m) => keep(m.symbol)),
   };
-  return Response.json(filtered);
+  // Public data only: short shared cache at the edge, with a background
+  // refresh window. Authenticated/user data never passes through here.
+  return Response.json(filtered, {
+    headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=45" },
+  });
 }

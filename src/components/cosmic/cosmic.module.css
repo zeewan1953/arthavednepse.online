@@ -162,18 +162,13 @@
 
   background-size: 300px 240px, 380px 300px, 420px 280px, 340px 320px, 460px 360px, 320px 260px, 400px 320px, 440px 280px, 360px 340px, 480px 380px, 300px 280px, 520px 420px, 440px 360px, 360px 300px;
 
-  animation: starTwinkle 5.5s ease-in-out infinite alternate;
+  animation: none;
 
 }
 
+/* Static presentation: no twinkle loop (kept as a no-op for older markup). */
 @keyframes starTwinkle {
-
-  0% { opacity: 0.5; }
-
-  50% { opacity: 0.95; }
-
-  100% { opacity: 0.65; }
-
+  0%, 100% { opacity: 0.8; }
 }
 
 
@@ -186,13 +181,15 @@
 
   border-radius: 50%;
 
-  filter: blur(64px);
+  /* The gradient is already soft; a 64px blur on three large layers forced
+     expensive repaints on every table/tab update. */
+  filter: none;
 
   pointer-events: none;
 
   z-index: 0;
 
-  will-change: transform, opacity;
+  will-change: auto;
 
   mix-blend-mode: screen;
 
@@ -200,9 +197,11 @@
 
 .nebulaA {
 
-  width: 62%;
+  /* Fixed size, not % of the section: the section grows as market panels
+     load, and a resizing decorative layer counted as layout shift. */
+  width: min(62vw, 560px);
 
-  height: 62%;
+  height: min(62vw, 560px);
 
   left: -14%;
 
@@ -210,15 +209,15 @@
 
   background: radial-gradient(circle at 50% 50%, rgba(118, 84, 214, 0.5), rgba(70, 60, 180, 0.22) 48%, transparent 72%);
 
-  animation: nebulaDriftA 42s ease-in-out infinite alternate;
+  animation: none;
 
 }
 
 .nebulaB {
 
-  width: 56%;
+  width: min(56vw, 520px);
 
-  height: 58%;
+  height: min(58vw, 540px);
 
   right: -12%;
 
@@ -226,15 +225,15 @@
 
   background: radial-gradient(circle at 50% 50%, rgba(85, 221, 244, 0.34), rgba(100, 141, 255, 0.2) 46%, transparent 72%);
 
-  animation: nebulaDriftB 50s ease-in-out infinite alternate;
+  animation: none;
 
 }
 
 .nebulaC {
 
-  width: 70%;
+  width: min(70vw, 640px);
 
-  height: 58%;
+  height: min(58vw, 540px);
 
   left: 16%;
 
@@ -242,7 +241,7 @@
 
   background: radial-gradient(circle at 50% 50%, rgba(100, 141, 255, 0.34), rgba(118, 84, 214, 0.2) 45%, transparent 72%);
 
-  animation: nebulaDriftC 58s ease-in-out infinite alternate;
+  animation: none;
 
 }
 
@@ -406,11 +405,11 @@
 
   padding: 2px;
 
-  perspective: 900px;
+  perspective: none;
 
-  transform-style: preserve-3d;
+  transform-style: flat;
 
-  transform: rotateX(calc(var(--my, 0) * -3.5deg)) rotateY(calc(var(--mx, 0) * 3.5deg));
+  transform: none;
 
   transition: transform 160ms ease-out;
 
@@ -440,7 +439,7 @@
 
   transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 0.75, 0.2, 1), filter 0.25s ease;
 
-  transform: translate3d(calc(var(--mx, 0) * -5px * var(--depth, 1)), calc(var(--my, 0) * -4px * var(--depth, 1)), 0);
+  transform: none;
 
 }
 
@@ -1780,9 +1779,9 @@
 
   box-shadow: 0 8px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
 
-  transform: translateZ(20px) rotateY(0deg);
+  transform: none;
 
-  transform-style: preserve-3d;
+  transform-style: flat;
 
   transition: transform 200ms ease, box-shadow 200ms ease;
 
@@ -1790,7 +1789,7 @@
 
 .glassPanel:hover {
 
-  transform: translateZ(30px);
+  transform: none;
 
   box-shadow: 0 12px 32px rgba(56,189,248,0.25), inset 0 1px 0 rgba(255,255,255,0.12);
 

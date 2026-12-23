@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import Starfield from "./Starfield";
 import { COSMIC_PLANETS, type PlanetKey } from "./planets";
 import type { UniverseStats } from "./universeStats";
 import MarketIntelligenceHud from "./MarketIntelligenceHud";
@@ -54,22 +53,27 @@ function MoversPanel({ movers }: { movers?: MoversResp | null }) {
 export default function CosmicUniverse({ movers }: { initialStats?: UniverseStats; movers?: MoversResp | null }) {
   const router = useRouter();
   const timer = useRef<number | null>(null);
-  const grid = useRef<HTMLDivElement>(null);
+  // Prefetch is useful, but doing it inside the hover event delays the click
+  // response. Wait for a short quiet moment instead.
+  const prefetchTimer = useRef<number | null>(null);
+  const prefetchSoon = useCallback((href: string) => {
+    if (prefetchTimer.current !== null) window.clearTimeout(prefetchTimer.current);
+    prefetchTimer.current = window.setTimeout(() => {
+      prefetchTimer.current = null;
+      router.prefetch(href);
+    }, 350);
+  }, [router]);
   const [selected, setSelected] = useState<PlanetKey | null>(null);
-  const [reduced, setReduced] = useState(false);
   const [now, setNow] = useState(() => new Date());
-  const motion = !reduced;
+  // 3D motion is permanently off: the cosmic scene is a static presentation.
+  const motion = false;
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(t);
-  }, []);
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => { media.removeEventListener("change", update); if (timer.current !== null) window.clearTimeout(timer.current); };
+    return () => {
+      clearInterval(t);
+      if (prefetchTimer.current !== null) window.clearTimeout(prefetchTimer.current);
+    };
   }, []);
   const cancel = useCallback(() => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -83,23 +87,16 @@ export default function CosmicUniverse({ movers }: { initialStats?: UniverseStat
     return () => window.removeEventListener("keydown", onKey);
   }, [selected, cancel]);
   function open(key: PlanetKey) {
+    if (prefetchTimer.current !== null) {
+      window.clearTimeout(prefetchTimer.current);
+      prefetchTimer.current = null;
+    }
     const p = COSMIC_PLANETS.find(item => item.key === key);
     if (!p || selected) return;
     router.push(p.href);
   }
-  function move(e: React.PointerEvent<HTMLDivElement>) {
-    if (!motion || e.pointerType !== "mouse" || !grid.current) return;
-    const r = grid.current.getBoundingClientRect();
-    grid.current.style.setProperty("--mx", String(Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2))));
-    grid.current.style.setProperty("--my", String(Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2))));
-  }
-  function resetParallax() {
-    grid.current?.style.setProperty("--mx", "0");
-    grid.current?.style.setProperty("--my", "0");
-  }
   return <section className={styles.cosmic + (selected ? " " + styles.zooming : "")} data-motion={motion ? "on" : "off"} style={{ "--star-intensity": 0.35 } as CSSProperties} aria-label="ARTHAVED NEPSE market universe">
     <div className={styles.starCss} aria-hidden="true" />
-    <Starfield className={styles.starfield} motion={motion} />
     <div className={styles.nebula + " " + styles.nebulaA} aria-hidden="true" />
     <div className={styles.nebula + " " + styles.nebulaB} aria-hidden="true" />
     <div className={styles.nebula + " " + styles.nebulaC} aria-hidden="true" />
@@ -122,10 +119,11 @@ export default function CosmicUniverse({ movers }: { initialStats?: UniverseStat
       <div className={styles.mainRow}>
         <section className={styles.centerCol} aria-label="Planet navigation">
           <div className={styles.planetHeading}><span className={styles.cardEyebrow}>EXPLORE</span><h3>Planet navigation</h3><p>Choose a planet to open its workspace.</p></div>
-          <div ref={grid} className={styles.grid} onPointerMove={move} onPointerLeave={resetParallax}>
+          <div className={styles.grid}>
             {COSMIC_PLANETS.map(p => <div key={p.key} className={styles.slot + (selected === p.key ? " " + styles.slotSelected : "")} style={{ "--accent": p.accent } as CSSProperties}>
               <button type="button" className={styles.planetTile} onClick={() => open(p.key)} disabled={!!selected && selected !== p.key} aria-label={p.name + " — " + p.label + ". Open workspace."}
-                onFocus={() => router.prefetch(p.href)} onPointerEnter={e => { if (e.pointerType === "mouse") router.prefetch(p.href); }}>
+                onFocus={() => router.prefetch(p.href)} onPointerEnter={e => { if (e.pointerType === "mouse") prefetchSoon(p.href); }}
+                onPointerLeave={() => { if (prefetchTimer.current !== null) { window.clearTimeout(prefetchTimer.current); prefetchTimer.current = null; } }}>
                 <span className={styles.planetBtn} aria-hidden="true"><span className={styles.halo} /><span className={styles.orb}><span className={styles.orbInner}>
                   <PlanetCanvas planet={p.key} className={styles.canvasHost} motion={motion} />
                 </span></span></span>

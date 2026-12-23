@@ -4,6 +4,7 @@ import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import WebVitalsReporter from "@/components/WebVitalsReporter";
 import { ThemeProvider } from "@/lib/ThemeProvider";
 import { AuthProvider } from "@/lib/useAuth";
 import { NotificationProvider } from "@/lib/NotificationContext";
@@ -97,6 +98,7 @@ export default function RootLayout({
             offline shell work from the very first visit (API data is never
             cached by the worker). */}
         <ServiceWorkerRegister />
+        <WebVitalsReporter />
         <QueryProvider>
         <ThemeProvider>
           <AuthProvider>

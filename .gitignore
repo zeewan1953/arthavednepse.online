@@ -80,6 +80,9 @@ __pycache__/
 *.zip
 *.png
 
+# TradingView Advanced Charts ships a few UI PNGs; they are vendored assets.
+!public/charting_library/**/*.png
+
 .vercel
 .env*
 

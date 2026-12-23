@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunktradingview=self.webpackChunktradingview||[]).push([[5652],{519697(e,a,i){i.d(a,{HammerJS:()=>r.a});var n=i(172141),r=i.n(n)}}]);

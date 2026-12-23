@@ -2,6 +2,8 @@
 //
 // Cache policy (browser cache only — this is NOT the CDN cache):
 //   • /_next/static/*   → content-hashed build output: cache-first, immutable.
+//   • /charting_library/* → chart assets: cache-first, so the chart opens
+//                         instantly on the next visit and works offline.
 //   • same-origin images → stale-while-revalidate so the shell paints fast.
 //   • page documents    → network-first (current deployment, current data);
 //                         offline.html is shown only when the network fails.
@@ -12,7 +14,7 @@
 //
 // A new VERSION deletes every older cache in `activate`, so a deployment can
 // never run with assets from an older build.
-const VERSION = "v2-2026-12-21";
+const VERSION = "v3-2026-12-24";
 const STATIC_CACHE = `arthaved-static-${VERSION}`;
 const IMAGE_CACHE = `arthaved-images-${VERSION}`;
 const SHELL_CACHE = `arthaved-shell-${VERSION}`;
@@ -57,6 +59,10 @@ self.addEventListener("activate", (event) => {
 
 function isStatic(url) {
   return url.pathname.startsWith("/_next/static/");
+}
+
+function isChartLibrary(url) {
+  return url.pathname.startsWith("/charting_library/");
 }
 
 function isImage(url, request) {
@@ -121,7 +127,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (isStatic(url)) {
+  if (isStatic(url) || isChartLibrary(url)) {
     event.respondWith(cacheFirst(request, STATIC_CACHE));
     return;
   }
