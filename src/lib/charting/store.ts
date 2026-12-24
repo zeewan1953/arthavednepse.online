@@ -538,11 +538,11 @@ export async function getDailyBars(
 /** All stored corporate actions for one symbol, oldest first. Used for
  *  adjusted chart prices. Returns [] when the table is absent/empty. */
 export async function getCorporateActions(symbol: string): Promise<
-  Array<{ exDate: string; action: string; ratioPct: number | null; cashPerShare: number | null; factor: number }>
+  Array<{ exDate: string; action: string; ratioPct: number | null; cashPerShare: number | null; rightPrice: number | null; factor: number }>
 > {
   try {
     const rows = (await query(
-      "SELECT ex_date, action, ratio_pct, cash_per_share, factor FROM corporate_actions WHERE symbol = ? ORDER BY ex_date ASC, action ASC",
+      "SELECT ex_date, action, ratio_pct, cash_per_share, right_price, factor FROM corporate_actions WHERE symbol = ? ORDER BY ex_date ASC, action ASC",
       [symbol.toUpperCase()],
     )) as any[];
     return rows.map((r) => ({
@@ -550,6 +550,7 @@ export async function getCorporateActions(symbol: string): Promise<
       action: String(r.action ?? ""),
       ratioPct: r.ratio_pct == null ? null : Number(r.ratio_pct),
       cashPerShare: r.cash_per_share == null ? null : Number(r.cash_per_share),
+      rightPrice: r.right_price == null ? null : Number(r.right_price),
       factor: r.factor == null ? 1 : Number(r.factor),
     }));
   } catch {

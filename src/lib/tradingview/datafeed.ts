@@ -14,6 +14,7 @@
 
 import { subscribeUnifiedStream, type MarketStreamState } from "@/lib/useMarketStream";
 import { getMarketSession, getNPTNow } from "@/lib/market-hours";
+import { reconcileReason } from "@/lib/tradingview/liveReconcile";
 
 export type TvBar = {
   time: number;
@@ -42,6 +43,16 @@ export type TvSymbolInfo = {
   supported_resolutions: string[];
   intraday_multipliers: string[];
   volume_precision: number;
+};
+
+export type TvMark = {
+  id: string | number;
+  time: number;
+  color: string | { border: string; background: string };
+  text: string;
+  label: string;
+  labelFontColor: string;
+  minSize: number;
 };
 
 export type TvSearchResult = {
@@ -122,6 +133,7 @@ type Sub = {
   symbol: string;
   resolution: string;
   onRealtime: RealtimeCallback;
+  onResetCacheNeeded: (() => void) | null;
   lastBar: TvBar | null;
   lastEmittedClose: number | null;
 };
@@ -134,13 +146,19 @@ export class NepseDatafeed {
   // box opens. Hold it for 10 minutes so opening search is instant.
   private searchCache = new Map<string, { at: number; items: TvSearchResult[] }>();
   private symbolCache = new Map<string, { at: number; info: TvSymbolInfo }>();
+  private marksCache = new Map<string, { at: number; items: TvMark[] }>();
+  // Reconnection reconciliation state.
+  private lastSequence = 0;
+  private wasConnected = false;
+  private disconnectedAt = 0;
+  private lastResetAt = 0;
 
   onReady(callback: (config: DatafeedConfig) => void): void {
-    callback({
+    const config: DatafeedConfig = {
       supported_resolutions: SUPPORTED_RESOLUTIONS,
       supports_search: true,
       supports_group_request: false,
-      supports_marks: false,
+      supports_marks: true,
       supports_time: true,
       exchanges: [{ value: "NEPSE", name: "NEPSE", desc: "Nepal Stock Exchange" }],
       symbols_types: [
@@ -149,7 +167,9 @@ export class NepseDatafeed {
         { name: "Mutual Fund", value: "mutual_fund" },
         { name: "Debenture", value: "debenture" },
       ],
-    });
+    };
+    // The library requires an asynchronous ready callback.
+    setTimeout(() => callback(config), 0);
   }
 
   async searchSymbols(
@@ -331,11 +351,19 @@ export class NepseDatafeed {
     resolution: string,
     onRealtime: RealtimeCallback,
     subscriberUID: string,
+    onResetCacheNeeded?: () => void,
   ): void {
     const symbol = normalizeSymbol(symbolInfo.ticker || symbolInfo.name);
     // No duplicate subscriptions for the same chart.
     this.subs.delete(subscriberUID);
-    const sub: Sub = { symbol, resolution, onRealtime, lastBar: null, lastEmittedClose: null };
+    const sub: Sub = {
+      symbol,
+      resolution,
+      onRealtime,
+      onResetCacheNeeded: onResetCacheNeeded ?? null,
+      lastBar: null,
+      lastEmittedClose: null,
+    };
     this.subs.set(subscriberUID, sub);
     this.ensureBridge();
     // Seed the last bar from history so the first tick updates the candle the
@@ -345,11 +373,57 @@ export class NepseDatafeed {
 
   unsubscribeBars(subscriberUID: string): void {
     this.subs.delete(subscriberUID);
-    if (this.subs.size === 0) this.stopBridge();
+    if (this.subs.size === 0) {
+      this.lastSequence = 0;
+      this.wasConnected = false;
+      this.disconnectedAt = 0;
+      this.stopBridge();
+    }
   }
 
   getServerTime(callback: (time: number) => void): void {
     callback(Math.floor(Date.now() / 1000));
+  }
+
+  /**
+   * Corporate actions for the visible range. The server merges one ex-date into
+   * one mark; nothing is generated on the client.
+   */
+  async getMarks(
+    symbolInfo: TvSymbolInfo,
+    from: number,
+    to: number,
+    onData: (marks: TvMark[]) => void,
+    resolution: string,
+  ): Promise<void> {
+    const symbol = normalizeSymbol(symbolInfo.ticker || symbolInfo.name);
+    const key = `${symbol}|${resolution}|${from}|${to}`;
+    const cached = this.marksCache.get(key);
+    if (cached && Date.now() - cached.at < 600_000) {
+      onData(cached.items);
+      return;
+    }
+    try {
+      const res = await fetch(`${API}/marks?symbol=${encodeURIComponent(symbol)}&from=${from}&to=${to}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) return;
+      const rows = (await res.json()) as TvMark[];
+      if (!Array.isArray(rows)) return;
+      // Daily marks carry UTC midnight. An intraday bar starts at 11:00 NPT
+      // (05:15 UTC), so move the mark to that day's first session bar.
+      const daily = isDailyResolution(resolution);
+      const items = rows.map((m) => (daily ? m : { ...m, time: m.time + NPT_OFFSET_SEC }));
+      this.marksCache.set(key, { at: Date.now(), items });
+      if (this.marksCache.size > 60) {
+        const oldest = [...this.marksCache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+        if (oldest) this.marksCache.delete(oldest[0]);
+      }
+      onData(items);
+    } catch {
+      /* marks are optional: the candles stay usable without them */
+    }
   }
 
   private async seedLastBar(sub: Sub): Promise<void> {
@@ -398,10 +472,44 @@ export class NepseDatafeed {
     this.detach = null;
   }
 
+  /**
+   * A sequence gap or a fresh reconnect means the chart may have missed bars.
+   * Ask the library to reload history, then seed the last bar again. The reset
+   * is throttled so a burst of gap frames does not reload the chart repeatedly.
+   */
+  private requestReset(): void {
+    const now = Date.now();
+    if (now - this.lastResetAt < 10_000) return;
+    this.lastResetAt = now;
+    for (const sub of this.subs.values()) {
+      try {
+        sub.onResetCacheNeeded?.();
+      } catch {
+        /* one subscriber must not stop the others */
+      }
+      void this.seedLastBar(sub);
+    }
+  }
+
   private applyState(state: MarketStreamState): void {
     if (!this.subs.size) return;
     // Never treat a restored cache as a live tick.
     if (state.restoredFromCache || !state.rows.size) return;
+    const now = Date.now();
+    if (!state.connected) {
+      this.wasConnected = false;
+      if (!this.disconnectedAt) this.disconnectedAt = now;
+      return;
+    }
+    const reason = reconcileReason(
+      { sequence: this.lastSequence, wasConnected: this.wasConnected, disconnectedAt: this.disconnectedAt },
+      { sequence: state.sequence, connected: state.connected },
+      now,
+    );
+    this.wasConnected = true;
+    this.disconnectedAt = 0;
+    this.lastSequence = Math.max(this.lastSequence, state.sequence);
+    if (reason) this.requestReset();
     const at = state.lastMessageAt;
     if (!at || Date.now() - at > 90_000) return;
     let session: string;

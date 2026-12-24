@@ -63,7 +63,7 @@ export const COSMIC_PLANETS: CosmicPlanet[] = [
   {
     key: "saturn",
     name: "SATURN",
-    label: "Chart",
+    label: "Advanced Chart",
     hint: "NEPSE index and stock charts",
     href: "/chart?symbol=NEPSE%20INDEX",
     accent: "#D8C27A",
