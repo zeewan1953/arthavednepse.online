@@ -60,16 +60,32 @@ function loadLibrary(): Promise<void> {
   if (window.TradingView?.widget) return Promise.resolve();
   if (libraryPromise) return libraryPromise;
   libraryPromise = new Promise<void>((resolve, reject) => {
-    const done = () => {
-      if (window.TradingView?.widget) resolve();
-      else reject(new Error("Chart library loaded, but TradingView.widget is missing."));
+    // The charting library is code-split: the main script defines the global
+    // namespace synchronously, but `TradingView.widget` is attached only after
+    // its first lazy bundle finishes loading. Poll for it instead of treating
+    // the script's `load` event as "ready".
+    const ready = () => Boolean(window.TradingView?.widget);
+    const poll = (deadline: number) => {
+      if (ready()) {
+        resolve();
+        return;
+      }
+      if (Date.now() > deadline) {
+        reject(new Error("Chart library loaded, but TradingView.widget is missing."));
+        return;
+      }
+      window.setTimeout(() => poll(deadline), 50);
     };
+    const startPolling = () => poll(Date.now() + 20_000);
+    const fail = () => reject(new Error("Could not load the chart library."));
     const existing = document.querySelector<HTMLScriptElement>("script[data-tv-library]");
     if (existing) {
-      if (window.TradingView?.widget) resolve();
+      if (ready()) resolve();
       else {
-        existing.addEventListener("load", done, { once: true });
-        existing.addEventListener("error", () => reject(new Error("Could not load the chart library.")), { once: true });
+        existing.addEventListener("load", startPolling, { once: true });
+        existing.addEventListener("error", fail, { once: true });
+        // The script may already have loaded before we attached listeners.
+        startPolling();
       }
       return;
     }
@@ -77,9 +93,11 @@ function loadLibrary(): Promise<void> {
     script.src = "/charting_library/charting_library.js";
     script.async = true;
     script.dataset.tvLibrary = "1";
-    script.addEventListener("load", done, { once: true });
-    script.addEventListener("error", () => reject(new Error("Could not load the chart library.")), { once: true });
+    script.addEventListener("load", startPolling, { once: true });
+    script.addEventListener("error", fail, { once: true });
     document.head.appendChild(script);
+    // Cover the case where the cached script never fires `load` again.
+    startPolling();
   });
   libraryPromise.catch(() => {
     libraryPromise = null;
