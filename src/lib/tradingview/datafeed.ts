@@ -141,7 +141,7 @@ type Sub = {
 export class NepseDatafeed {
   private subs = new Map<string, Sub>();
   private detach: (() => void) | null = null;
-  private historyRequests = new Map<string, Promise<TvBar[]>>();
+  private historyRequests = new Map<string, Promise<{ bars: TvBar[]; nextTime?: number }>>();
   // The full symbol list (807 rows, ~140 KB) is requested whenever the search
   // box opens. Hold it for 10 minutes so opening search is instant.
   private searchCache = new Map<string, { at: number; items: TvSearchResult[] }>();
@@ -300,7 +300,10 @@ export class NepseDatafeed {
           });
           if (!res.ok) throw new Error(await readError(res));
           const j = (await res.json()) as Record<string, unknown>;
-          if (j?.s === "no_data") return [];
+          if (j?.s === "no_data") {
+            const nextTime = Number(j?.nextTime);
+            return { bars: [], nextTime: Number.isFinite(nextTime) && nextTime > 0 ? nextTime : undefined };
+          }
           if (j?.s !== "ok") throw new Error(String(j?.errmsg ?? "History unavailable"));
           const t = Array.isArray(j.t) ? (j.t as number[]) : [];
           const o = Array.isArray(j.o) ? (j.o as number[]) : [];
@@ -331,14 +334,15 @@ export class NepseDatafeed {
             });
           }
           bars.sort((a, b) => a.time - b.time);
-          return bars;
+          return { bars, nextTime: undefined };
         })().finally(() => {
           this.historyRequests.delete(key);
         });
         this.historyRequests.set(key, pending);
       }
-      const bars = await pending;
-      onResult(bars, bars.length ? {} : { noData: true });
+      const result = await pending;
+      const bars = result.bars;
+      onResult(bars, bars.length ? {} : { noData: true, nextTime: result.nextTime });
     } catch (e) {
       const msg = (e as Error)?.message ?? "History request failed";
       // Rate limits are temporary, not "no data": tell the library so it can retry.
