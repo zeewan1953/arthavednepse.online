@@ -65,7 +65,7 @@ export default function NepseTradingSummary() {
   );
 
   return (
-    <section className="ref-card overflow-hidden p-4 sm:p-5">
+    <section className="ref-card overflow-hidden p-3 sm:p-5">
       {/* Organized header */}
       <div className="ref-card-header flex-wrap border-b border-[#DCE6F5] pb-3">
         <div>
@@ -101,8 +101,8 @@ export default function NepseTradingSummary() {
             return (
               <div
                 key={r.symbol}
-                className="shrink-0 rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] px-3 py-2"
-                style={{ minWidth: "126px" }}
+                className="shrink-0 rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] px-2.5 py-1.5 sm:px-3 sm:py-2"
+                style={{ minWidth: "112px" }}
               >
                 <div className="truncate text-[11px] font-bold text-[#10264B]">{r.symbol}</div>
                 <div className="mt-0.5 flex items-baseline justify-between gap-2 tabular-nums">

@@ -1850,18 +1850,19 @@ button[title="remove" i] {
 }
 .ref-tabs-scroll {
   overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
 .ref-tabs-scroll::-webkit-scrollbar {
-  height: 4px;
+  display: none;
 }
-.ref-tabs-scroll::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 9999px;
-}
-.ref-tabs-scroll::-webkit-scrollbar-track {
-  background: transparent;
+@media (max-width: 639px) {
+  .ref-table th {
+    font-size: 11.5px;
+  }
+  .ref-table td {
+    font-size: 12px;
+  }
 }
 .brand-watermark {
   display: none;

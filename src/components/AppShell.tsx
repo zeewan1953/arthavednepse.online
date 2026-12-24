@@ -77,13 +77,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         clockTime={clock.time}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
         <AppHeader
           clock={clock}
           onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
         />
-        <main className="w-full min-w-0 flex-1 px-3 py-4 pb-24 sm:px-5 sm:py-4 md:pb-6">
+        <main className="w-full min-w-0 flex-1 px-2.5 py-3 pb-24 sm:px-5 sm:py-4 md:pb-6">
           {children}
         </main>
       </div>

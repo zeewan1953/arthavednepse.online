@@ -268,15 +268,15 @@ function DetailPanel({ symbol, onBack }: { symbol: string; onBack: () => void })
       </div>
 
       {/* Row 1: Company Identity & Key Market Figures */}
-      <section className="ref-card p-4 sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-[12px] border border-[#DCE6F5] bg-[#F4F8FF] text-[15px] font-extrabold text-[#002863]">
+      <section className="ref-card p-3 sm:p-5">
+        <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] border border-[#DCE6F5] bg-[#F4F8FF] text-[12px] font-extrabold text-[#002863] sm:h-16 sm:w-16 sm:rounded-[12px] sm:text-[15px]">
               {f.symbol}
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-[20px] font-extrabold text-[#10264B] sm:text-[23px]">
+                <h1 className="truncate text-[17px] font-extrabold text-[#10264B] sm:text-[23px]">
                   {f.company_name}
                 </h1>
                 {peTone && (
@@ -344,8 +344,8 @@ function DetailPanel({ symbol, onBack }: { symbol: string; onBack: () => void })
       </section>
 
       {/* Row 2: Key Financial Highlights (left) + Price Chart Link Panel (right) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="ref-card p-4 lg:col-span-6">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+        <section className="ref-card p-3 sm:p-4 lg:col-span-6">
           <div className="ref-card-header">
             <h2 className="ref-card-title">
               <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -364,7 +364,7 @@ function DetailPanel({ symbol, onBack }: { symbol: string; onBack: () => void })
           </div>
         </section>
 
-        <section className="ref-card flex flex-col justify-between p-4 lg:col-span-6">
+        <section className="ref-card flex flex-col justify-between p-3 sm:p-4 lg:col-span-6">
           <div className="ref-card-header">
             <h2 className="ref-card-title">
               <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -391,8 +391,8 @@ function DetailPanel({ symbol, onBack }: { symbol: string; onBack: () => void })
       </div>
 
       {/* Row 3: Financial Summary Table (left 8 cols) + Quick Links (right 4 cols) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="ref-card p-4 lg:col-span-8">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+        <section className="ref-card p-3 sm:p-4 lg:col-span-8">
           <div className="ref-card-header">
             <h2 className="ref-card-title">
               <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -448,7 +448,7 @@ function DetailPanel({ symbol, onBack }: { symbol: string; onBack: () => void })
           </div>
         </section>
 
-        <section className="ref-card p-4 lg:col-span-4">
+        <section className="ref-card p-3 sm:p-4 lg:col-span-4">
           <div className="ref-card-header">
             <h2 className="ref-card-title">
               <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

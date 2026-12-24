@@ -100,7 +100,7 @@ function DynamicSubTabsInner() {
 
   return (
     <div
-      className="border-b px-3 py-2 sm:px-5"
+      className="border-b px-2.5 py-1.5 sm:px-5 sm:py-2"
       style={{ background: "var(--surface)", borderColor: "var(--border)" }}
     >
       <nav
@@ -114,14 +114,14 @@ function DynamicSubTabsInner() {
               key={tab.id}
               href={tab.href}
               aria-current={active ? "page" : undefined}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] px-3.5 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0866E8]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0866E8] sm:px-3.5 sm:py-2 sm:text-[13px]"
               style={
                 active
                   ? { background: "var(--blue-600)", color: "#FFFFFF" }
                   : { background: "var(--blue-050)", color: "var(--text-primary)", border: "1px solid transparent" }
               }
             >
-              <SvgIcon name={tab.icon} size={15} className={active ? "text-white" : "text-[#0866E8]"} />
+              <SvgIcon name={tab.icon} size={14} className={active ? "text-white" : "text-[#0866E8]"} />
               <span>{tab.label}</span>
             </Link>
           );
@@ -272,16 +272,14 @@ export function AppSidebar({
         }}
       >
         <div
-          className="flex h-[76px] shrink-0 items-center justify-center border-b px-3"
+          className="flex h-[70px] shrink-0 items-center justify-center border-b px-3"
           style={{ borderColor: "rgba(255,255,255,0.1)" }}
         >
-          <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-            <Logo variant="icon" size={collapsed ? 34 : 38} />
-            {!collapsed && (
-              <div className="min-w-0 leading-tight">
-                <div className="truncate text-[13px] font-extrabold tracking-wide text-white">ARTHAVED</div>
-                <div className="truncate text-[10px] font-semibold tracking-widest text-white/70">NEPSE</div>
-              </div>
+          <Link href="/dashboard" className="flex items-center justify-center overflow-hidden">
+            {collapsed ? (
+              <Logo variant="icon" size={34} />
+            ) : (
+              <Logo variant="full" size={36} />
             )}
           </Link>
         </div>
@@ -298,15 +296,11 @@ export function AppSidebar({
             style={{ background: "var(--navy-950)" }}
           >
             <div
-              className="flex h-[64px] shrink-0 items-center justify-between border-b px-3"
+              className="flex h-[60px] shrink-0 items-center justify-between border-b px-3"
               style={{ borderColor: "rgba(255,255,255,0.12)" }}
             >
-              <Link href="/dashboard" onClick={onCloseMobile} className="flex items-center gap-2.5">
-                <Logo variant="icon" size={32} />
-                <div className="leading-tight">
-                  <div className="text-[13px] font-extrabold text-white">अर्थवेद नेप्से</div>
-                  <div className="text-[10px] font-semibold tracking-wider text-white/70">ARTHAVED NEPSE</div>
-                </div>
+              <Link href="/dashboard" onClick={onCloseMobile} className="flex items-center">
+                <Logo variant="full" size={32} />
               </Link>
               <button
                 type="button"
@@ -357,19 +351,19 @@ export default function AppHeader({
     <header className="sticky top-0 z-30 shrink-0">
       {/* Main white top header */}
       <div
-        className="border-b px-3 py-2.5 sm:px-5"
-        style={{ background: "var(--surface)", borderColor: "var(--border)", minHeight: "76px" }}
+        className="border-b px-2.5 py-2 sm:px-5 sm:py-2.5"
+        style={{ background: "var(--surface)", borderColor: "var(--border)" }}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex min-h-[42px] items-center gap-2 sm:min-h-[50px] sm:gap-3">
           {/* Desktop collapse toggle */}
           <button
             type="button"
             onClick={onToggleSidebar}
             aria-label="Toggle sidebar"
-            className="hidden h-10 w-10 shrink-0 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF] focus-visible:outline-2 focus-visible:outline-[#0866E8] md:grid"
+            className="hidden h-9 w-9 shrink-0 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF] focus-visible:outline-2 focus-visible:outline-[#0866E8] md:grid"
             style={{ borderColor: "var(--border)", color: "var(--text-primary)", background: "var(--blue-050)" }}
           >
-            <SvgIcon name="menu" size={20} />
+            <SvgIcon name="menu" size={19} />
           </button>
 
           {/* Mobile drawer toggle */}
@@ -380,27 +374,13 @@ export default function AppHeader({
             className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF] md:hidden"
             style={{ borderColor: "var(--border)", color: "var(--text-primary)", background: "var(--blue-050)" }}
           >
-            <SvgIcon name="menu" size={19} />
+            <SvgIcon name="menu" size={18} />
           </button>
 
-          {/* Approved project logo + bilingual brand title */}
-          <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <Logo variant="icon" size={44} className="hidden sm:inline-flex" />
-            <Logo variant="icon" size={34} className="inline-flex sm:hidden" />
-            <div className="min-w-0 leading-tight">
-              <div
-                className="truncate text-[17px] font-extrabold sm:text-[24px]"
-                style={{ color: "var(--navy-950)" }}
-              >
-                अर्थवेद नेप्से
-              </div>
-              <div
-                className="truncate text-[10px] font-bold tracking-[0.06em] sm:text-[12.5px]"
-                style={{ color: "var(--blue-600)" }}
-              >
-                ARTHAVED NEPSE
-              </div>
-            </div>
+          {/* Single full project logo (wordmark + mark) — zero duplicates on mobile */}
+          <Link href="/dashboard" className="flex min-w-0 shrink items-center">
+            <Logo variant="full" size={32} className="inline-flex sm:hidden" />
+            <Logo variant="full" size={40} className="hidden sm:inline-flex" />
           </Link>
 
           {/* Subtle live NEPSE ticker readout on wide screens */}
@@ -504,8 +484,9 @@ export default function AppHeader({
             ) : (
               <Link
                 href="/login"
-                className="inline-flex h-9 items-center gap-1.5 rounded-[8px] px-3 text-[12.5px] font-semibold text-white transition hover:opacity-95"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[12px] font-semibold text-white transition hover:opacity-95 sm:h-9 sm:w-auto sm:gap-1.5 sm:px-3"
                 style={{ background: "var(--blue-600)" }}
+                aria-label="Sign in"
               >
                 <SvgIcon name="user" size={15} />
                 <span className="hidden sm:inline">Sign In</span>
