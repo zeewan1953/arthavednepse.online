@@ -31,8 +31,8 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile"
-      className="fixed bottom-0 left-0 right-0 z-50 flex flex-row items-center justify-around border-t border-border bg-surface shadow-lg md:hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", minHeight: "56px" }}
+      className="fixed bottom-0 left-0 right-0 z-50 flex flex-row items-center justify-around border-t bg-white shadow-lg md:hidden"
+      style={{ borderColor: "var(--border)", paddingBottom: "env(safe-area-inset-bottom, 0px)", minHeight: "58px" }}
     >
       {NAV_ITEMS.map((item) => {
         const active = pathname === item.href || pathname.startsWith(item.href + "/");
@@ -43,14 +43,14 @@ export default function MobileBottomNav() {
             prefetch={true}
             scroll={false}
             aria-current={active ? "page" : undefined}
-            className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2.5 active:opacity-70"
-            style={{ color: active ? "var(--primary)" : "var(--muted)", WebkitTapHighlightColor: "transparent", touchAction: "manipulation" }}
+            className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 active:opacity-70"
+            style={{ color: active ? "var(--blue-600)" : "var(--text-secondary)", WebkitTapHighlightColor: "transparent", touchAction: "manipulation" }}
           >
             {active ? (
-              <span aria-hidden="true" className="absolute top-0 h-0.5 w-8 rounded-full" style={{ background: "var(--primary)" }} />
+              <span aria-hidden="true" className="absolute top-0 h-[3px] w-9 rounded-full" style={{ background: "var(--blue-600)" }} />
             ) : null}
             <Icon d={item.icon} size={18} />
-            <span className="truncate text-center text-[8px] font-semibold leading-none">
+            <span className="truncate text-center text-[10px] font-semibold leading-none">
               {item.label}
             </span>
           </Link>

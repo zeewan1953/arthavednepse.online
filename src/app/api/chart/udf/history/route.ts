@@ -1,6 +1,5 @@
 import { clientKey, rateLimit } from "@/lib/charting/rate-limit";
 import { buildHistory, cachedJson, normalizeResolution, isIntraday } from "@/lib/charting/udf";
-import { getDataVersion } from "@/lib/charting/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,12 +17,11 @@ export async function GET(req: Request) {
   const adjust = p.get("adjust") === "adj" ? "adj" : "unadj";
   if (!symbol || !resolution) return Response.json({ s: "error", errmsg: "Symbol and supported resolution are required." }, { status: 400 });
   try {
-    const version = await getDataVersion();
-    const key = `hist:v2:${symbol.toUpperCase()}:${resolution}:${from}:${to}:${countback ?? 0}:${adjust}:${version}`;
-    const payload = await cachedJson(key, isIntraday(resolution) ? 2_000 : 5_000,
+    // No data-version round trip: the in-memory cache (cachedJson) plus the
+    // short TTL handle freshness, which keeps the endpoint to one DB read.
+    const key = `hist:v3:${symbol.toUpperCase()}:${resolution}:${from}:${to}:${countback ?? 0}:${adjust}`;
+    const payload = await cachedJson(key, isIntraday(resolution) ? 5_000 : 30_000,
       () => buildHistory(symbol, resolution, from, to, countback, adjust));
-    // Historical bars: safe to cache at the edge for a short time; intradays
-    // change fast, so they get the shorter window.
     const cacheControl = isIntraday(resolution)
       ? "public, max-age=15, s-maxage=15, stale-while-revalidate=30"
       : "public, max-age=60, s-maxage=300, stale-while-revalidate=600";

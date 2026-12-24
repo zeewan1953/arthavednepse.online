@@ -1,5 +1,7 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
+import Link from "next/link";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Skeleton } from "@/components/Skeleton";
 
 // ─── Types ────────────────────────────────────────────────────────────────
@@ -63,17 +65,12 @@ const SORT_LABELS: Record<string, string> = {
   book_value: "Book Value", dividend_pct: "Div%", market_cap: "Mkt Cap",
 };
 
-function fmt(n: number | null): string {
-  if (n === null || n === undefined) return "\u2014";
+function fmt(n: number | null | undefined): string {
+  if (n === null || n === undefined || Number.isNaN(n)) return "\u2014";
   if (Math.abs(n) >= 1_000_000_000) return (n / 1_000_000_000).toFixed(2) + "B";
   if (Math.abs(n) >= 1_000_000) return (n / 1_000_000).toFixed(2) + "M";
   if (Math.abs(n) >= 1_000) return (n / 1_000).toFixed(2) + "K";
   return n.toFixed(2);
-}
-
-function npr(n: number | null): string {
-  if (n === null || n === undefined) return "\u2014";
-  return "Rs " + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
 
 // ─── Search View ──────────────────────────────────────────────────────────
@@ -81,7 +78,20 @@ function npr(n: number | null): string {
 function SearchView({ onSelect }: { onSelect: (s: string) => void }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<CompanyFundamental[]>([]);
+  const [suggested, setSuggested] = useState<CompanyFundamental[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Load real listed companies for quick access when search is empty
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/companies?sort=market_cap&dir=desc&page=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && Array.isArray(d?.rows)) setSuggested(d.rows.slice(0, 12));
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     if (q.length < 1) { setResults([]); return; }
@@ -95,61 +105,102 @@ function SearchView({ onSelect }: { onSelect: (s: string) => void }) {
     return () => { alive = false; };
   }, [q]);
 
+  const list = q.length >= 1 ? results : suggested;
+
   return (
     <div className="space-y-4">
-      {/* Search input */}
-      <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 shadow-sm">
-        <span className="text-muted">🔍</span>
-        <input value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder="Type company name or symbol..."
-          className="flex-1 bg-transparent text-sm font-medium text-foreground outline-none" />
-        {q && <button onClick={() => setQ("")} className="text-xs text-muted hover:text-foreground">✕</button>}
+      <div className="ref-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[20px] font-bold text-[#10264B]">Company Fundamentals</h1>
+            <p className="text-[12.5px] text-[#526581]">
+              Search any NEPSE-listed company for EPS, P/E, Book Value, Dividend, and Quarterly Financials.
+            </p>
+          </div>
+          <div className="flex w-full max-w-md items-center gap-2 rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] px-3.5 py-2 focus-within:border-[#0866E8]">
+            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#526581" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 11m-7 0a7 7 0 1014 0 7 7 0 10-14 0M21 21l-4.3-4.3" />
+            </svg>
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search company name or symbol (e.g. NABIL, HRL)..."
+              className="flex-1 bg-transparent text-[13.5px] font-medium text-[#10264B] placeholder-[#7C8BA3] outline-none"
+            />
+            {q && (
+              <button type="button" onClick={() => setQ("")} className="text-xs font-semibold text-[#526581] hover:text-[#10264B]">
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       {loading && (
-        <div className="space-y-2">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="h-3 w-32" />
-        </div>
-      )}
-
-      {/* Results grid */}
-      {results.length > 0 && (
-        <div className="grid gap-2 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-          {results.map((r) => (
-            <button key={r.symbol} onClick={() => onSelect(r.symbol)}
-              className="flex items-center justify-between rounded-xl border border-border bg-surface-2 px-3 py-2.5 text-left hover:bg-surface-2/80 hover:ring-1 hover:ring-primary transition">
-              <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-foreground">{r.symbol}</div>
-                <div className="truncate text-[10px] text-muted">{r.company_name}</div>
-                {r.sector && <div className="truncate text-[9px] text-muted/60">{r.sector}</div>}
-              </div>
-              <div className="shrink-0 text-right text-xs text-muted">
-                {r.pe_ratio !== null ? `P/E ${r.pe_ratio.toFixed(1)}` : "\u2014"}
-              </div>
-            </button>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="ref-card p-4 space-y-2">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-3 w-40" />
+            </div>
           ))}
         </div>
       )}
 
-      {q.length >= 1 && !loading && results.length === 0 && (
-        <div className="py-12 text-center text-xs text-muted">
-          No companies match "{q}". Try a different search.
+      {!loading && list.length > 0 && (
+        <div>
+          <div className="mb-2.5 text-[12.5px] font-semibold text-[#526581]">
+            {q.length >= 1 ? `Search results for "${q}"` : "Top Companies by Market Cap"}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {list.map((r) => (
+              <button
+                key={r.symbol}
+                type="button"
+                onClick={() => onSelect(r.symbol)}
+                className="ref-card flex items-start justify-between gap-3 p-4 text-left transition-colors hover:border-[#0866E8] hover:bg-[#F4F8FF]"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#EAF2FF] text-[10.5px] font-extrabold text-[#0757C8]">
+                      {r.symbol.slice(0, 3)}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate text-[14.5px] font-bold text-[#10264B]">{r.symbol}</div>
+                      <div className="truncate text-[11.5px] text-[#526581]">{r.company_name}</div>
+                    </div>
+                  </div>
+                  {r.sector && (
+                    <div className="mt-2 inline-block rounded bg-[#F4F8FF] px-2 py-0.5 text-[10.5px] font-medium text-[#526581]">
+                      {r.sector}
+                    </div>
+                  )}
+                </div>
+                <div className="shrink-0 text-right tabular-nums">
+                  <div className="text-[11px] text-[#7C8BA3]">P/E</div>
+                  <div className="text-[13.5px] font-bold text-[#0866E8]">
+                    {r.pe_ratio !== null ? r.pe_ratio.toFixed(1) : "\u2014"}
+                  </div>
+                  {r.eps !== null && (
+                    <div className="mt-1 text-[10.5px] text-[#526581]">EPS {r.eps.toFixed(1)}</div>
+                  )}
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
-      {q.length === 0 && (
-        <div className="py-12 text-center">
-          <div className="mb-2 text-3xl">🏢</div>
-          <div className="text-sm text-muted">Search for any NEPSE-listed company by name or symbol</div>
-          <div className="mt-1 text-xs text-muted/60">e.g. NABIL, Himalayan, 2080, etc.</div>
+      {q.length >= 1 && !loading && results.length === 0 && (
+        <div className="ref-card py-12 text-center text-sm text-[#7C8BA3]">
+          No companies match &ldquo;{q}&rdquo;. Try another symbol or name.
         </div>
       )}
     </div>
   );
 }
 
-// ─── Detail Panel ─────────────────────────────────────────────────────────
+// ─── Detail Panel (matches Fundamental Reference Layout) ─────────────────
 
 function DetailPanel({ symbol, onBack }: { symbol: string; onBack: () => void }) {
   const [data, setData] = useState<{ fundamental: CompanyFundamental; news: CompanyNews[] } | null>(null);
@@ -167,136 +218,295 @@ function DetailPanel({ symbol, onBack }: { symbol: string; onBack: () => void })
   }, [symbol]);
 
   if (loading) {
-    return <div className="py-24 text-center text-xs text-muted">Loading...</div>;
+    return (
+      <div className="space-y-4">
+        <div className="ref-card p-6"><Skeleton className="h-8 w-64" /></div>
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="ref-card p-6 lg:col-span-6"><Skeleton className="h-32 w-full" /></div>
+          <div className="ref-card p-6 lg:col-span-6"><Skeleton className="h-32 w-full" /></div>
+        </div>
+      </div>
+    );
   }
 
   if (!data?.fundamental) {
-    return <div className="py-24 text-center text-xs text-muted">No data found for {symbol}</div>;
+    return (
+      <div className="ref-card py-16 text-center">
+        <p className="text-sm font-semibold text-[#10264B]">No fundamental data found for {symbol}</p>
+        <button type="button" onClick={onBack} className="mt-3 rounded-[8px] bg-[#0866E8] px-4 py-2 text-xs font-semibold text-white">
+          ← Back to Companies
+        </button>
+      </div>
+    );
   }
 
   const f = data.fundamental;
-  const maybeBadge = f.pe_ratio !== null && f.eps !== null ? (
-    f.pe_ratio < 15 ? "bg-up-bg text-up" : f.pe_ratio < 25 ? "bg-warning/10 text-warning" : "bg-down-bg text-down"
-  ) : "bg-surface-2 text-muted";
-  const peLabel = f.pe_ratio !== null ? (f.pe_ratio < 15 ? "Undervalued" : f.pe_ratio < 25 ? "Fair" : "Overvalued") : "N/A";
+  const peTone =
+    f.pe_ratio !== null
+      ? f.pe_ratio < 15
+        ? { bg: "var(--positive-soft)", fg: "var(--positive)", label: "Undervalued" }
+        : f.pe_ratio < 25
+          ? { bg: "#FEF3C7", fg: "#B45309", label: "Fair Value" }
+          : { bg: "var(--negative-soft)", fg: "var(--negative)", label: "High Valuation" }
+      : null;
+
+  const isUp = (f.change_pct ?? 0) >= 0;
 
   return (
     <div className="space-y-4">
-      {/* Back button */}
-      <button onClick={onBack} className="flex items-center gap-1 text-xs text-muted hover:text-foreground transition">
-        ← Back to search
-      </button>
-
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
-            {f.symbol}
-            <span className="text-xs font-normal text-muted truncate">{f.company_name}</span>
-          </h2>
-          {f.sector && <div className="text-xs text-muted/70">{f.sector}</div>}
-        </div>
-        <div className="shrink-0">
-          <span className={`rounded-full px-3 py-1 text-[10px] font-semibold ${maybeBadge}`}>{peLabel}</span>
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#DCE6F5] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#10264B] hover:bg-[#EAF2FF]"
+        >
+          ← Back to Search
+        </button>
+        <div className="text-[11.5px] text-[#7C8BA3]">
+          Source: {f.source || "NEPSE"} {f.last_updated ? `· Updated: ${f.last_updated}` : ""}
         </div>
       </div>
 
-      {/* Price info */}
-      <div className="flex items-baseline gap-3">
-        <span className="text-xl font-bold text-foreground">{f.market_price !== null ? `Rs ${f.market_price.toLocaleString()}` : "\u2014"}</span>
-        {f.change_pct !== null && (
-          <span className={`text-sm font-semibold ${f.change_pct >= 0 ? "text-up" : "text-down"}`}>
-            {f.change_pct >= 0 ? "+" : ""}{f.change_pct.toFixed(2)}%
-          </span>
-        )}
-        {f.last_traded_on && <span className="text-[10px] text-muted/60">Last: {f.last_traded_on}</span>}
-      </div>
-
-      {/* Key metrics grid — full MeroLagani detail */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <MetricCard label="EPS" value={f.eps !== null ? `Rs ${f.eps.toFixed(2)}` : "\u2014"} color="blue" />
-        <MetricCard label="P/E Ratio" value={f.pe_ratio !== null ? f.pe_ratio.toFixed(2) : "\u2014"} color="purple" />
-        <MetricCard label="Book Value" value={f.book_value !== null ? `Rs ${f.book_value.toFixed(2)}` : "\u2014"} color="green" />
-        <MetricCard label="P/BV" value={f.pbv !== null ? f.pbv.toFixed(2) : "\u2014"} color="blue" />
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <MetricCard label="Market Cap" value={f.market_cap !== null ? fmt(f.market_cap) : "\u2014"} color="purple" />
-        <MetricCard label="Paid-Up Capital" value={f.paid_up_capital !== null ? fmt(f.paid_up_capital) : "\u2014"} color="blue" />
-        <MetricCard label="Shares Out." value={f.shares_outstanding !== null ? fmt(f.shares_outstanding) : "\u2014"} color="green" />
-        <MetricCard label="Dividend" value={f.dividend_pct !== null ? `${f.dividend_pct}%` : "\u2014"} color={f.dividend_pct !== null && f.dividend_pct >= 10 ? "green" : "orange"} />
-      </div>
-
-      {/* Bonus / Right / Volume */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <MetricCard label="Bonus %" value={f.bonus_pct !== null ? `${f.bonus_pct}%` : "\u2014"} color="green" />
-        <MetricCard label="Right Share %" value={f.right_share_pct !== null ? `${f.right_share_pct}%` : "\u2014"} color="orange" />
-        <MetricCard label="30D Avg Vol" value={f.avg_30day_volume !== null ? Number(f.avg_30day_volume).toLocaleString() : "\u2014"} color="blue" />
-        <MetricCard label="1Y Yield" value={f.year_yield !== null ? `${f.year_yield.toFixed(2)}%` : "\u2014"} color="green" />
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <MetricCard label="120D Avg" value={f.avg_120day !== null ? f.avg_120day.toLocaleString() : "\u2014"} color="purple" />
-        {f.fifty_two_week_range && <MetricCard label="52W Range" value={f.fifty_two_week_range} color="orange" />}
-      </div>
-
-      {/* Quarterly EPS from MeroLagani */}
-      {f.eps_fy && f.eps_quarter && (
-        <div>
-          <div className="mb-2 text-xs font-semibold text-muted">
-            Quarterly EPS (FY {f.eps_fy} · Current: Q{f.eps_quarter})
+      {/* Row 1: Company Identity & Key Market Figures */}
+      <section className="ref-card p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-[12px] border border-[#DCE6F5] bg-[#F4F8FF] text-[15px] font-extrabold text-[#002863]">
+              {f.symbol}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate text-[20px] font-extrabold text-[#10264B] sm:text-[23px]">
+                  {f.company_name}
+                </h1>
+                {peTone && (
+                  <span
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                    style={{ background: peTone.bg, color: peTone.fg }}
+                  >
+                    {peTone.label}
+                  </span>
+                )}
+              </div>
+              <div className="mt-0.5 text-[13px] font-semibold text-[#526581]">{f.symbol}</div>
+              {f.sector && (
+                <div className="mt-1 inline-flex items-center gap-1.5 text-[12.5px] text-[#526581]">
+                  <span className="rounded bg-[#EAF2FF] px-2 py-0.5 text-[11px] font-semibold text-[#0757C8]">
+                    {f.sector}
+                  </span>
+                  {f.last_traded_on && <span className="text-[#7C8BA3]">Last traded: {f.last_traded_on}</span>}
+                </div>
+              )}
+            </div>
           </div>
-          <div className="grid grid-cols-4 gap-2">
-            <QtrBox label="Q1" value={f.q1_growth_pct} />
-            <QtrBox label="Q2" value={f.q2_growth_pct} />
-            <QtrBox label="Q3" value={f.q3_growth_pct} />
-            <QtrBox label="Q4" value={f.q4_growth_pct} />
+
+          <div className="grid grid-cols-2 gap-4 border-t border-[#DCE6F5] pt-3 sm:grid-cols-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            <div>
+              <div className="text-[12px] font-medium text-[#526581]">Current Price</div>
+              <div
+                className="mt-0.5 text-[22px] font-extrabold tabular-nums"
+                style={{ color: f.change_pct !== null ? (isUp ? "var(--positive)" : "var(--negative)") : "var(--text-primary)" }}
+              >
+                {f.market_price !== null ? `Rs. ${f.market_price.toLocaleString("en-IN", { maximumFractionDigits: 2 })}` : "\u2014"}
+              </div>
+              {f.change_pct !== null && (
+                <div
+                  className="text-[12px] font-semibold tabular-nums"
+                  style={{ color: isUp ? "var(--positive)" : "var(--negative)" }}
+                >
+                  {isUp ? "▲ +" : "▼ "}{f.change_pct.toFixed(2)}%
+                </div>
+              )}
+            </div>
+
+            <div>
+              <div className="text-[12px] font-medium text-[#526581]">52 Week Range</div>
+              <div className="mt-1 text-[15px] font-bold tabular-nums text-[#10264B]">
+                {f.fifty_two_week_range || "\u2014"}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[12px] font-medium text-[#526581]">120D Average</div>
+              <div className="mt-1 text-[15px] font-bold tabular-nums text-[#10264B]">
+                {f.avg_120day !== null ? `Rs. ${f.avg_120day.toLocaleString("en-IN")}` : "\u2014"}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[12px] font-medium text-[#526581]">Market Cap</div>
+              <div className="mt-1 text-[16px] font-extrabold tabular-nums text-[#10264B]">
+                {f.market_cap !== null ? `Rs. ${fmt(f.market_cap)}` : "\u2014"}
+              </div>
+            </div>
           </div>
         </div>
-      )}
+      </section>
 
-      {/* 52W Range + Source (duplicate for backward compat) */}
-      <div className="flex flex-wrap gap-3 text-xs text-muted">
-        {f.fifty_two_week_range && <span>52W Range: {f.fifty_two_week_range}</span>}
-        <span className="text-muted/60">Updated: {f.last_updated}</span>
-        <span className="text-muted/60">Source: {f.source}</span>
+      {/* Row 2: Key Financial Highlights (left) + Price Chart Link Panel (right) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <section className="ref-card p-4 lg:col-span-6">
+          <div className="ref-card-header">
+            <h2 className="ref-card-title">
+              <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 20V10M10 20V4M16 20v-6M22 20H2" />
+              </svg>
+              Key Financial Highlights
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <HighlightTile label="EPS (Annualized)" value={f.eps !== null ? f.eps.toFixed(2) : "\u2014"} />
+            <HighlightTile label="P/E Ratio" value={f.pe_ratio !== null ? f.pe_ratio.toFixed(2) : "\u2014"} />
+            <HighlightTile label="Book Value / Share" value={f.book_value !== null ? f.book_value.toFixed(2) : "\u2014"} />
+            <HighlightTile label="P/BV Ratio" value={f.pbv !== null ? f.pbv.toFixed(2) : "\u2014"} />
+            <HighlightTile label="ROE" value={f.roe !== null ? `${f.roe.toFixed(2)}%` : "\u2014"} />
+            <HighlightTile label="Dividend (%)" value={f.dividend_pct !== null ? `${f.dividend_pct}%` : "\u2014"} />
+          </div>
+        </section>
+
+        <section className="ref-card flex flex-col justify-between p-4 lg:col-span-6">
+          <div className="ref-card-header">
+            <h2 className="ref-card-title">
+              <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 17l6-6 4 4 8-8M17 7h4v4" />
+              </svg>
+              Price Chart &amp; Trading Data
+            </h2>
+            <Link
+              href={`/chart?symbol=${encodeURIComponent(f.symbol)}`}
+              className="rounded-[6px] bg-[#0866E8] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#0757C8]"
+            >
+              Open Advanced Chart →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <HighlightTile label="Paid-Up Capital" value={f.paid_up_capital !== null ? fmt(f.paid_up_capital) : "\u2014"} neutral />
+            <HighlightTile label="Shares Outstanding" value={f.shares_outstanding !== null ? fmt(f.shares_outstanding) : "\u2014"} neutral />
+            <HighlightTile label="30D Avg Volume" value={f.avg_30day_volume !== null ? Number(f.avg_30day_volume).toLocaleString("en-IN") : "\u2014"} neutral />
+            <HighlightTile label="Bonus Share %" value={f.bonus_pct !== null ? `${f.bonus_pct}%` : "\u2014"} neutral />
+            <HighlightTile label="Right Share %" value={f.right_share_pct !== null ? `${f.right_share_pct}%` : "\u2014"} neutral />
+            <HighlightTile label="1Y Yield" value={f.year_yield !== null ? `${f.year_yield.toFixed(2)}%` : "\u2014"} neutral />
+          </div>
+        </section>
       </div>
 
-      {/* News */}
+      {/* Row 3: Financial Summary Table (left 8 cols) + Quick Links (right 4 cols) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <section className="ref-card p-4 lg:col-span-8">
+          <div className="ref-card-header">
+            <h2 className="ref-card-title">
+              <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 5h18v14H3V5zm0 5h18M9 10v9" />
+              </svg>
+              Financial Summary {f.eps_fy ? `(FY ${f.eps_fy})` : ""}
+            </h2>
+          </div>
+          <div className="overflow-x-auto rounded-[8px] border border-[#DCE6F5]">
+            <table className="ref-table w-full text-left">
+              <thead>
+                <tr>
+                  <th className="px-3.5 py-2.5">Particulars</th>
+                  <th className="px-3.5 py-2.5 text-right">Q1</th>
+                  <th className="px-3.5 py-2.5 text-right">Q2</th>
+                  <th className="px-3.5 py-2.5 text-right">Q3</th>
+                  <th className="px-3.5 py-2.5 text-right">Q4</th>
+                  <th className="px-3.5 py-2.5 text-right">Current</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="px-3.5 py-2.5 font-semibold text-[#10264B]">Quarterly EPS (Rs.)</td>
+                  <td className="px-3.5 py-2.5 text-right">{f.q1_growth_pct !== null ? f.q1_growth_pct.toFixed(2) : "\u2014"}</td>
+                  <td className="px-3.5 py-2.5 text-right">{f.q2_growth_pct !== null ? f.q2_growth_pct.toFixed(2) : "\u2014"}</td>
+                  <td className="px-3.5 py-2.5 text-right">{f.q3_growth_pct !== null ? f.q3_growth_pct.toFixed(2) : "\u2014"}</td>
+                  <td className="px-3.5 py-2.5 text-right">{f.q4_growth_pct !== null ? f.q4_growth_pct.toFixed(2) : "\u2014"}</td>
+                  <td className="px-3.5 py-2.5 text-right font-bold text-[#0866E8]">
+                    {f.eps !== null ? f.eps.toFixed(2) : "\u2014"}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-3.5 py-2.5 font-semibold text-[#10264B]">Net Profit</td>
+                  <td colSpan={4} className="px-3.5 py-2.5 text-right text-[#7C8BA3]">Latest reported</td>
+                  <td className="px-3.5 py-2.5 text-right font-bold text-[#10264B]">{fmt(f.net_profit)}</td>
+                </tr>
+                <tr>
+                  <td className="px-3.5 py-2.5 font-semibold text-[#10264B]">Debt / Equity</td>
+                  <td colSpan={4} className="px-3.5 py-2.5 text-right text-[#7C8BA3]">Leverage ratio</td>
+                  <td className="px-3.5 py-2.5 text-right font-bold text-[#10264B]">
+                    {f.debt_equity !== null ? f.debt_equity.toFixed(2) : "\u2014"}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-3.5 py-2.5 font-semibold text-[#10264B]">Book Value (Rs.)</td>
+                  <td colSpan={4} className="px-3.5 py-2.5 text-right text-[#7C8BA3]">Net worth per share</td>
+                  <td className="px-3.5 py-2.5 text-right font-bold text-[#10264B]">
+                    {f.book_value !== null ? f.book_value.toFixed(2) : "\u2014"}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="ref-card p-4 lg:col-span-4">
+          <div className="ref-card-header">
+            <h2 className="ref-card-title">
+              <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
+              </svg>
+              Quick Links
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {[
+              { label: "Financial Reports", href: "/fundamental/reports" },
+              { label: "Dividend Analysis", href: "/fundamental/dividend-analysis" },
+              { label: "Stock vs Industry", href: "/fundamental/stock-vs-industry" },
+              { label: "Compare Stocks", href: "/fundamental/compare" },
+              { label: "Price Chart", href: `/chart?symbol=${encodeURIComponent(f.symbol)}` },
+              { label: "Company Overview", href: `/stock/${encodeURIComponent(f.symbol)}` },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex items-center justify-center rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] px-3 py-2.5 text-center text-[12.5px] font-semibold text-[#10264B] transition-colors hover:border-[#0866E8] hover:bg-[#EAF2FF] hover:text-[#0757C8]"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Company News */}
       {data.news.length > 0 && (
-        <div>
-          <div className="mb-2 text-xs font-semibold text-muted">Latest News</div>
-          <div className="space-y-1.5">
+        <section className="ref-card p-4">
+          <div className="ref-card-header">
+            <h2 className="ref-card-title">Latest News for {f.symbol}</h2>
+          </div>
+          <div className="divide-y divide-[#DCE6F5]">
             {data.news.slice(0, 5).map((n) => (
-              <div key={n.id} className="rounded-xl border border-border bg-surface-2 px-3 py-2">
-                <div className="text-xs font-medium text-foreground">{n.headline}</div>
-                <div className="mt-0.5 text-[9px] text-muted/60">{n.published_at}</div>
+              <div key={n.id} className="py-2.5 first:pt-0 last:pb-0">
+                <div className="text-[13.5px] font-semibold text-[#10264B]">{n.headline}</div>
+                <div className="mt-0.5 text-[11px] text-[#7C8BA3]">{n.published_at}</div>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );
 }
 
-function MetricCard({ label, value, color }: { label: string; value: string; color: "green" | "red" | "blue" | "purple" | "orange" }) {
-  const colorClass = { green: "text-up", red: "text-down", blue: "text-primary", purple: "text-ai-primary", orange: "text-warning" }[color];
+function HighlightTile({ label, value, neutral = false }: { label: string; value: string; neutral?: boolean }) {
   return (
-    <div className="rounded-xl border border-border bg-surface-2 px-3 py-2.5">
-      <div className="text-[9px] font-semibold uppercase tracking-wide text-muted">{label}</div>
-      <div className={`text-sm font-bold ${colorClass} tabular-nums`}>{value}</div>
-    </div>
-  );
-}
-
-function QtrBox({ label, value }: { label: string; value: number | null }) {
-  const colored = value !== null ? (value >= 0 ? "text-up" : "text-down") : "text-muted";
-  return (
-    <div className="rounded-xl border border-border bg-surface-2 py-2 text-center">
-      <div className="text-[9px] font-semibold text-muted">{label}</div>
-      <div className={`text-sm font-bold tabular-nums ${colored}`}>
-        {value !== null ? `Rs ${value.toFixed(2)}` : "\u2014"}
+    <div className="rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] p-3">
+      <div className="text-[11.5px] font-medium text-[#526581]">{label}</div>
+      <div
+        className="mt-1 text-[19px] font-extrabold tabular-nums"
+        style={{ color: neutral ? "var(--text-primary)" : "var(--blue-600)" }}
+      >
+        {value}
       </div>
     </div>
   );
@@ -317,9 +527,8 @@ function TableView({ searchQuery }: { searchQuery?: string }) {
   const fetchData = useCallback(async () => {
     setLoading(true);
     const params = new URLSearchParams({ sort, dir, page: String(page) });
-    const url = `/api/companies?${params}`;
     try {
-      const res = await fetch(url);
+      const res = await fetch(`/api/companies?${params}`);
       const d = await res.json();
       setRows(d.rows || []);
       setTotal(d.total || 0);
@@ -341,115 +550,125 @@ function TableView({ searchQuery }: { searchQuery?: string }) {
 
   const totalPages = Math.ceil(total / 100);
 
-  // Detail view
   if (selectedSymbol) {
     return <DetailPanel symbol={selectedSymbol} onBack={() => setSelectedSymbol(null)} />;
   }
 
   return (
     <div className="space-y-3">
-      {/* Search inside table */}
-      <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 shadow-sm">
-        <span className="text-muted">🔍</span>
-        <input value={tableQ} onChange={(e) => setTableQ(e.target.value)}
-          placeholder="Filter table by symbol or name..."
-          className="flex-1 bg-transparent text-sm font-medium text-foreground outline-none" />
-        {tableQ && <button onClick={() => setTableQ("")} className="text-xs text-muted hover:text-foreground">✕</button>}
+      <div className="ref-card flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+          <h1 className="text-[19px] font-bold text-[#10264B]">All Listed Companies</h1>
+          <p className="text-[12px] text-[#526581]">{total} companies in database · Click any row for full details</p>
+        </div>
+        <div className="flex w-full max-w-sm items-center gap-2 rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] px-3 py-2">
+          <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="#526581" strokeWidth={2} aria-hidden="true">
+            <path d="M11 11m-7 0a7 7 0 1014 0 7 7 0 10-14 0M21 21l-4.3-4.3" />
+          </svg>
+          <input
+            value={tableQ}
+            onChange={(e) => setTableQ(e.target.value)}
+            placeholder="Filter by symbol or name..."
+            className="flex-1 bg-transparent text-[13px] font-medium text-[#10264B] placeholder-[#7C8BA3] outline-none"
+          />
+          {tableQ && (
+            <button type="button" onClick={() => setTableQ("")} className="text-xs font-semibold text-[#526581]">
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto rounded-2xl border border-border">
-        <table className="w-full text-xs">
-          <thead className="bg-surface-2 text-muted">
-            <tr>
-              {SORTABLE.map((col) => (
-                <th key={col} onClick={() => toggleSort(col)}
-                  className="cursor-pointer select-none px-3 py-2.5 text-left font-semibold hover:text-foreground transition whitespace-nowrap">
-                  {SORT_LABELS[col] || col}
-                  {sort === col && <span className="ml-1">{dir === "asc" ? "↑" : "↓"}</span>}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {filtered.map((r) => (
-              <tr key={r.symbol} onClick={() => setSelectedSymbol(r.symbol)}
-                className="cursor-pointer transition hover:bg-surface-2">
-                <td className="px-3 py-2.5 font-bold text-foreground">{r.symbol}</td>
-                <td className="px-3 py-2.5 text-muted max-w-[200px] truncate">{r.company_name}</td>
-                <td className="px-3 py-2.5 text-muted/70">{r.sector || "\u2014"}</td>
-                <td className="px-3 py-2.5 tabular-nums text-foreground">{r.eps !== null ? r.eps.toFixed(2) : "\u2014"}</td>
-                <td className="px-3 py-2.5 tabular-nums text-foreground">{r.pe_ratio !== null ? r.pe_ratio.toFixed(2) : "\u2014"}</td>
-                <td className="px-3 py-2.5 tabular-nums text-foreground">{r.paid_up_capital !== null ? fmt(r.paid_up_capital) : "\u2014"}</td>
-                <td className="px-3 py-2.5 tabular-nums text-foreground">{r.book_value !== null ? r.book_value.toFixed(2) : "\u2014"}</td>
-                <td className="px-3 py-2.5 tabular-nums text-foreground">{r.dividend_pct !== null ? `${r.dividend_pct}%` : "\u2014"}</td>
-                <td className="px-3 py-2.5 tabular-nums text-foreground">{r.market_cap !== null ? fmt(r.market_cap) : "\u2014"}</td>
+      <div className="ref-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="ref-table w-full text-left">
+            <thead>
+              <tr>
+                {SORTABLE.map((col) => {
+                  const numeric = !["symbol", "company_name", "sector"].includes(col);
+                  return (
+                    <th
+                      key={col}
+                      onClick={() => toggleSort(col)}
+                      className={`cursor-pointer select-none px-3 py-2.5 transition hover:text-[#0866E8] ${numeric ? "text-right" : "text-left"}`}
+                    >
+                      {SORT_LABELS[col] || col}
+                      {sort === col && <span className="ml-1">{dir === "asc" ? "↑" : "↓"}</span>}
+                    </th>
+                  );
+                })}
               </tr>
-            ))}
-            {filtered.length === 0 && (
-              <tr><td colSpan={9} className="py-12 text-center text-muted">No companies found.</td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filtered.map((r) => (
+                <tr key={r.symbol} onClick={() => setSelectedSymbol(r.symbol)} className="cursor-pointer">
+                  <td className="px-3 py-2.5 font-bold text-[#0757C8]">{r.symbol}</td>
+                  <td className="max-w-[240px] truncate px-3 py-2.5 font-medium text-[#10264B]">{r.company_name}</td>
+                  <td className="px-3 py-2.5 text-[#526581]">{r.sector || "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.eps !== null ? r.eps.toFixed(2) : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.pe_ratio !== null ? r.pe_ratio.toFixed(2) : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.paid_up_capital !== null ? fmt(r.paid_up_capital) : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.book_value !== null ? r.book_value.toFixed(2) : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.dividend_pct !== null ? `${r.dividend_pct}%` : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right font-semibold text-[#10264B]">{r.market_cap !== null ? fmt(r.market_cap) : "\u2014"}</td>
+                </tr>
+              ))}
+              {filtered.length === 0 && !loading && (
+                <tr><td colSpan={9} className="py-12 text-center text-sm text-[#7C8BA3]">No companies found.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      {/* Pagination */}
       {!tableQ && totalPages > 1 && (
         <div className="flex items-center justify-center gap-2">
-          <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}
-            className="rounded-full border border-border px-3 py-1 text-xs font-medium text-muted hover:text-foreground disabled:opacity-30 transition">
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1}
+            className="rounded-[8px] border border-[#DCE6F5] bg-white px-3 py-1.5 text-xs font-semibold text-[#10264B] hover:bg-[#EAF2FF] disabled:opacity-40"
+          >
             ← Prev
           </button>
-          <span className="text-xs text-muted">Page {page} of {totalPages} ({total} companies)</span>
-          <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages}
-            className="rounded-full border border-border px-3 py-1 text-xs font-medium text-muted hover:text-foreground disabled:opacity-30 transition">
+          <span className="text-xs font-medium text-[#526581]">Page {page} of {totalPages} ({total} companies)</span>
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages}
+            className="rounded-[8px] border border-[#DCE6F5] bg-white px-3 py-1.5 text-xs font-semibold text-[#10264B] hover:bg-[#EAF2FF] disabled:opacity-40"
+          >
             Next →
           </button>
         </div>
       )}
 
-      {loading && <div className="text-center text-xs text-muted">Loading...</div>}
+      {loading && <div className="text-center text-xs text-[#7C8BA3]">Loading companies...</div>}
     </div>
   );
 }
 
 // ─── Main Page ────────────────────────────────────────────────────────────
 
-export default function FundamentalPage() {
-  const [view, setView] = useState<"search" | "table">("search");
-  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
+function FundamentalContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const viewParam = searchParams?.get("view");
+  const initialSymbol = searchParams?.get("symbol");
+  const view: "search" | "table" = viewParam === "table" ? "table" : "search";
+  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(initialSymbol ? initialSymbol.toUpperCase() : null);
+
+  useEffect(() => {
+    if (initialSymbol) setSelectedSymbol(initialSymbol.toUpperCase());
+  }, [initialSymbol]);
+
+  const switchView = (next: "search" | "table") => {
+    setSelectedSymbol(null);
+    router.push(`/fundamental?view=${next}`);
+  };
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 text-xl font-bold text-foreground md:text-2xl">
-          <span className="text-primary">📊</span> Company Fundamentals
-        </h1>
-      </div>
-
-      {/* Fundamental tools */}
-      <div className="flex flex-wrap gap-2">
-        <a href="/fundamental/overview" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Overview</a>
-        <a href="/fundamental/reports" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Reports</a>
-        <a href="/fundamental/stock-vs-industry" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Stock vs Industry</a>
-        <a href="/fundamental/compare" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Compare</a>
-        <a href="/fundamental/dividend-analysis" className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-2 transition">Dividend Analysis</a>
-      </div>
-
-      {/* View switcher */}
-      <div className="flex gap-1 rounded-full border border-border bg-surface-2 p-1 w-fit">
-        <button onClick={() => setView("search")}
-          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${view === "search" ? "bg-primary text-text-inverse" : "text-muted hover:text-foreground"}`}>
-          🔍 Search
-        </button>
-        <button onClick={() => setView("table")}
-          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${view === "table" ? "bg-primary text-text-inverse" : "text-muted hover:text-foreground"}`}>
-          📋 All Companies
-        </button>
-      </div>
-
-      {/* Content */}
+    <div className="mx-auto w-full max-w-[1600px] space-y-4">
       {view === "search" ? (
         selectedSymbol ? (
           <DetailPanel symbol={selectedSymbol} onBack={() => setSelectedSymbol(null)} />
@@ -459,6 +678,23 @@ export default function FundamentalPage() {
       ) : (
         <TableView />
       )}
+      <div className="flex justify-center pt-1">
+        <button
+          type="button"
+          onClick={() => switchView(view === "search" ? "table" : "search")}
+          className="text-[12px] font-semibold text-[#0866E8] hover:underline"
+        >
+          {view === "search" ? "Switch to All Companies Table →" : "← Switch to Company Search"}
+        </button>
+      </div>
     </div>
+  );
+}
+
+export default function FundamentalPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-center text-sm text-[#7C8BA3]">Loading fundamentals...</div>}>
+      <FundamentalContent />
+    </Suspense>
   );
 }

@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
+import FallbackCandles from "@/components/chart/FallbackCandles";
 import { NepseDatafeed, normalizeSymbol } from "@/lib/tradingview/datafeed";
-import { getCustomIndicators, ZL_MACD_NAME_KEY, ZL_MACD_STUDY, VWMO_STUDY } from "@/lib/tradingview/studies";
-import { findSwingLevels, type SwingBar } from "@/lib/tradingview/supportResistance";
-import { getUnifiedStreamState } from "@/lib/useMarketStream";
+import { useMarketStream } from "@/lib/useMarketStream";
 import { getMarketSession, getNPTNow } from "@/lib/market-hours";
 
 type TvSubscription = {
@@ -29,6 +28,7 @@ type TvChart = {
   createStudy(name: string, forceOverlay?: boolean, lock?: boolean, inputs?: Record<string, unknown>): Promise<string>;
   onSymbolChanged(): TvSubscription;
   onIntervalChanged(): TvSubscription;
+  setVisibleRange(range: { from: number; to: number }): void;
   watermark?(): {
     tickerVisibility(): { setValue(value: boolean): void };
     intervalVisibility(): { setValue(value: boolean): void };
@@ -38,6 +38,7 @@ type TvChart = {
 
 type TvWidget = {
   onChartReady(cb: () => void): void;
+  chartReady?(): Promise<void>;
   activeChart(): TvChart;
   remove(): void;
 };
@@ -105,6 +106,45 @@ function loadLibrary(): Promise<void> {
   return libraryPromise;
 }
 
+/**
+ * The chart engine draws inside a `blob:` iframe. Some browsers (and some
+ * desktop shells) block that silently: the iframe stays empty and the engine
+ * never becomes ready. Test it once, so the page can show the fallback chart
+ * at once instead of waiting for a timeout.
+ */
+function blobIframeWorks(): Promise<boolean> {
+  return new Promise((resolve) => {
+    let frame: HTMLIFrameElement | null = null;
+    let url = "";
+    const finish = (value: boolean) => {
+      try {
+        frame?.remove();
+        if (url) URL.revokeObjectURL(url);
+      } catch {
+        /* cleanup is best effort */
+      }
+      resolve(value);
+    };
+    try {
+      url = URL.createObjectURL(new Blob(["<!doctype html><body>chart-engine-probe</body>"], { type: "text/html" }));
+      frame = document.createElement("iframe");
+      frame.style.cssText = "position:absolute;left:-9999px;top:0;width:2px;height:2px;border:0;opacity:0";
+      frame.src = url;
+      frame.addEventListener("load", () => {
+        try {
+          finish((frame?.contentDocument?.body?.textContent ?? "").includes("chart-engine-probe"));
+        } catch {
+          finish(false);
+        }
+      });
+      document.body.appendChild(frame);
+      window.setTimeout(() => finish(false), 1500);
+    } catch {
+      finish(false);
+    }
+  });
+}
+
 const CHART_NAME = "TradingView Advanced Chart";
 const SECTION_NAME = "DHI ATR Resistance";
 const AV_PREFIX = "AV S/R";
@@ -135,13 +175,6 @@ function saveStudyConfig(study: SavedStudy): void {
   }
 }
 
-function zlDisplayName(): string {
-  try {
-    return window.localStorage.getItem(ZL_MACD_NAME_KEY)?.trim() || ZL_MACD_STUDY;
-  } catch {
-    return ZL_MACD_STUDY;
-  }
-}
 
 type SrLevel = { text: string; price: number; color: string };
 type SrState = { symbol: string; resolution: string; levels: SrLevel[] };
@@ -259,31 +292,50 @@ function avShapeIds(chart: TvChart): string[] {
   }
 }
 
-async function fetchSwingBars(symbol: string, resolution: string, lookback: number, sensitivity: number): Promise<Array<SwingBar & { time: number }>> {
-  const countback = Math.min(2000, Math.max(150, lookback + sensitivity * 4 + 20));
+
+/**
+ * Some symbols stop trading: mutual funds close, debentures rarely trade. The
+ * chart then opens on the latest date, where the database has no bar, and the
+ * screen looks empty even though history is stored. Move the view to the end of
+ * the stored history and say what the newest bar is.
+ *
+ * Returns a short note for stale or almost empty symbols, else null.
+ */
+async function focusStoredHistory(chart: TvChart): Promise<{ note: string | null; bars: number }> {
+  const symbol = normalizeSymbol(chart.symbol());
+  const resolution = chart.resolution();
+  // Lightweight check (countback=5) instead of re-downloading 4000 bars —
+  // TradingView's own getBars() handles full historical data once.
   const params = new URLSearchParams({
     symbol,
     resolution,
-    countback: String(countback),
+    countback: "5",
     adjust: "adj",
   });
-  const res = await fetch(`/api/chart/udf/history?${params}`, { cache: "no-store" });
-  if (!res.ok) return [];
-  const data = (await res.json()) as Record<string, unknown>;
-  if (data?.s !== "ok") return [];
-  const t = Array.isArray(data.t) ? (data.t as number[]) : [];
-  const h = Array.isArray(data.h) ? (data.h as number[]) : [];
-  const l = Array.isArray(data.l) ? (data.l as number[]) : [];
-  const c = Array.isArray(data.c) ? (data.c as number[]) : [];
-  const bars: Array<SwingBar & { time: number }> = [];
-  for (let i = 0; i < t.length; i++) {
-    const high = Number(h[i]);
-    const low = Number(l[i]);
-    const close = Number(c[i]);
-    if (![high, low, close].every((n) => Number.isFinite(n) && n > 0)) continue;
-    bars.push({ time: Number(t[i]), high, low, close });
+  const res = await fetch(`/api/chart/udf/history?${params}`);
+  if (!res.ok) return { note: null, bars: -1 };
+  const data = (await res.json()) as { s?: string; t?: number[] };
+  const times = Array.isArray(data.t) ? data.t.map(Number).filter(Number.isFinite) : [];
+  if (!times.length) return { note: `No stored bars for ${symbol}.`, bars: 0 };
+  const last = times[times.length - 1];
+  const first = times[0];
+  const step = times.length > 1 ? (last - first) / (times.length - 1) : 86_400;
+  const intraday = /^\d+$/.test(resolution);
+  const staleAfter = intraday ? 3 * 86_400 : 45 * 86_400;
+  const age = Date.now() / 1000 - last;
+  const date = new Date(last * 1000).toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });
+  const count = times.length;
+  if (age < staleAfter) return { note: null, bars: count };
+  const span = Math.max(step * 60, 7 * 86_400);
+  try {
+    chart.setVisibleRange({ from: Math.floor(last - span), to: Math.ceil(last + step * 5) });
+  } catch {
+    /* the widget may reject a range before it has bars */
   }
-  return bars;
+  const note = count < 5
+    ? `${symbol}: only ${count} stored bar${count === 1 ? "" : "s"} (last ${date}).`
+    : `${symbol}: latest stored bar is ${date}. Showing history up to that day.`;
+  return { note, bars: count };
 }
 
 async function drawSrLevels(chart: TvChart, time: number, levels: SrLevel[]): Promise<number> {
@@ -313,74 +365,40 @@ async function drawSrLevels(chart: TvChart, time: number, levels: SrLevel[]): Pr
   return levels.length;
 }
 
-async function ensureSupportResistance(chart: TvChart, settings: SrSettings, force: boolean): Promise<number> {
-  const existing = avShapeIds(chart);
-  const symbol = normalizeSymbol(chart.symbol());
-  const resolution = chart.resolution();
-  const saved = readSrState();
-  const sameContext = saved?.symbol === symbol && saved?.resolution === resolution && saved.levels.length > 0;
-
-  // A refresh restores the drawings. Re-apply our saved prices on top, because
-  // the library's own layout save may lag behind a drag.
-  if (!force && existing.length) {
-    if (sameContext && saved) {
-      for (const id of existing) {
-        try {
-          const text = String(chart.getShapeById(id).getProperties().text ?? "");
-          const target = saved.levels.find((l) => levelKey(l.text) === levelKey(text));
-          const point = chart.getShapeById(id).getPoints()[0];
-          if (target && point) chart.getShapeById(id).setPoints([{ time: point.time, price: target.price }]);
-        } catch {
-          /* one shape must not block the rest */
-        }
-      }
-    }
-    saveSrState(chart);
-    return existing.length;
-  }
-
-  for (const id of existing) {
-    try {
-      chart.removeEntity(id);
-    } catch {
-      /* already removed */
-    }
-  }
-  const bars = await fetchSwingBars(symbol, resolution, settings.lookback, settings.sensitivity);
-  if (!bars.length) return 0;
-  const last = bars[bars.length - 1];
-  const levels: SrLevel[] = sameContext && saved
-    ? saved.levels
-    : (() => {
-        const swing = findSwingLevels(bars, settings.lookback, settings.sensitivity);
-        return [
-          ...swing.resistances.map((price, i) => ({ price, text: `${AV_PREFIX} R${i + 1} ${price.toFixed(2)}`, color: "#C62828" })),
-          ...swing.supports.map((price, i) => ({ price, text: `${AV_PREFIX} S${i + 1} ${price.toFixed(2)}`, color: "#087A50" })),
-        ];
-      })();
-  const count = await drawSrLevels(chart, last.time, levels);
-  saveSrState(chart);
-  return count;
-}
 
 export default function TradingViewAdvancedChart({
   symbol: initialSymbol = "NEPSE INDEX",
   interval: initialInterval = "1D",
+  headerBadge,
 }: {
   symbol?: string;
   interval?: string;
+  /** Optional live index chip shown on the right of the header row. */
+  headerBadge?: React.ReactNode;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<TvChart | null>(null);
   const srRef = useRef<SrSettings>({ lookback: 240, sensitivity: 3 });
+  // Actively mount the single shared WebSocket/SSE stream on /chart so
+  // NepseDatafeed receives live ticks directly without polling.
+  const stream = useMarketStream();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [useFallback, setUseFallback] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [live, setLive] = useState<{ label: string; at: string | null }>({ label: "Connecting", at: null });
+  const [live, setLive] = useState<{ label: string; at: string | null; active: boolean }>({
+    label: "Connecting",
+    at: null,
+    active: false,
+  });
+  const [activeSym, setActiveSym] = useState(() => normalizeSymbol(initialSymbol));
   const [srOpen, setSrOpen] = useState(false);
   const [srBusy, setSrBusy] = useState(false);
   const [autoSr, setAutoSr] = useState(true);
   const [srCount, setSrCount] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [dataNote, setDataNote] = useState<string | null>(null);
+  const [fallbackInterval, setFallbackInterval] = useState(initialInterval);
+  const [sparseBars, setSparseBars] = useState(false);
   const [rebuildKey, setRebuildKey] = useState(0);
   const [srDraft, setSrDraft] = useState<SrSettings>({ lookback: 240, sensitivity: 3 });
   const autoSrRef = useRef(true);
@@ -391,10 +409,9 @@ export default function TradingViewAdvancedChart({
     setSrDraft(saved);
   }, []);
 
-  // Footer status is real: it reads the same market socket the datafeed uses.
+  // Header status reflects the live market socket directly.
   useEffect(() => {
     const update = () => {
-      const state = getUnifiedStreamState();
       let session = "closed";
       try {
         session = getMarketSession(getNPTNow());
@@ -402,35 +419,60 @@ export default function TradingViewAdvancedChart({
         /* keep closed */
       }
       const open = session === "open" || session === "pre-open";
-      const fresh = Boolean(state?.connected && state.lastMessageAt && Date.now() - state.lastMessageAt < 90_000);
-      const label = !open ? "Market closed" : fresh ? "Live" : state?.connected ? "Waiting for ticks" : "Reconnecting";
-      const at = state?.lastMessageAt ? NPT_CLOCK.format(new Date(state.lastMessageAt)) : null;
-      setLive({ label, at });
+      const fresh = Boolean(stream.connected && stream.lastMessageAt && Date.now() - stream.lastMessageAt < 90_000);
+      const label = !open ? "Market closed" : fresh ? `Live (${stream.transport === "websocket" ? "WS" : "SSE"})` : stream.connected ? "Waiting for ticks" : "Reconnecting";
+      const at = stream.lastMessageAt ? NPT_CLOCK.format(new Date(stream.lastMessageAt)) : null;
+      setLive({ label, at, active: open && fresh });
     };
     update();
     const id = window.setInterval(update, 5_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [stream.connected, stream.lastMessageAt, stream.transport]);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     let disposed = false;
     let widget: TvWidget | null = null;
+    // Remove any leftover TradingView instance from a previous mount/reload
+    // before creating a new one.
+    try {
+      const prev = (window as unknown as { tvWidget?: TvWidget }).tvWidget;
+      if (prev) {
+        prev.remove?.();
+        delete (window as unknown as { tvWidget?: TvWidget }).tvWidget;
+      }
+    } catch {
+      /* ignore */
+    }
     let ready = false;
-    let autoTimer: number | null = null;
-    let studyTimer: number | null = null;
-    let symbolSub: TvSubscription | null = null;
-    let intervalSub: TvSubscription | null = null;
-    let symbolHandler: (() => void) | null = null;
-    let intervalHandler: (() => void) | null = null;
-    let stopSrSave: (() => void) | null = null;
+    // Symbols with very few stored bars (a debenture that never traded) make
+    // the library keep asking for older history, so its ready callback can be
+    // late. The chart object already works by then: show it and stop the
+    // spinner instead of hiding a usable chart.
+    const readyFallback = window.setTimeout(() => {
+      if (disposed || ready || !widget) return;
+      try {
+        chartRef.current = widget.activeChart();
+        ready = true;
+        setStatus("ready");
+        void focusStoredHistory(chartRef.current)
+          .then((result) => {
+            if (disposed) return;
+            setDataNote(result.note);
+            setSparseBars(result.bars === 0 || result.bars === 1);
+          })
+          .catch(() => undefined);
+      } catch {
+        /* not ready yet */
+      }
+    }, 9_000);
     setStatus("loading");
     setError(null);
     chartRef.current = null;
     mark("tv:init-start");
 
-    const timeout = window.setTimeout(() => {
+          const timeout = window.setTimeout(() => {
       if (!disposed && !ready) {
         setStatus("error");
         setError("The chart library did not become ready. Check the network and reload.");
@@ -439,11 +481,21 @@ export default function TradingViewAdvancedChart({
 
     void (async () => {
       try {
+        if (!(await blobIframeWorks())) {
+          if (disposed) return;
+          window.clearTimeout(timeout);
+          setUseFallback(true);
+          setStatus("ready");
+          return;
+        }
         await loadLibrary();
         mark("tv:library-loaded");
         if (disposed || !window.TradingView) return;
 
         const datafeed = new NepseDatafeed();
+        // A phone screen is not wide enough for the drawing toolbar: it takes a
+        // third of the width and leaves too few candles.
+        const narrow = window.matchMedia("(max-width: 767px)").matches;
         const options: Record<string, unknown> = {
           container: host,
           library_path: "/charting_library/",
@@ -454,31 +506,32 @@ export default function TradingViewAdvancedChart({
           timezone: "Asia/Kathmandu",
           theme: "light",
           autosize: true,
-          fullscreen: true,
           withdateranges: true,
-          hide_side_toolbar: false,
+          // This library build reads hide_left_toolbar; the older name is kept
+          // for other builds.
+          hide_left_toolbar: false,
+          hide_side_toolbar: narrow,
           allow_symbol_change: true,
           details: true,
           hotlist: false,
           calendar: false,
           auto_save_delay: 1,
-          custom_indicators_getter: getCustomIndicators,
           disabled_features: ["show_news_button"],
           enabled_features: ["side_toolbar_in_fullscreen_mode", "header_in_fullscreen_mode"],
-          loading_screen: { backgroundColor: "#ffffff", foregroundColor: "#64748b" },
+          loading_screen: { backgroundColor: "#ffffff", foregroundColor: "#0866E8" },
           overrides: {
             "paneProperties.background": "#ffffff",
             "paneProperties.backgroundType": "solid",
-            "paneProperties.vertGridProperties.color": "#e5e7eb",
-            "paneProperties.horzGridProperties.color": "#e5e7eb",
-            "scalesProperties.textColor": "#475569",
-            "scalesProperties.lineColor": "#cbd5e1",
-            "mainSeriesProperties.candleStyle.upColor": "#087A50",
-            "mainSeriesProperties.candleStyle.downColor": "#C62828",
-            "mainSeriesProperties.candleStyle.borderUpColor": "#087A50",
-            "mainSeriesProperties.candleStyle.borderDownColor": "#C62828",
-            "mainSeriesProperties.candleStyle.wickUpColor": "#087A50",
-            "mainSeriesProperties.candleStyle.wickDownColor": "#C62828",
+            "paneProperties.vertGridProperties.color": "#E7EDF5",
+            "paneProperties.horzGridProperties.color": "#E7EDF5",
+            "scalesProperties.textColor": "#526581",
+            "scalesProperties.lineColor": "#DCE6F5",
+            "mainSeriesProperties.candleStyle.upColor": "#0AA64F",
+            "mainSeriesProperties.candleStyle.downColor": "#E53945",
+            "mainSeriesProperties.candleStyle.borderUpColor": "#0AA64F",
+            "mainSeriesProperties.candleStyle.borderDownColor": "#E53945",
+            "mainSeriesProperties.candleStyle.wickUpColor": "#0AA64F",
+            "mainSeriesProperties.candleStyle.wickDownColor": "#E53945",
           },
         };
 
@@ -486,16 +539,10 @@ export default function TradingViewAdvancedChart({
         // Standard integration handle: other app code and support tools can
         // read the chart without guessing at the library instance.
         window.tvWidget = widget;
-        widget.onChartReady(() => {
+        const handleChartReady = () => {
           if (disposed || !widget) return;
           ready = true;
           window.clearTimeout(timeout);
-          mark("tv:chart-ready");
-          try {
-            performance.measure("tv:startup", "tv:init-start", "tv:chart-ready");
-          } catch {
-            /* ignore */
-          }
           let chart: TvChart;
           try {
             chart = widget.activeChart();
@@ -505,79 +552,36 @@ export default function TradingViewAdvancedChart({
             return;
           }
           setStatus("ready");
-
-          // The logo is the watermark; hide the default symbol text so the two
-          // do not fight over the centre of the price pane.
+          const refreshNote = () => {
+            try {
+              setActiveSym(normalizeSymbol(chart.symbol()));
+            } catch {
+              /* ignore */
+            }
+            void focusStoredHistory(chart)
+              .then((result) => {
+                if (disposed) return;
+                setDataNote(result.note);
+                setSparseBars(result.bars === 0 || result.bars === 1);
+              })
+              .catch(() => undefined);
+          };
+          refreshNote();
           try {
-            chart.watermark?.().tickerVisibility().setValue(false);
-            chart.watermark?.().intervalVisibility().setValue(false);
-            chart.watermark?.().descriptionVisibility().setValue(false);
-          } catch {
-            /* older library: keep the default text */
-          }
-
-          // The library does not restore custom studies from its layout, so
-          // keep our own small list and add them back after every load.
-          studyTimer = window.setTimeout(() => {
-            if (disposed) return;
-            void (async () => {
-              for (const saved of readSavedStudies()) {
-                const display = saved.name === ZL_MACD_STUDY ? zlDisplayName() : saved.name;
-                const exists = chart.getAllStudies().some((s) => s.name === saved.name || s.name === display);
-                if (exists) continue;
-                try {
-                  await chart.createStudy(display, false, false, saved.inputs);
-                } catch {
-                  await chart.createStudy(saved.name, false, false, saved.inputs).catch(() => undefined);
-                }
-              }
-            })();
-          }, 1000);
-
-          if (autoSrRef.current && !avShapeIds(chart).length) {
-            autoTimer = window.setTimeout(() => {
-              if (disposed) return;
-              void ensureSupportResistance(chart, srRef.current, false)
-                .then((n) => setSrCount(n))
-                .catch(() => undefined);
-            }, 1200);
-          }
-
-          // Keep our own copy of the line prices so a drag survives a refresh
-          // even if the library's layout save is late or unavailable.
-          const saveSr = () => saveSrState(chart);
-          const srTimer = window.setInterval(saveSr, 2000);
-          window.addEventListener("beforeunload", saveSr);
-          const onHide = () => {
-            if (document.visibilityState === "hidden") saveSr();
-          };
-          document.addEventListener("visibilitychange", onHide);
-          stopSrSave = () => {
-            window.clearInterval(srTimer);
-            window.removeEventListener("beforeunload", saveSr);
-            document.removeEventListener("visibilitychange", onHide);
-          };
-
-          const redraw = () => {
-            if (!autoSrRef.current) return;
-            window.setTimeout(() => {
-              if (disposed) return;
-              void ensureSupportResistance(chart, srRef.current, true)
-                .then((n) => setSrCount(n))
-                .catch(() => undefined);
-            }, 450);
-          };
-          try {
-            symbolHandler = redraw;
-            intervalHandler = redraw;
-            symbolSub = chart.onSymbolChanged();
-            symbolSub.subscribe(null, symbolHandler);
-            intervalSub = chart.onIntervalChanged();
-            intervalSub.subscribe(null, intervalHandler);
+            chart.onSymbolChanged().subscribe(null, refreshNote);
+            chart.onIntervalChanged().subscribe(null, refreshNote);
           } catch {
             /* subscriptions are optional */
           }
-        });
+        };
+        if (typeof (widget as unknown as { chartReady?: () => Promise<void> }).chartReady === "function") {
+          (widget as unknown as { chartReady: () => Promise<void> })
+            .chartReady()
+            .then(handleChartReady)
+            .catch(() => handleChartReady());
+        } else {
+          widget.onChartReady(handleChartReady);
+        }
       } catch (e) {
         if (disposed) return;
         window.clearTimeout(timeout);
@@ -589,19 +593,7 @@ export default function TradingViewAdvancedChart({
     return () => {
       disposed = true;
       window.clearTimeout(timeout);
-      if (autoTimer) window.clearTimeout(autoTimer);
-      if (studyTimer) window.clearTimeout(studyTimer);
-      stopSrSave?.();
-      try {
-        if (symbolSub && symbolHandler) symbolSub.unsubscribe(null, symbolHandler);
-      } catch {
-        /* ignore */
-      }
-      try {
-        if (intervalSub && intervalHandler) intervalSub.unsubscribe(null, intervalHandler);
-      } catch {
-        /* ignore */
-      }
+      window.clearTimeout(readyFallback);
       chartRef.current = null;
       if (window.tvWidget === widget) delete window.tvWidget;
       try {
@@ -612,209 +604,130 @@ export default function TradingViewAdvancedChart({
     };
   }, [initialSymbol, initialInterval, rebuildKey]);
 
-  const addStudy = useCallback(async (name: string, inputs: Record<string, unknown>) => {
-    const chart = chartRef.current;
-    if (!chart) return;
-    setNotice(null);
-    try {
-      const display = name === ZL_MACD_STUDY ? zlDisplayName() : name;
-      const exists = chart.getAllStudies().some((study) => study.name === name || study.name === display);
-      if (exists) {
-        setNotice(`${name} is already on the chart.`);
-        return;
-      }
-      await chart.createStudy(display, false, false, inputs);
-      saveStudyConfig({ name, inputs });
-      setNotice(`${name} added. Use its gear icon to change the parameters.`);
-    } catch (e) {
-      setNotice((e as Error)?.message ?? `Could not add ${name}.`);
-    }
-  }, []);
 
-  const applySr = useCallback(async (next: SrSettings) => {
-    const chart = chartRef.current;
-    if (!chart) return;
-    setSrBusy(true);
-    setNotice(null);
-    try {
-      srRef.current = next;
-      window.localStorage.setItem(SR_KEY, JSON.stringify(next));
-      const count = await ensureSupportResistance(chart, next, true);
-      setSrCount(count);
-      setNotice(count ? `${count} support/resistance lines drawn. Drag any line to adjust it.` : "No swing levels found in this range.");
-    } finally {
-      setSrBusy(false);
-    }
-  }, []);
-
-  const clearSr = useCallback(() => {
-    const chart = chartRef.current;
-    if (!chart) return;
-    for (const id of avShapeIds(chart)) {
-      try {
-        chart.removeEntity(id);
-      } catch {
-        /* already removed */
-      }
-    }
-    setSrCount(0);
-    try {
-      window.localStorage.removeItem(SR_STATE_KEY);
-    } catch {
-      /* ignore */
-    }
-    setNotice("Automatic support/resistance lines removed.");
-  }, []);
-
-  const toggleAutoSr = useCallback(() => {
-    const next = !autoSrRef.current;
-    autoSrRef.current = next;
-    setAutoSr(next);
-    if (!next) {
-      const chart = chartRef.current;
-      if (chart) {
-        for (const id of avShapeIds(chart)) {
-          try {
-            chart.removeEntity(id);
-          } catch {
-            /* ignore */
-          }
-        }
-      }
-      setSrCount(0);
-      try {
-        window.localStorage.removeItem(SR_STATE_KEY);
-      } catch {
-        /* ignore */
-      }
-    } else {
-      const chart = chartRef.current;
-      if (chart) {
-        void ensureSupportResistance(chart, srRef.current, true)
-          .then((n) => setSrCount(n))
-          .catch(() => undefined);
-      }
-    }
-  }, []);
-
-  const renameZlMacd = useCallback(() => {
-    const current = (() => {
-      try {
-        return window.localStorage.getItem(ZL_MACD_NAME_KEY) || ZL_MACD_STUDY;
-      } catch {
-        return ZL_MACD_STUDY;
-      }
-    })();
-    const next = window.prompt("Display name for Zero Lag MACD", current)?.trim();
-    if (!next || next === current) return;
-    try {
-      window.localStorage.setItem(ZL_MACD_NAME_KEY, next);
-    } catch {
-      setNotice("Could not save the name in this browser.");
-      return;
-    }
-    setNotice(`Renamed to ${next}. The chart reloads and restores the indicators.`);
-    setRebuildKey((k) => k + 1);
-  }, []);
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col bg-white text-slate-900">
-      <header className="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-200 px-3 py-1.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <a href="/dashboard" className="text-sm font-bold text-slate-500 hover:text-slate-900" aria-label="Back to dashboard">
+  if (useFallback) {
+    return (
+      <div className="flex h-[100dvh] min-h-0 flex-1 flex-col bg-white text-[#10264B]">
+        <header className="flex h-[46px] shrink-0 items-center gap-2 border-b border-[#DCE6F5] px-2.5 sm:px-3">
+          <a href="/dashboard" className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-sm font-bold text-[#10264B] hover:bg-[#EAF2FF]" aria-label="Back to dashboard">
             ←
           </a>
-          <Logo size={30} />
-          <h1 className="truncate text-sm font-extrabold tracking-tight">{SECTION_NAME}</h1>
-          <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 sm:inline">
-            {CHART_NAME}
-          </span>
+          <Logo size={24} />
+          <span className="rounded bg-[#EAF2FF] px-2 py-0.5 text-[11px] font-bold text-[#0757C8]">{activeSym}</span>
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            {headerBadge}
+            <button
+              type="button"
+              onClick={() => { setUseFallback(false); setRebuildKey((k) => k + 1); }}
+              className="rounded-[6px] bg-[#0866E8] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0757C8]"
+            >
+              Try Advanced Chart
+            </button>
+          </div>
+        </header>
+        <div className="relative min-h-0 flex-1">
+          <FallbackCandles
+            symbol={activeSym}
+            interval={fallbackInterval}
+            onIntervalChange={setFallbackInterval}
+          />
         </div>
-        <div className="flex flex-wrap items-center gap-1">
-          <button type="button" onClick={() => void addStudy(ZL_MACD_STUDY, { fast: 12, slow: 26, signal: 9 })} className="rounded-md border border-slate-300 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100">
-            + Zero Lag MACD
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-[100dvh] min-h-0 flex-1 flex-col bg-white text-[#10264B]">
+      <header className="chart-toolbar flex h-[44px] shrink-0 items-center gap-2 border-b border-[#DCE6F5] bg-white px-2 sm:h-[48px] sm:px-3">
+        <a
+          href="/dashboard"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-sm font-bold text-[#10264B] hover:bg-[#EAF2FF]"
+          aria-label="Back to dashboard"
+        >
+          ←
+        </a>
+        <Logo size={24} className="hidden min-[400px]:inline-flex" />
+        <span className="truncate rounded bg-[#EAF2FF] px-2 py-0.5 text-[11px] font-bold text-[#0757C8]">
+          {activeSym}
+        </span>
+
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {headerBadge}
+          <span
+            className="hidden items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold md:inline-flex"
+            style={
+              live.active
+                ? { background: "var(--positive-soft)", color: "var(--positive)" }
+                : { background: "var(--blue-050)", color: "var(--text-secondary)" }
+            }
+          >
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ background: live.active ? "var(--positive)" : "var(--text-muted)" }}
+            />
+            {live.label}
+            {live.at ? ` · ${live.at}` : ""}
+          </span>
+          <button
+            type="button"
+            title="Fullscreen"
+            aria-label="Toggle fullscreen"
+            onClick={() => {
+              try {
+                if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+                else document.exitFullscreen?.();
+              } catch { /* ignore */ }
+            }}
+            className="hidden h-7 w-7 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B] sm:grid"
+          >
+            <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3" />
+            </svg>
           </button>
-          <button type="button" onClick={() => void addStudy(VWMO_STUDY, { length: 20, smoothing: 3, signal: 9 })} className="rounded-md border border-slate-300 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100">
-            + VWMO
-          </button>
-          <button type="button" onClick={renameZlMacd} className="rounded-md border border-slate-300 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100">
-            Rename ZL MACD
-          </button>
-          <button type="button" onClick={() => setSrOpen((v) => !v)} className="rounded-md border border-slate-300 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100" aria-expanded={srOpen}>
-            S/R settings
-          </button>
-          <span className="text-[10px] font-medium text-slate-500">NEPSE · Asia/Kathmandu</span>
         </div>
       </header>
-
-      {srOpen && (
-        <div className="flex flex-wrap items-end gap-2 border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px]">
-          <label className="flex items-center gap-1">
-            <span className="font-semibold text-slate-600">Lookback</span>
-            <input type="number" min={30} max={2000} value={srDraft.lookback} onChange={(e) => setSrDraft((s) => ({ ...s, lookback: Number(e.target.value) }))} className="w-16 rounded border border-slate-300 px-1 py-0.5 tabular-nums" />
-          </label>
-          <label className="flex items-center gap-1">
-            <span className="font-semibold text-slate-600">Pivot sensitivity</span>
-            <input type="number" min={1} max={20} value={srDraft.sensitivity} onChange={(e) => setSrDraft((s) => ({ ...s, sensitivity: Number(e.target.value) }))} className="w-14 rounded border border-slate-300 px-1 py-0.5 tabular-nums" />
-          </label>
-          <button type="button" disabled={srBusy} onClick={() => void applySr({ lookback: srDraft.lookback, sensitivity: srDraft.sensitivity })} className="rounded bg-slate-900 px-2 py-1 font-bold text-white disabled:opacity-50">
-            {srBusy ? "Drawing…" : "Apply"}
-          </button>
-          <button type="button" onClick={clearSr} className="rounded border border-slate-300 px-2 py-1 font-bold text-slate-700 hover:bg-white">
-            Clear
-          </button>
-          <label className="ml-auto flex items-center gap-1 font-semibold text-slate-600">
-            <input type="checkbox" checked={autoSr} onChange={toggleAutoSr} /> Auto draw
-          </label>
-          <span className="text-slate-500">{srCount ? `${srCount} lines` : "No auto lines"}</span>
-        </div>
-      )}
-
-      {notice && <div className="border-b border-amber-200 bg-amber-50 px-3 py-1 text-[11px] text-amber-800">{notice}</div>}
 
       <div className="relative min-h-0 flex-1">
         <div ref={hostRef} className="absolute inset-0 [&_iframe]:!h-full [&_iframe]:!w-full" aria-label={`${CHART_NAME} — ${SECTION_NAME}`} />
 
-        {/* Official logo watermark. It never catches the mouse, so drawing and
-            dragging work through it. */}
-        <div className="pointer-events-none absolute inset-0 z-10 grid select-none place-items-center" aria-hidden="true">
-          <img src="/arthaved-nepse-market-logo.webp" alt="" draggable={false} className="w-[42%] max-w-[380px] opacity-[0.055]" />
-        </div>
-
         {status === "loading" && (
           <div className="absolute inset-0 z-20 grid place-items-center bg-white">
             <div className="text-center">
-              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-slate-700" />
-              <p className="mt-3 text-xs font-medium text-slate-600">Loading {CHART_NAME}…</p>
+              <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-[#DCE6F5] border-t-[#0866E8]" />
+              <p className="mt-3 text-xs font-semibold text-[#526581]">Loading {CHART_NAME}…</p>
             </div>
           </div>
         )}
 
         {status === "error" && (
-          <div className="absolute inset-0 z-30 grid place-items-center bg-white px-4">
-            <div className="max-w-md rounded-xl border border-red-200 bg-red-50 p-4 text-center">
-              <p className="text-sm font-bold text-red-800">Chart could not load</p>
-              <p className="mt-1 text-xs text-red-700">{error}</p>
-              <p className="mt-2 text-[11px] text-red-600">
-                Other dashboard pages keep working. Chart data is served by the app&apos;s own NEPSE data engine.
-              </p>
-              <button type="button" onClick={() => window.location.reload()} className="mt-3 rounded-lg bg-red-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-red-800">
-                Reload chart
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-white px-6 text-center">
+            <p className="text-sm font-bold text-[#10264B]">Chart could not start</p>
+            {error && <p className="max-w-md text-xs text-[#526581]">{error}</p>}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setRebuildKey((k) => k + 1)}
+                className="rounded-[8px] bg-[#0866E8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0757C8]"
+              >
+                Retry Chart
+              </button>
+              <button
+                type="button"
+                onClick={() => setUseFallback(true)}
+                className="rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] px-4 py-2 text-xs font-semibold text-[#10264B] hover:bg-[#EAF2FF]"
+              >
+                Open Lightweight Fallback
               </button>
             </div>
           </div>
         )}
-      </div>
 
-      <footer className="relative z-20 flex flex-wrap items-center justify-between gap-1 border-t border-slate-200 py-1.5 pl-12 pr-3 text-[11px] text-slate-500">
-        <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-700 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">
-          Charts powered by TradingView
-        </a>
-        <span className="tabular-nums">
-          NEPSE · {live.label}
-          {live.at ? ` · last tick ${live.at} NPT` : ""}
-        </span>
-      </footer>
+        {dataNote && status === "ready" && (
+          <div className="pointer-events-none absolute bottom-2 left-2 z-20 max-w-[85%] rounded-[6px] border border-[#DCE6F5] bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#526581] shadow-sm">
+            {dataNote}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { BrokerPerformanceSection } from "./broker-performance";
 import { StockBrokerFlow } from "./StockBrokerFlow";
 import { BrokerStockPanels } from "./BrokerStockPanels";
@@ -1042,8 +1043,24 @@ const TAB_DEFS: { key: "stock" | "broker" | "flow" | "summary" | "accumulation" 
   { key: "performance", label: "Performance", desc: "All brokers performance with correct time-range aggregation" },
 ];
 
-export default function BrokerAnalysisPage() {
-  const [tab, setTab] = useState<"stock" | "broker" | "flow" | "summary" | "accumulation" | "floorsheet-live" | "zero-sum" | "favorite" | "performance">("stock");
+type BrokerTabKey = "stock" | "broker" | "flow" | "summary" | "accumulation" | "floorsheet-live" | "zero-sum" | "favorite" | "performance";
+const VALID_BROKER_TABS = new Set<string>(TAB_DEFS.map((t) => t.key));
+
+function BrokerAnalysisContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const rawTab = searchParams?.get("tab") ?? "";
+  const initialTab: BrokerTabKey = VALID_BROKER_TABS.has(rawTab) ? (rawTab as BrokerTabKey) : "stock";
+  const [tab, setTabState] = useState<BrokerTabKey>(initialTab);
+  const setTab = useCallback((next: BrokerTabKey) => {
+    setTabState(next);
+    router.replace(`/broker-analysis?tab=${next}`, { scroll: false });
+  }, [router]);
+  useEffect(() => {
+    if (rawTab && VALID_BROKER_TABS.has(rawTab) && rawTab !== tab) {
+      setTabState(rawTab as BrokerTabKey);
+    }
+  }, [rawTab, tab]);
   const [range, setRange] = useState<TimeRange>("1D");
   const [mounted, setMounted] = useState(false);
   const [brokers, setBrokers] = useState<BrokerOption[]>(() => readCache<BrokerOption[]>("ba:brokers") ?? []);
@@ -1098,24 +1115,14 @@ export default function BrokerAnalysisPage() {
         </div>
 
         <div className="mt-3 flex flex-col gap-2 border-t border-border/60 bg-surface-2/50 px-3 py-2 md:flex-row md:flex-wrap md:items-center md:gap-x-3 md:px-4">
-          <div className="min-w-0">
-            <select
-              value={tab}
-              onChange={(e) => setTab(e.target.value as typeof tab)}
-              className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-[12px] font-semibold text-foreground md:hidden"
-              aria-label="Broker analysis tab"
-            >
-              {TAB_DEFS.map((t) => (
-                <option key={t.key} value={t.key}>{t.label}</option>
-              ))}
-            </select>
-            <div className="scrollbar-hide hidden items-center gap-1 overflow-x-auto md:flex">
+          <div className="min-w-0 flex-1">
+            <div className="ref-tabs-scroll flex items-center gap-1.5 whitespace-nowrap pb-0.5">
               {TAB_DEFS.map((t) => (
                 <button
                   key={t.key}
                   onClick={() => setTab(t.key)}
                   aria-pressed={tab === t.key}
-                  className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${tab === t.key ? "bg-primary text-white" : "text-muted hover:bg-surface hover:text-foreground"}`}
+                  className={`shrink-0 whitespace-nowrap rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition ${tab === t.key ? "bg-[#0866E8] text-white" : "bg-white text-[#10264B] border border-[#DCE6F5] hover:bg-[#EAF2FF]"}`}
                 >
                   {t.label}
                 </button>
@@ -1166,5 +1173,13 @@ export default function BrokerAnalysisPage() {
         Broker buy/sell are real floorsheet totals over the selected range &middot; LTP/Change% are the latest price snapshot &middot; Per-broker detail: Flow tab
       </div>
     </div>
+  );
+}
+
+export default function BrokerAnalysisPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-center text-sm text-[#7C8BA3]">Loading broker analysis...</div>}>
+      <BrokerAnalysisContent />
+    </Suspense>
   );
 }

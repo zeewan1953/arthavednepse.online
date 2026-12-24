@@ -1,7 +1,6 @@
 import { searchChartSymbols, listIndexSymbols, listChartSymbols } from "@/lib/charting/store";
 import { clientKey, rateLimit } from "@/lib/charting/rate-limit";
 import { cachedJson } from "@/lib/charting/udf";
-import { getDataVersion } from "@/lib/charting/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,9 +25,11 @@ export async function GET(req: Request) {
   const limit = Math.min(Math.max(parseInt(url.searchParams.get("limit") ?? "30", 10) || 30, 1), 100);
 
   if (!query) {
-    // Empty search: list every chartable symbol (indices, stocks, mutual
-    // funds, debentures) so each category in the search dropdown has data.
-    const rows = await listChartSymbols(5000).catch(() => []);
+    // Empty search: cache the full chartable symbol list so opening the
+    // TradingView symbol search box is instant instead of re-querying DB.
+    const rows = await cachedJson("search:ALL_SYMBOLS", 120_000, () =>
+      listChartSymbols(5000).catch(() => []),
+    );
     return Response.json(
       rows.map((r) => ({
         symbol: r.symbol,
@@ -40,11 +41,15 @@ export async function GET(req: Request) {
         sector: null,
         kind: r.kind,
       })),
+      {
+        headers: {
+          "Cache-Control": "public, max-age=120, s-maxage=300, stale-while-revalidate=600",
+        },
+      },
     );
   }
 
-  const version = await getDataVersion().catch(() => "unknown");
-  const rows = await cachedJson(`search:${query.toUpperCase()}:${limit}:${version}`, 30_000, () =>
+  const rows = await cachedJson(`search:${query.toUpperCase()}:${limit}`, 30_000, () =>
     searchChartSymbols(query, limit),
   );
 

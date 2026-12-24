@@ -1,13 +1,13 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import AppHeader from "@/components/AppHeader";
+import AppHeader, { AppSidebar, useMarketClock } from "@/components/AppHeader";
 import NotificationWatcher from "@/components/NotificationWatcher";
 import PushSubscriber from "@/components/PushSubscriber";
 import MobileBottomNav from "@/components/mobile/MobileBottomNav";
 import CosmicRouteTheme from "@/components/cosmic/CosmicRouteTheme";
 
-// Permanently disable pinch / double-tap / Ctrl+wheel zoom on every page.
+// Permanently disable pinch / double-tap / Ctrl+wheel zoom on every page except /chart.
 function useDisableZoom(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
@@ -26,10 +26,9 @@ function useDisableZoom(enabled: boolean) {
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("touchmove", onTouchMove, { passive: false });
-    // Safari gesture events
-    window.addEventListener("gesturestart", prevent as EventListener, { passive: false } as any);
-    window.addEventListener("gesturechange", prevent as EventListener, { passive: false } as any);
-    window.addEventListener("gestureend", prevent as EventListener, { passive: false } as any);
+    window.addEventListener("gesturestart", prevent as EventListener, { passive: false } as AddEventListenerOptions);
+    window.addEventListener("gesturechange", prevent as EventListener, { passive: false } as AddEventListenerOptions);
+    window.addEventListener("gestureend", prevent as EventListener, { passive: false } as AddEventListenerOptions);
     return () => {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKeyDown);
@@ -41,35 +40,55 @@ function useDisableZoom(enabled: boolean) {
   }, [enabled]);
 }
 
-/** Public pages (login, signup) show no header, ticker or bottom nav. */
+/** Public auth pages show no sidebar/header; /chart keeps its full-screen licensed Advanced Chart untouched. */
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
   useDisableZoom(pathname !== "/chart");
-  const bare = pathname === "/login" || pathname === "/signup" || pathname === "/" || pathname === "/dashboard";
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const clock = useMarketClock();
+
+  const bare = pathname === "/login" || pathname === "/signup";
 
   if (pathname === "/chart") return <>{children}</>;
 
-  const watermark = <span className="brand-watermark" aria-hidden="true"><img src="/arthaved-nepse-market-logo.webp" alt="" /></span>;
   if (bare) {
     return (
       <>
-        {watermark}
-        <main className="flex w-full flex-1 items-center justify-center px-3 pt-6 pb-24 sm:px-4 sm:pb-6">{children}</main>
-        {/* Phones keep a way to move between pages on these pages too. */}
-        <MobileBottomNav />
+        <CosmicRouteTheme />
+        <main className="flex w-full flex-1 items-center justify-center bg-[#F5F8FD] px-3 py-6 sm:px-4">
+          {children}
+        </main>
       </>
     );
   }
 
   return (
-    <>
-      {watermark}
+    <div className="flex min-h-screen w-full" style={{ background: "var(--canvas)" }}>
       <CosmicRouteTheme />
       <NotificationWatcher />
       <PushSubscriber />
-      <AppHeader />
-      <main className="w-full flex-1 px-3 pt-2 pb-20 sm:px-4 sm:pt-3 sm:pb-4">{children}</main>
+
+      <AppSidebar
+        collapsed={sidebarCollapsed}
+        mobileOpen={mobileSidebarOpen}
+        onCloseMobile={() => setMobileSidebarOpen(false)}
+        marketSession={clock.session}
+        clockTime={clock.time}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AppHeader
+          clock={clock}
+          onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
+          onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+        />
+        <main className="w-full min-w-0 flex-1 px-3 py-4 pb-24 sm:px-5 sm:py-4 md:pb-6">
+          {children}
+        </main>
+      </div>
+
       <MobileBottomNav />
-    </>
+    </div>
   );
 }

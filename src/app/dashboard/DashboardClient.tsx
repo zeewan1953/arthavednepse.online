@@ -1,203 +1,758 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import InstallAppPrompt from "@/components/InstallAppPrompt";
 import TermsBanner from "@/components/TermsBanner";
 import CosmicUniverse from "@/components/cosmic/CosmicUniverse";
+import NepseTradingSummary from "@/components/NepseTradingSummary";
+import { readCache, writeCache } from "@/lib/clientCache";
+import { subscribeUnifiedStream } from "@/lib/useMarketStream";
 import type { UniverseStats } from "@/components/cosmic/universeStats";
+import type { NepseIndex } from "@/lib/types";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type Mover = {
-  symbol: string; ltp: number;
-  points?: number; pointChange?: number;
-  percentage?: number; percentageChange?: number;
+  symbol: string;
+  ltp: number;
+  points?: number;
+  pointChange?: number;
+  percentage?: number;
+  percentageChange?: number;
+  volume?: number;
+  turnover?: number;
   category?: string;
 };
 const mPt = (m: Mover) => m.points ?? m.pointChange ?? 0;
 const mPct = (m: Mover) => m.percentage ?? m.percentageChange ?? 0;
 type MoversResp = { gainers: Mover[]; losers: Mover[]; volume: Mover[]; turnover: Mover[] };
-type Macd = { macd: number; signal: number; histogram: number };
-type Pivot = { p: number; s1: number; s2: number; r1: number; r2: number };
+
 type Summary = {
-  nepseIndex: number; change: number; changePct: number;
-  previousClose: number; dayHigh: number; dayLow: number;
-  week52High: number; week52Low: number;
-  upCount: number; downCount: number; flatCount: number;
-  totalValue: number; totalVolume: number; totalTransactions: number;
-  sentiment: string; recommendation: string; confidence: number; points: string[];
-  rsi: number | null;
-  macd: Macd | null;
-  atr: number | null;
-  pivot: Pivot | null;
-  trend: string;
+  nepseIndex: number;
+  change: number;
+  changePct: number;
+  previousClose: number;
+  dayHigh: number;
+  dayLow: number;
+  week52High: number;
+  week52Low: number;
+  upCount: number;
+  downCount: number;
+  flatCount: number;
+  totalValue: number;
+  totalVolume: number;
+  totalTransactions: number;
   marketStatus: string;
   sparkline: number[];
-  fearGreed: number | null;
-  fearGreedLabel: string;
-  rsiStatus: string | null;
-  macdSignal: "Bullish" | "Bearish" | null;
-  macdStrength: string | null;
-  breadthStrength: string | null;
-  momentum: string | null;
-  momentumDirection: "Bullish" | "Bearish" | "Mixed" | null;
   syncOk: boolean;
   syncedAt: number | null;
   source: string;
-  generatedAt: number;
 };
 
-// ─── Format helpers ──────────────────────────────────────────────────────────
+type NewsItem = {
+  id: string;
+  title: string;
+  image?: string;
+  category?: string;
+  time?: string;
+};
+
+// ─── Formatting helpers ──────────────────────────────────────────────────────
 type Num = number | null | undefined;
 const fmt = (n: Num, dp = 2) =>
   n === null || n === undefined || Number.isNaN(n)
     ? "—"
     : n.toLocaleString("en-IN", { minimumFractionDigits: dp, maximumFractionDigits: dp });
-const cr = (n: Num) => (n === null || n === undefined ? "—" : `Rs. ${(n / 1e7).toFixed(2)} Cr`);
-const int = (n: Num) => (n === null || n === undefined ? "—" : Math.round(n).toLocaleString("en-IN"));
-const chgCls = (n: Num) => (n === null || n === undefined || n === 0 ? "text-muted" : n > 0 ? "text-up" : "text-down");
+const fmtInt = (n: Num) =>
+  n === null || n === undefined || Number.isNaN(n) ? "—" : Math.round(n).toLocaleString("en-IN");
+const fmtArba = (n: Num) => {
+  if (n === null || n === undefined || Number.isNaN(n) || n <= 0) return "—";
+  if (n >= 1e9) return `Rs. ${(n / 1e9).toFixed(2)} Arba`;
+  if (n >= 1e7) return `Rs. ${(n / 1e7).toFixed(2)} Cr`;
+  return `Rs. ${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+};
+const fmtShares = (n: Num) => {
+  if (n === null || n === undefined || Number.isNaN(n) || n <= 0) return "—";
+  if (n >= 1e7) return `${(n / 1e7).toFixed(2)} Cr`;
+  if (n >= 1e5) return `${(n / 1e5).toFixed(2)} L`;
+  return fmtInt(n);
+};
 
-// ─── Tiny inline charts (SVG, no library) ───────────────────────────────────
-function SegDonut({
-  parts, size = 76, stroke = 9, center,
-}: { parts: Array<{ v: number; color: string }>; size?: number; stroke?: number; center?: React.ReactNode }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const total = parts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1;
-  let offset = 0;
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={stroke} />
-        {parts.map((p, i) => {
-          if (p.v <= 0) return null;
-          const len = (p.v / total) * c;
-          const el = (
-            <circle
-              key={i}
-              cx={size / 2}
-              cy={size / 2}
-              r={r}
-              fill="none"
-              stroke={p.color}
-              strokeWidth={stroke}
-              strokeDasharray={`${len} ${c - len}`}
-              strokeDashoffset={-offset}
-              transform={`rotate(-90 ${size / 2} ${size / 2})`}
-            />
-          );
-          offset += len;
-          return el;
-        })}
-      </svg>
-      {center && <div className="absolute inset-0 grid place-items-center text-center leading-none">{center}</div>}
-    </div>
-  );
-}
-
-function Sparkline({ values, className = "h-10 w-full", color }: { values: number[]; className?: string; color?: string }) {
-  if (values.length < 2) return null;
-  const w = 240;
-  const h = 40;
+// ─── Tiny inline SVG area sparkline (real data only) ────────────────────────
+function AreaSparkline({
+  values,
+  stroke = "#0866E8",
+  fill = "rgba(8, 102, 232, 0.14)",
+  height = 46,
+}: {
+  values: number[];
+  stroke?: string;
+  fill?: string;
+  height?: number;
+}) {
+  if (!values || values.length < 2) {
+    return <div className="h-[46px] w-20 rounded bg-[#F4F8FF]" aria-hidden="true" />;
+  }
+  const w = 110;
+  const h = height;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
-  const pts = values
-    .map((v, i) => `${(i / (values.length - 1)) * w},${h - 2 - ((v - min) / span) * (h - 4)}`)
-    .join(" ");
-  const up = values[values.length - 1] >= values[0];
+  const pts = values.map((v, i) => {
+    const x = (i / (values.length - 1)) * w;
+    const y = h - 4 - ((v - min) / span) * (h - 8);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const area = `0,${h} ${pts.join(" ")} ${w},${h}`;
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className={className}>
-      <polyline
-        points={pts}
-        fill="none"
-        stroke={color ?? (up ? "var(--up)" : "var(--down)")}
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
+    <svg viewBox={`0 0 ${w} ${h}`} className="h-[46px] w-[96px] shrink-0" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points={area} fill={fill} />
+      <polyline points={pts.join(" ")} fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function IndTile({ label, value, sub, from, to }: { label: string; value: string; sub?: string; from: string; to: string }) {
-  return (
-    <div className="px-2.5 py-1.5">
-      <div className="text-[8px] font-semibold uppercase tracking-wider text-muted">{label}</div>
-      <div className="mt-0.5 flex items-baseline gap-1.5">
-        <span className="text-xs font-extrabold tabular-nums" style={{ color: from }}>{value}</span>
-        {sub && <span className="truncate text-[8px] font-semibold text-muted">{sub}</span>}
+// ─── Clean SVG Index Trend Chart from real /api/nepse-summary sparkline ──────
+function IndexTrendChart({
+  values,
+  isUp,
+  previousClose,
+}: {
+  values: number[];
+  isUp: boolean;
+  previousClose?: number;
+}) {
+  if (!values || values.length < 2) {
+    return (
+      <div className="flex h-[240px] flex-col items-center justify-center rounded-[8px] border border-dashed border-[#DCE6F5] bg-[#F4F8FF] text-center">
+        <p className="text-sm font-semibold text-[#10264B]">Index chart data loading or unavailable</p>
+        <p className="mt-1 text-xs text-[#7C8BA3]">Open the full licensed TradingView Advanced Chart for interactive candles.</p>
+        <Link
+          href="/chart?symbol=NEPSE"
+          className="mt-3 rounded-[8px] bg-[#0866E8] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0757C8]"
+        >
+          Open Advanced Chart
+        </Link>
       </div>
-      <div className="mt-1 h-1 w-full rounded-full" style={{ background: `linear-gradient(90deg, ${from}, ${to})` }} />
-    </div>
-  );
-}
+    );
+  }
 
-function RsiBar({ value }: { value: number }) {
-  const pos = Math.max(0, Math.min(100, value));
+  const w = 720;
+  const h = 230;
+  const padL = 12;
+  const padR = 64;
+  const padT = 16;
+  const padB = 22;
+  const min = Math.min(...values, previousClose && previousClose > 0 ? previousClose : Infinity);
+  const max = Math.max(...values, previousClose && previousClose > 0 ? previousClose : -Infinity);
+  const span = max - min || 1;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const yOf = (v: number) => padT + (1 - (v - min) / span) * plotH;
+  const xOf = (i: number) => padL + (i / (values.length - 1)) * plotW;
+
+  const linePts = values.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+  const areaPts = `${padL},${padT + plotH} ${linePts} ${padL + plotW},${padT + plotH}`;
+  const stroke = isUp ? "#0AA64F" : "#E53945";
+  const fillColor = isUp ? "rgba(10, 166, 79, 0.12)" : "rgba(229, 57, 69, 0.12)";
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => min + (1 - t) * span);
+
   return (
-    <div className="relative h-1.5 rounded-full" style={{ background: "linear-gradient(90deg, #86EFAC 0%, #86EFAC 30%, #E2E8F0 30%, #E2E8F0 70%, #FCA5A5 70%, #FCA5A5 100%)" }}>
-      <div className="absolute top-1/2 -translate-y-1/2 h-3 w-0.5 bg-foreground" style={{ left: `${pos}%` }} />
+    <div className="w-full overflow-hidden">
+      <svg viewBox={`0 0 ${w} ${h}`} className="h-[235px] w-full" preserveAspectRatio="none">
+        {ticks.map((tv, i) => {
+          const y = yOf(tv);
+          return (
+            <g key={i}>
+              <line x1={padL} x2={w - padR} y1={y} y2={y} stroke="#E7EDF5" strokeWidth={1} />
+              <text x={w - padR + 8} y={y + 4} fill="#526581" fontSize="11" fontWeight="500">
+                {tv.toFixed(0)}
+              </text>
+            </g>
+          );
+        })}
+        {previousClose && previousClose > 0 && previousClose >= min && previousClose <= max && (
+          <line
+            x1={padL}
+            x2={w - padR}
+            y1={yOf(previousClose)}
+            y2={yOf(previousClose)}
+            stroke="#7C8BA3"
+            strokeWidth={1}
+            strokeDasharray="4 4"
+          />
+        )}
+        <polygon points={areaPts} fill={fillColor} />
+        <polyline points={linePts} fill="none" stroke={stroke} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
     </div>
   );
 }
 
-type IndexRow = { index: string; currentValue?: number; close?: number; change?: number; perChange?: number };
+// ─── Metric Summary Card ─────────────────────────────────────────────────────
+function MetricSummaryCard({
+  label,
+  value,
+  subText,
+  subPositive,
+  iconBg,
+  iconColor,
+  iconPath,
+  sparkValues,
+  sparkStroke,
+  sparkFill,
+}: {
+  label: string;
+  value: string;
+  subText?: string;
+  subPositive?: boolean | null;
+  iconBg: string;
+  iconColor: string;
+  iconPath: string;
+  sparkValues?: number[];
+  sparkStroke: string;
+  sparkFill: string;
+}) {
+  return (
+    <div className="ref-card flex items-center gap-3 p-4">
+      <div
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px]"
+        style={{ background: iconBg, color: iconColor }}
+      >
+        <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={iconPath} />
+        </svg>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[12.5px] font-medium text-[#526581]">{label}</div>
+        <div className="mt-0.5 truncate text-[21px] font-extrabold leading-tight tabular-nums text-[#10264B] xl:text-[23px]">
+          {value}
+        </div>
+        {subText ? (
+          <div
+            className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold tabular-nums"
+            style={{
+              color:
+                subPositive === true
+                  ? "var(--positive)"
+                  : subPositive === false
+                    ? "var(--negative)"
+                    : "var(--text-secondary)",
+            }}
+          >
+            {subPositive === true && <span aria-hidden="true">▲</span>}
+            {subPositive === false && <span aria-hidden="true">▼</span>}
+            <span>{subText}</span>
+          </div>
+        ) : null}
+      </div>
+      {sparkValues && sparkValues.length >= 2 && (
+        <div className="hidden 2xl:block">
+          <AreaSparkline values={sparkValues} stroke={sparkStroke} fill={sparkFill} />
+        </div>
+      )}
+    </div>
+  );
+}
 
-export default function DashboardClient({ initialMovers, initialStats }: { initialMovers: MoversResp | null; initialStats?: UniverseStats }) {
-  const [movers, setMovers] = useState<MoversResp | null>(initialMovers);
+type IndexResp = { index?: NepseIndex[]; subIndices?: NepseIndex[] };
 
-  // Movers are already server-rendered (initialMovers). Only fetch immediately
-  // when we have nothing; otherwise poll once a minute and keep the last good
-  // payload on failure/empty responses (an empty payload never wipes the list).
+function DashboardContent({
+  initialMovers,
+  initialStats,
+}: {
+  initialMovers: MoversResp | null;
+  initialStats?: UniverseStats;
+}) {
+  const searchParams = useSearchParams();
+  const viewMode = searchParams?.get("view");
+  const focusParam = searchParams?.get("focus");
+
+  const [movers, setMovers] = useState<MoversResp | null>(() => initialMovers ?? readCache<MoversResp>("dash:movers"));
+  const [summary, setSummary] = useState<Summary | null>(() => readCache<Summary>("dash:summary"));
+  const [indices, setIndices] = useState<NepseIndex[]>(() => readCache<NepseIndex[]>("dash:indices") ?? []);
+  const [news, setNews] = useState<NewsItem[]>(() => readCache<NewsItem[]>("dash:news") ?? []);
+  const [socketNepse, setSocketNepse] = useState<{ ltp: number; pct: number | null; volume: number | null; value: number | null } | null>(null);
+  const [moverTab, setMoverTab] = useState<"gainers" | "losers" | "volume" | "turnover">(
+    focusParam === "losers" ? "losers" : "gainers",
+  );
+
+  useEffect(() => {
+    if (focusParam === "gainers" || focusParam === "losers") setMoverTab(focusParam);
+  }, [focusParam]);
+
+  // Live NEPSE index updates directly from the shared WebSocket/SSE stream (zero HTTP lag).
+  useEffect(() => {
+    return subscribeUnifiedStream((state) => {
+      const row = state.rows.get("NEPSE") ?? state.rows.get("NEPSE INDEX");
+      if (row && row.ltp && row.ltp > 0) {
+        setSocketNepse({
+          ltp: row.ltp,
+          pct: row.pct ?? null,
+          volume: row.volume ?? null,
+          value: row.value ?? null,
+        });
+      }
+    });
+  }, []);
+
+  // Load initial snapshots once + calm 60s background refresh (paused when tab hidden).
   useEffect(() => {
     let alive = true;
-    let inFlight = false;
-    let ctrl: AbortController | null = null;
-    const hasInitial = !!(initialMovers && (initialMovers.gainers?.length || initialMovers.losers?.length || initialMovers.volume?.length));
-    const load = () => {
-      if (!alive || inFlight) return;
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      inFlight = true;
-      const c = new AbortController();
-      ctrl = c;
-      fetch("/api/movers", { cache: "no-store", signal: c.signal })
+    const loadAll = () => {
+      fetch("/api/nepse-summary", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          if (alive && d && (d.gainers?.length || d.losers?.length || d.volume?.length || d.turnover?.length)) setMovers(d);
+          if (alive && d) {
+            setSummary(d as Summary);
+            writeCache("dash:summary", d);
+          }
         })
-        .catch(() => {
-          /* aborted or network failure: keep the movers already shown */
+        .catch(() => {});
+
+      fetch("/api/indices", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: IndexResp | null) => {
+          if (!alive || !d) return;
+          const rows = [...(d.index ?? []), ...(d.subIndices ?? []).slice(0, 3)];
+          if (rows.length) {
+            setIndices(rows);
+            writeCache("dash:indices", rows);
+          }
         })
-        .finally(() => {
-          if (ctrl === c) ctrl = null;
-          inFlight = false;
-        });
+        .catch(() => {});
+
+      fetch("/api/movers", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (alive && d && (d.gainers?.length || d.losers?.length || d.volume?.length || d.turnover?.length)) {
+            setMovers(d);
+            writeCache("dash:movers", d);
+          }
+        })
+        .catch(() => {});
     };
-    const first = hasInitial ? window.setTimeout(load, 30_000) : window.setTimeout(load, 0);
-    const id = window.setInterval(load, 30_000);
-    const onVis = () => {
-      if (typeof document === "undefined") return;
-      if (document.visibilityState === "visible") load();
-      else ctrl?.abort();
-    };
-    document.addEventListener("visibilitychange", onVis);
+
+    loadAll();
+    fetch("/api/news", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && d?.news && Array.isArray(d.news)) {
+          const top = d.news.slice(0, 5);
+          setNews(top);
+          writeCache("dash:news", top);
+        }
+      })
+      .catch(() => {});
+
+    const id = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") loadAll();
+    }, 60_000);
+
     return () => {
       alive = false;
-      window.clearTimeout(first);
       window.clearInterval(id);
-      document.removeEventListener("visibilitychange", onVis);
-      ctrl?.abort();
     };
-  }, [initialMovers]);
+  }, []);
 
-  return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col space-y-2.5">
-      <TermsBanner />
-      <div className="order-[-2]">
+  // Preserve 3D Cosmic Universe view when explicitly requested from sub-tab
+  if (viewMode === "universe") {
+    return (
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col space-y-3">
+        <div className="ref-card flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+          <div className="text-sm font-bold text-[#10264B]">3D Market Universe</div>
+          <Link
+            href="/dashboard"
+            className="rounded-[8px] bg-[#0866E8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0757C8]"
+          >
+            Back to Classic Dashboard
+          </Link>
+        </div>
         <CosmicUniverse initialStats={initialStats} movers={movers} />
       </div>
+    );
+  }
 
+  const liveNepseValue = socketNepse?.ltp ?? summary?.nepseIndex ?? 0;
+  const liveNepsePct = socketNepse?.pct ?? summary?.changePct ?? 0;
+  const liveNepseChange =
+    summary?.previousClose && liveNepseValue > 0
+      ? liveNepseValue - summary.previousClose
+      : summary?.change ?? 0;
+  const nepseUp = liveNepsePct >= 0;
+  const activeMovers = (movers?.[moverTab] ?? []).slice(0, 6);
+  const spark = summary?.sparkline ?? [];
+
+  const moverHeading = useMemo(() => {
+    switch (moverTab) {
+      case "losers": return "Top Losers";
+      case "volume": return "Top Volume";
+      case "turnover": return "Top Turnover";
+      default: return "Top Gainers";
+    }
+  }, [moverTab]);
+
+  return (
+    <div className="mx-auto w-full max-w-[1600px] space-y-4">
+      <TermsBanner />
+
+      {/* Row 1: 4 Compact Market Summary Cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricSummaryCard
+          label="NEPSE Index"
+          value={liveNepseValue > 0 ? fmt(liveNepseValue) : "—"}
+          subText={
+            liveNepseValue > 0
+              ? `${liveNepseChange >= 0 ? "+" : ""}${fmt(liveNepseChange)} (${liveNepsePct >= 0 ? "+" : ""}${liveNepsePct.toFixed(2)}%)`
+              : undefined
+          }
+          subPositive={liveNepseValue > 0 ? nepseUp : null}
+          iconBg="#EAF2FF"
+          iconColor="#0866E8"
+          iconPath="M3 17l6-6 4 4 8-8M17 7h4v4"
+          sparkValues={spark}
+          sparkStroke={nepseUp ? "#0AA64F" : "#E53945"}
+          sparkFill={nepseUp ? "rgba(10,166,79,0.16)" : "rgba(229,57,69,0.16)"}
+        />
+        <MetricSummaryCard
+          label="Total Turnover"
+          value={fmtArba(summary?.totalValue)}
+          subText={summary ? `Prev close: ${fmt(summary.previousClose)}` : undefined}
+          subPositive={null}
+          iconBg="#EAF2FF"
+          iconColor="#0757C8"
+          iconPath="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"
+          sparkValues={spark}
+          sparkStroke="#0866E8"
+          sparkFill="rgba(8,102,232,0.14)"
+        />
+        <MetricSummaryCard
+          label="Total Traded Shares"
+          value={fmtShares(summary?.totalVolume)}
+          subText={summary ? `Adv ${summary.upCount} · Dec ${summary.downCount}` : undefined}
+          subPositive={summary ? summary.upCount >= summary.downCount : null}
+          iconBg="#EAF2FF"
+          iconColor="#2379F2"
+          iconPath="M17 20h5v-2a3 3 0 00-5.356-1.331M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.331M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"
+          sparkValues={spark}
+          sparkStroke="#2379F2"
+          sparkFill="rgba(35,121,242,0.14)"
+        />
+        <MetricSummaryCard
+          label="Total Transactions"
+          value={summary?.totalTransactions ? fmtInt(summary.totalTransactions) : "—"}
+          subText={
+            summary?.dayHigh && summary?.dayLow
+              ? `H: ${fmt(summary.dayHigh, 0)} · L: ${fmt(summary.dayLow, 0)}`
+              : undefined
+          }
+          subPositive={null}
+          iconBg="#EAF2FF"
+          iconColor="#002863"
+          iconPath="M3 21h18M4 18h16M6 18V9m4 9V9m4 9V9m4 9V9M2 9l10-6 10 6"
+          sparkValues={spark}
+          sparkStroke="#E9A23B"
+          sparkFill="rgba(233,162,59,0.16)"
+        />
+      </div>
+
+      {/* Market Breadth strip (visual advance/decline sentiment from real counts) */}
+      {summary && (summary.upCount + summary.downCount + summary.flatCount > 0) && (() => {
+        const total = summary.upCount + summary.downCount + summary.flatCount;
+        const upW = (summary.upCount / total) * 100;
+        const flatW = (summary.flatCount / total) * 100;
+        const downW = (summary.downCount / total) * 100;
+        return (
+          <section className="ref-card flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-5">
+            <div className="shrink-0 text-[12px] font-bold text-[#10264B]">Market Breadth</div>
+            <div className="flex h-2.5 flex-1 overflow-hidden rounded-full bg-[#EAF2FF]" role="img" aria-label={`Advances ${summary.upCount}, Unchanged ${summary.flatCount}, Declines ${summary.downCount}`}>
+              <div style={{ width: `${upW}%`, background: "var(--positive)" }} />
+              <div style={{ width: `${flatW}%`, background: "#CBD5E1" }} />
+              <div style={{ width: `${downW}%`, background: "var(--negative)" }} />
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-[12px] font-semibold tabular-nums">
+              <span className="inline-flex items-center gap-1.5 text-[#0AA64F]">
+                <span className="h-2 w-2 rounded-full bg-[#0AA64F]" />
+                Adv {fmtInt(summary.upCount)} ({upW.toFixed(0)}%)
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[#526581]">
+                <span className="h-2 w-2 rounded-full bg-[#94A3B8]" />
+                Unch {fmtInt(summary.flatCount)}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[#E53945]">
+                <span className="h-2 w-2 rounded-full bg-[#E53945]" />
+                Dec {fmtInt(summary.downCount)} ({downW.toFixed(0)}%)
+              </span>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* Row 2: NEPSE Index Chart (left 8 cols) + Top Movers Table (right 4 cols) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <section className="ref-card p-4 lg:col-span-8">
+          <div className="ref-card-header flex-wrap">
+            <h2 className="ref-card-title">
+              <svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 19V9m5 10V5m5 14v-7m5 7V7" />
+              </svg>
+              NEPSE Index Chart
+            </h2>
+            <div className="flex items-center gap-1.5">
+              {["1D", "1W", "1M", "3M", "6M", "1Y"].map((tf) => (
+                <Link
+                  key={tf}
+                  href={`/chart?symbol=NEPSE&interval=${tf}`}
+                  className="rounded-[6px] px-2.5 py-1 text-[11.5px] font-semibold transition-colors"
+                  style={
+                    tf === "1D"
+                      ? { background: "#0866E8", color: "#FFFFFF" }
+                      : { background: "#F4F8FF", color: "#526581" }
+                  }
+                >
+                  {tf}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <IndexTrendChart
+            values={spark}
+            isUp={nepseUp}
+            previousClose={summary?.previousClose}
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE6F5] pt-2.5 text-[12px] text-[#526581]">
+            <div className="flex flex-wrap items-center gap-4">
+              <span>52W High: <strong className="tabular-nums text-[#10264B]">{fmt(summary?.week52High)}</strong></span>
+              <span>52W Low: <strong className="tabular-nums text-[#10264B]">{fmt(summary?.week52Low)}</strong></span>
+              <span>Unchanged: <strong className="tabular-nums text-[#10264B]">{fmtInt(summary?.flatCount)}</strong></span>
+            </div>
+            <Link href="/chart?symbol=NEPSE" className="font-semibold text-[#0866E8] hover:underline">
+              Open Full TradingView Chart →
+            </Link>
+          </div>
+        </section>
+
+        <section className="ref-card flex flex-col p-4 lg:col-span-4">
+          <div className="ref-card-header flex-wrap">
+            <h2 className="ref-card-title">
+              <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 9H4.5a2.5 2.5 0 010-5H6m12 5h1.5a2.5 2.5 0 000-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22m7-7.34V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0012 0V2z" />
+              </svg>
+              {moverHeading}
+            </h2>
+            <div className="flex items-center gap-1 rounded-[8px] bg-[#F4F8FF] p-0.5">
+              {([
+                { k: "gainers", l: "Gain" },
+                { k: "losers", l: "Lose" },
+                { k: "volume", l: "Vol" },
+                { k: "turnover", l: "Turn" },
+              ] as const).map((t) => (
+                <button
+                  key={t.k}
+                  type="button"
+                  onClick={() => setMoverTab(t.k)}
+                  className="rounded-[6px] px-2 py-1 text-[11px] font-semibold transition-colors"
+                  style={
+                    moverTab === t.k
+                      ? { background: "#0866E8", color: "#FFFFFF" }
+                      : { color: "#526581" }
+                  }
+                >
+                  {t.l}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-[8px] border border-[#DCE6F5]">
+            <table className="ref-table w-full text-left">
+              <thead>
+                <tr>
+                  <th className="px-3 py-2">Symbol</th>
+                  <th className="px-3 py-2 text-right">LTP (Rs.)</th>
+                  <th className="px-3 py-2 text-right">Change</th>
+                  <th className="px-3 py-2 text-right">% Chg</th>
+                </tr>
+              </thead>
+              <tbody>
+                {activeMovers.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-3 py-8 text-center text-xs text-[#7C8BA3]">
+                      No mover data available yet.
+                    </td>
+                  </tr>
+                ) : (
+                  activeMovers.map((m) => {
+                    const pt = mPt(m);
+                    const pc = mPct(m);
+                    const pos = pc >= 0;
+                    return (
+                      <tr key={m.symbol}>
+                        <td className="px-3 py-2 font-bold text-[#10264B]">
+                          <Link href={`/stock/${encodeURIComponent(m.symbol)}`} className="hover:text-[#0866E8]">
+                            {m.symbol}
+                          </Link>
+                        </td>
+                        <td className="px-3 py-2 text-right font-medium text-[#10264B]">{fmt(m.ltp)}</td>
+                        <td
+                          className="px-3 py-2 text-right font-semibold"
+                          style={{ color: pt === 0 ? "#526581" : pt > 0 ? "var(--positive)" : "var(--negative)" }}
+                        >
+                          {pt > 0 ? "+" : ""}{fmt(pt)}
+                        </td>
+                        <td
+                          className="px-3 py-2 text-right font-bold"
+                          style={{ color: pc === 0 ? "#526581" : pos ? "var(--positive)" : "var(--negative)" }}
+                        >
+                          {pos ? "+" : ""}{pc.toFixed(2)}%
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      {/* Row 3: Market Summary Table (left 7 cols) + Latest News (right 5 cols) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <section className="ref-card p-4 lg:col-span-7">
+          <div className="ref-card-header">
+            <h2 className="ref-card-title">
+              <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 5h18v14H3V5zm0 5h18M9 10v9" />
+              </svg>
+              Market Summary
+            </h2>
+            <Link href="/market" className="text-[12.5px] font-semibold text-[#0866E8] hover:underline">
+              View All →
+            </Link>
+          </div>
+          <div className="overflow-x-auto rounded-[8px] border border-[#DCE6F5]">
+            <table className="ref-table w-full text-left">
+              <thead>
+                <tr>
+                  <th className="px-3 py-2.5">Index</th>
+                  <th className="px-3 py-2.5 text-right">Current</th>
+                  <th className="px-3 py-2.5 text-right">Change</th>
+                  <th className="px-3 py-2.5 text-right">% Change</th>
+                  <th className="px-3 py-2.5 text-right">High</th>
+                  <th className="px-3 py-2.5 text-right">Low</th>
+                </tr>
+              </thead>
+              <tbody>
+                {indices.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-3 py-8 text-center text-xs text-[#7C8BA3]">
+                      Loading market indices...
+                    </td>
+                  </tr>
+                ) : (
+                  indices.slice(0, 6).map((idx, i) => {
+                    const ch = idx.change ?? 0;
+                    const pc = idx.perChange ?? 0;
+                    const pos = ch >= 0;
+                    return (
+                      <tr key={idx.index ?? i}>
+                        <td className="px-3 py-2.5 font-semibold text-[#10264B]">{idx.index}</td>
+                        <td className="px-3 py-2.5 text-right font-bold text-[#10264B]">{fmt(idx.currentValue ?? idx.close)}</td>
+                        <td
+                          className="px-3 py-2.5 text-right font-semibold"
+                          style={{ color: ch === 0 ? "#526581" : pos ? "var(--positive)" : "var(--negative)" }}
+                        >
+                          {ch > 0 ? "+" : ""}{fmt(ch)}
+                        </td>
+                        <td
+                          className="px-3 py-2.5 text-right font-semibold"
+                          style={{ color: pc === 0 ? "#526581" : pc > 0 ? "var(--positive)" : "var(--negative)" }}
+                        >
+                          {pc > 0 ? "+" : ""}{pc.toFixed(2)}%
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-[#526581]">{fmt(idx.high)}</td>
+                        <td className="px-3 py-2.5 text-right text-[#526581]">{fmt(idx.low)}</td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="ref-card p-4 lg:col-span-5">
+          <div className="ref-card-header">
+            <h2 className="ref-card-title">
+              <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 5h14a2 2 0 012 2v12H4V5zm4 4h8m-8 4h8m-8 4h5" />
+              </svg>
+              Latest News
+            </h2>
+            <Link href="/news" className="text-[12.5px] font-semibold text-[#0866E8] hover:underline">
+              View All →
+            </Link>
+          </div>
+          {news.length === 0 ? (
+            <div className="rounded-[8px] border border-dashed border-[#DCE6F5] bg-[#F4F8FF] px-4 py-8 text-center text-xs text-[#7C8BA3]">
+              No news items available right now.
+            </div>
+          ) : (
+            <ul className="divide-y divide-[#DCE6F5]">
+              {news.slice(0, 4).map((item) => (
+                <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
+                  <Link href="/news" className="group flex items-start gap-3">
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt=""
+                        className="h-12 w-16 shrink-0 rounded-[6px] border border-[#DCE6F5] object-cover"
+                        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+                      />
+                    ) : (
+                      <div className="grid h-12 w-16 shrink-0 place-items-center rounded-[6px] bg-[#EAF2FF] text-[10px] font-bold text-[#0866E8]">
+                        NEWS
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-2 text-[13px] font-semibold text-[#10264B] group-hover:text-[#0866E8]">
+                        {item.title}
+                      </div>
+                      <div className="mt-1 flex items-center gap-2 text-[11px] text-[#7C8BA3]">
+                        {item.category && (
+                          <span className="rounded bg-[#EAF2FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#0757C8]">
+                            {item.category}
+                          </span>
+                        )}
+                        {item.time && (
+                          <span>
+                            {new Date(item.time).toLocaleDateString("en-CA")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {/* Preserved existing trading summary panel */}
+      <NepseTradingSummary />
       <InstallAppPrompt />
     </div>
+  );
+}
+
+export default function DashboardClient(props: {
+  initialMovers: MoversResp | null;
+  initialStats?: UniverseStats;
+}) {
+  return (
+    <Suspense fallback={<div className="p-6 text-center text-sm text-[#7C8BA3]">Loading dashboard...</div>}>
+      <DashboardContent {...props} />
+    </Suspense>
   );
 }

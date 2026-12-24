@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Skeleton, SkeletonCard } from "@/components/Skeleton";
 
 type Issue = {
@@ -22,8 +23,20 @@ const TABS = [
   { key: "calendar", label: "Calendar" },
 ];
 
-export default function IPOPage() {
-  const [tab, setTab] = useState("open");
+const VALID_IPO_TABS = new Set(["open", "allotment", "calendar"]);
+
+function IPOContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const rawTab = searchParams?.get("tab") ?? "";
+  const [tab, setTabState] = useState(VALID_IPO_TABS.has(rawTab) ? rawTab : "open");
+  const setTab = (next: string) => {
+    setTabState(next);
+    router.replace(`/ipo?tab=${next}`, { scroll: false });
+  };
+  useEffect(() => {
+    if (rawTab && VALID_IPO_TABS.has(rawTab) && rawTab !== tab) setTabState(rawTab);
+  }, [rawTab, tab]);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [loading, setLoading] = useState(true);
   const [boid, setBoid] = useState("");
@@ -106,23 +119,23 @@ export default function IPOPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-2 text-text-primary">
+    <div className="mx-auto w-full max-w-[1400px] space-y-4">
       {/* Header */}
-      <div className="border-b border-border bg-surface px-4 py-3">
-        <div className="flex items-center gap-2 mb-1">
-          <a href="/" className="text-xs text-muted hover:text-text-primary">← Dashboard</a>
-        </div>
-        <h1 className="text-lg font-bold text-text-primary">IPO / FPO Tracker</h1>
-        <p className="text-xs text-muted">Track upcoming issues, check allotment results</p>
+      <div className="ref-card px-5 py-4">
+        <h1 className="text-[20px] font-bold text-[#10264B]">IPO / FPO Tracker</h1>
+        <p className="mt-0.5 text-[12.5px] text-[#526581]">Track upcoming issues, allotment results, and important dates</p>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-border bg-surface px-4">
+      <div className="ref-tabs-scroll flex gap-1.5 rounded-[10px] border border-[#DCE6F5] bg-white p-1.5">
         {TABS.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            className={`px-4 py-2 text-xs font-semibold border-b-2 transition ${
-              tab === t.key ? "border-[#2563eb] text-[#2563eb]" : "border-transparent text-muted hover:text-text-primary"
-            }`}>
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className={`shrink-0 rounded-[8px] px-4 py-2 text-[13px] font-semibold transition ${
+              tab === t.key ? "bg-[#0866E8] text-white" : "bg-[#F4F8FF] text-[#10264B] hover:bg-[#EAF2FF]"
+            }`}
+          >
             {t.label}
           </button>
         ))}
@@ -294,5 +307,13 @@ export default function IPOPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function IPOPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-center text-sm text-[#7C8BA3]">Loading IPO tracker...</div>}>
+      <IPOContent />
+    </Suspense>
   );
 }

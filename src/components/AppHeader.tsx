@@ -1,925 +1,553 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
-
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-
-import { usePathname } from "next/navigation";
-
-import { usePoll, usePersistentPoll } from "@/lib/useLive";
-
-import type { MarketStatus, NepseIndex, NepseSubIndex, LiveMarketData } from "@/lib/types";
-
-import { classifySymbol, TYPE_BADGE } from "@/lib/types";
-
-import { npr, num, pct } from "@/lib/format";
-
-import { useTheme } from "@/lib/ThemeProvider";
-
+import { usePathname, useSearchParams } from "next/navigation";
+import { usePersistentPoll } from "@/lib/useLive";
+import { useMarketStream } from "@/lib/useMarketStream";
+import type { NepseIndex, LiveMarketData } from "@/lib/types";
+import { num } from "@/lib/format";
 import { useNotification } from "@/lib/NotificationContext";
-
 import { useAuth } from "@/lib/useAuth";
-
-import { getMarketSession, getMarketStatusLabel, getNPTNow } from "@/lib/market-hours";
-
+import { getMarketSession, getNPTNow } from "@/lib/market-hours";
+import { MAIN_NAV, resolveActiveMainNav, isSubTabActive, type NavIconKey } from "@/lib/nav-config";
 import { Logo } from "@/components/Logo";
-
 import StockSearchPopup from "@/components/StockSearchPopup";
-
 import NotificationBell from "@/components/NotificationBell";
 
-/* ─── SVG Icon helper ─── */
-
-const Icon = ({ d, size = 16, cls = "" }: { d: string; size?: number; cls?: string }) => (
-
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={cls}>
-
-    <path d={d} />
-
-  </svg>
-
-);
-
-const icons = {
-
-  trending: "M3 17l6-6 4 4 8-8M17 7h4v4",
-
-  dashboard: "M4 4h6v8H4zM14 4h6v5h-6zM14 13h6v7h-6zM4 16h6v4H4z",
-
-  chart: "M4 20V10M10 20V4M16 20v-6M22 20H2",
-
-  spreadsheet: "M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18",
-
-  exchange: "M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18",
-
-  news: "M4 4h14a2 2 0 012 2v12a2 2 0 01-2 2H4V4zM8 8h8M8 12h8M8 16h4",
-
-  clock: "M12 12m-9 0a9 9 0 1018 0 9 9 0 10-18 0M12 7v5l3 3",
-
+/* ─── Consistent crisp SVG icons ─── */
+const ICON_PATHS: Record<NavIconKey | "menu" | "x" | "logout" | "fullscreen" | "chevronRight" | "clock" | "user", string> = {
+  dashboard: "M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z",
+  fundamental: "M4 20V10M10 20V4M16 20v-6M22 20H2",
+  broker: "M17 20h5v-2a3 3 0 00-5.356-1.331M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.331M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z",
+  technical: "M3 17l6-6 4 4 8-8M17 7h4v4",
+  market: "M21 12A9 9 0 1112 3v9h9zM12 3a9 9 0 019 9",
+  watchlist: "M12 3l2.9 6.26L22 10.27l-5 4.87L18.18 22 12 18.77 5.82 22 7 15.14l-5-4.87 7.1-1.01L12 3z",
+  paper: "M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M8 13h8M8 17h5",
+  portfolio: "M3 7h18v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7zM8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 12h18",
+  ipo: "M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m4-12h6m-6 4h6m-6 4h3",
+  news: "M4 5h14a2 2 0 012 2v12H4V5zm4 4h8m-8 4h8m-8 4h5",
+  profile: "M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h.09a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.09a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z",
+  chart: "M4 19V9m5 10V5m5 14v-7m5 7V7",
+  table: "M3 5h18v14H3V5zm0 5h18M9 10v9",
+  trendUp: "M3 17l6-6 4 4 8-8M17 7h4v4",
+  trendDown: "M3 7l6 6 4-4 8 8M17 17h4v-4",
+  layers: "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
   search: "M11 11m-7 0a7 7 0 1014 0 7 7 0 10-14 0M21 21l-4.3-4.3",
-
+  compare: "M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16",
+  calendar: "M4 6h16v14H4V6zm0 4h16M8 3v4m8-4v4",
+  check: "M9 12l2 2 4-4M12 22a10 10 0 100-20 10 10 0 000 20z",
+  activity: "M22 12h-4l-3 9L9 3l-3 9H2",
+  sparkles: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z",
+  shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
   bell: "M12 20h.01M8.6 4.6a1 1 0 012.8 0A7 7 0 0119 11v2l2 3H3l2-3v-2a7 7 0 017.6-6.4z",
-
-  settings: "M12 15a3 3 0 100-6 3 3 0 000 6z",
-
-  moon: "M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z",
-
-  sun: "M12 12m-4 0a4 4 0 108 0 4 4 0 10-8 0M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41",
-
-  logout: "M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9",
-
+  menu: "M4 6h16M4 12h16M4 18h16",
   x: "M18 6L6 18M6 6l12 12",
-
+  logout: "M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9",
+  fullscreen: "M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3",
+  chevronRight: "M9 18l6-6-6-6",
+  clock: "M12 12m-9 0a9 9 0 1018 0 9 9 0 10-18 0M12 7v5l3 3",
+  user: "M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z",
 };
 
-const NAV: Array<{ href: string; label: string; icon: string; badge?: boolean }> = [
-
-  { href: "/", label: "Dashboard", icon: icons.dashboard },
-
-  { href: "/breakout", label: "Breakout0", icon: icons.chart },
-
-  { href: "/level-trading", label: "Level Trading", icon: icons.trending },
-
-  { href: "/probability", label: "Probability Watchlist", icon: icons.trending },
-
-  { href: "/market", label: "Live Market", icon: icons.trending },
-
-  { href: "/watchlist", label: "My Watchlist", icon: icons.spreadsheet },
-
-  { href: "/broker-analysis", label: "Broker Analysis", icon: icons.exchange },
-
-  { href: "/relative-strength", label: "Relative Strength", icon: icons.trending },
-
-  { href: "/orderflow", label: "Order Flow", icon: icons.chart },
-
-  { href: "/paper-trading", label: "Paper Trading", icon: icons.trending, badge: true },
-
-  { href: "/signals/performance", label: "Signals", icon: icons.chart },
-  { href: "/signals/performance#indicators", label: "Indicators", icon: icons.chart },
-
-
-
-  { href: "/algo", label: "Trade your strategy", icon: icons.chart },
-
-  { href: "/ipo", label: "IPO/FPO", icon: icons.news },
-
-
-  { href: "/profile", label: "Profile", icon: icons.settings },
-
-  { href: "/fundamental", label: "Fundamental", icon: icons.spreadsheet },
-
-  { href: "/news", label: "News", icon: icons.news },
-
-];
-
-/* Mobile: all nav links grouped into 3 buttons */
-
-const MOBILE_GROUPS: Array<{ key: string; label: string; items: typeof NAV }> = [
-
-  { key: "market", label: "Market", items: NAV.filter((n) => ["/", "/market", "/orderflow", "/news"].includes(n.href)) },
-
-  { key: "analysis", label: "Analysis", items: NAV.filter((n) => ["/breakout", "/level-trading", "/algo", "/market", "/probability", "/signals/performance"].includes(n.href)) },
-
-  { key: "tools", label: "Tools", items: NAV.filter((n) => ["/watchlist", "/paper-trading", "/ipo", "/portfolio", "/profile"].includes(n.href)) },
-
-];
-
-type IndicesResp = { index: NepseIndex[]; subIndices: NepseSubIndex[] };
-
-type LiveResp = { data: LiveMarketData[]; count: number; source?: string };
-
-/* ─── Live Market Stats + Breadth ─── */
-
-const LiveHeaderBar = ({ nepse, liveData }: { nepse?: NepseIndex; liveData: LiveMarketData[] | undefined }) => {
-
-  const adv = liveData?.filter(s => s.percentageChange > 0).length ?? 0;
-
-  const dec = liveData?.filter(s => s.percentageChange < 0).length ?? 0;
-
-  const unc = liveData?.filter(s => s.percentageChange === 0).length ?? 0;
-
-  const total = liveData?.length ?? 0;
-
+function SvgIcon({ name, size = 18, className = "" }: { name: keyof typeof ICON_PATHS; size?: number; className?: string }) {
   return (
-
-    <div className="flex items-center gap-2 sm:gap-4 text-[10px] sm:text-xs tabular-nums overflow-x-auto whitespace-nowrap">
-
-      <span className="font-bold text-foreground">{nepse?.index || "NEPSE Index"}</span>
-
-      <span className="font-semibold text-foreground">{num(nepse?.currentValue ?? 0)}</span>
-
-      <span className={nepse && nepse.perChange >= 0 ? "text-up" : "text-down"}>
-
-        {nepse ? `${nepse.perChange >= 0 ? "+" : ""}${nepse.perChange.toFixed(2)}%` : "—"}
-
-      </span>
-
-      <span className="text-muted">|</span>
-
-      <span className="text-muted">Adv</span>
-
-      <span className="font-semibold text-up">{adv}</span>
-
-      <span className="text-muted">Dec</span>
-
-      <span className="font-semibold text-down">{dec}</span>
-
-      <span className="text-muted">Unch</span>
-
-      <span className="font-semibold text-foreground">{unc}</span>
-
-      <span className="text-muted">|</span>
-
-      <span className="text-muted">Trx</span>
-
-      <span className="font-semibold text-foreground">{total}</span>
-
-    </div>
-
-  );
-
-};
-
-/* ─── Ticker items ─── */
-
-// Only real values are shown. With no live data the ticker stays empty.
-
-/* ─── Market session hook (updates every 30s) ─── */
-
-function useMarketSession() {
-
-  const [session, setSession] = useState<"pre-open" | "open" | "closed">(() => getMarketSession());
-
-  const [statusLabel, setStatusLabel] = useState(() => getMarketStatusLabel());
-
-  useEffect(() => {
-
-    const check = () => {
-
-      const npt = getNPTNow();
-
-      setSession(getMarketSession(npt));
-
-      setStatusLabel(getMarketStatusLabel(npt));
-
-    };
-
-    check();
-
-    const id = setInterval(check, 30_000);
-
-    return () => clearInterval(id);
-
-  }, []);
-
-  return { session, ...statusLabel };
-
-}
-
-/* ─── NPT Clock ─── */
-
-function useNPTClock() {
-
-  const [time, setTime] = useState("");
-
-  useEffect(() => {
-
-    const tick = () => {
-
-      const now = new Date();
-
-      const npt = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kathmandu" }));
-
-      setTime(npt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }));
-
-    };
-
-    tick();
-
-    const id = setInterval(tick, 1000);
-
-    return () => clearInterval(id);
-
-  }, []);
-
-  return time;
-
-}
-
-/* ─── Click-outside hook ─── */
-
-function useClickOutside(ref: React.RefObject<HTMLElement | null>, cb: () => void) {
-
-  useEffect(() => {
-
-    const handler = (e: MouseEvent) => {
-
-      if (ref.current && !ref.current.contains(e.target as Node)) cb();
-
-    };
-
-    document.addEventListener("mousedown", handler);
-
-    return () => document.removeEventListener("mousedown", handler);
-
-  }, [ref, cb]);
-
-}
-
-/* ─── Icon Button ─── */
-
-function IconBtn({ d, size = 17, onClick, active, badge, cls = "", label }: { d: string; size?: number; onClick?: () => void; active?: boolean; badge?: boolean; cls?: string; label?: string }) {
-
-  return (
-
-    <button
-
-      onClick={onClick}
-
-      title={label}
-
-      aria-label={label}
-
-      className={`relative grid h-7 w-7 sm:h-8 sm:w-8 place-items-center rounded-lg transition ${cls}`}
-
-      style={{ background: active ? "var(--primary)" : "transparent", color: active ? "var(--text-inverse)" : "var(--muted)" }}
-
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.85}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`shrink-0 ${className}`}
+      aria-hidden="true"
     >
-
-      <Icon d={d} size={size} />
-
-      {badge && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full" style={{ background: "var(--danger)" }} />}
-
-    </button>
-
+      <path d={ICON_PATHS[name]} />
+    </svg>
   );
-
 }
 
-export default function AppHeader() {
+type IndicesResp = { index: NepseIndex[]; subIndices?: NepseIndex[] };
+type LiveResp = { data: LiveMarketData[]; count: number };
 
-  const pathname = usePathname();
+function useMarketClock() {
+  const [state, setState] = useState({ time: "", date: "", session: "closed" as "pre-open" | "open" | "closed" });
 
-  const [openGroup, setOpenGroup] = useState<string | null>(null);
-
-  const clock = useNPTClock();
-
-  // Close the mobile menu when the route changes
-
-  useEffect(() => setOpenGroup(null), [pathname]);
-
-  const theme = useTheme();
-
-  const notif = useNotification();
-
-  const auth = useAuth();
-
-  const status = usePoll<MarketStatus>("/api/market-status", 30_000);
-
-  // Sector/index rows change at most once a minute at the source. The old 5 s
-  // poll was 12 requests a minute for data that barely moves; the shared
-  // persistent poller refreshes every 30 s while open and every 5 min when
-  // closed, and serves the persisted copy meanwhile.
-  const indices = usePersistentPoll<IndicesResp>("/api/indices", 30_000);
-
-  const live = usePersistentPoll<LiveResp>("/api/live", 5_000);
-
-  const mkt = useMarketSession();
-
-  const open = mkt.session !== "closed";
-
-  /* Calculate real market stats from live data */
-
-  const marketStats = useMemo(() => {
-
-    const liveData = live.data?.data ?? [];
-
-    const totalVolume = liveData.reduce((sum, s) => sum + (s.totalTradeQuantity ?? s.lastTradedVolume ?? 0), 0);
-
-    const totalValue = liveData.reduce((sum, s) => sum + (s.totalTradeValue ?? (s.totalTradeQuantity ?? 0) * (s.lastTradedPrice ?? 0)), 0);
-
-    // Format turnover in Crores
-
-    const turnoverCr = totalValue / 100000000;
-
-    const turnoverFormatted = turnoverCr >= 1 ? `Rs. ${turnoverCr.toFixed(2)} Cr` : `Rs. ${(turnoverCr * 100).toFixed(2)} L`;
-
-    // Format volume
-
-    const volumeFormatted = totalVolume >= 10000000 
-
-      ? `${(totalVolume / 10000000).toFixed(2)} Cr` 
-
-      : totalVolume >= 100000 
-
-        ? `${(totalVolume / 100000).toFixed(2)} L` 
-
-        : totalVolume.toLocaleString();
-
-    return {
-
-      totalVolume: volumeFormatted,
-
-      totalValue: turnoverFormatted,
-
-      adv: liveData.filter(s => s.percentageChange > 0).length,
-
-      dec: liveData.filter(s => s.percentageChange < 0).length,
-
-      unc: liveData.filter(s => s.percentageChange === 0).length,
-
+  useEffect(() => {
+    const tick = () => {
+      const npt = getNPTNow();
+      const time = npt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+      const date = npt.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", weekday: "short" });
+      setState({ time, date, session: getMarketSession(npt) });
     };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
-  }, [live.data]);
+  return state;
+}
 
-  /* Build ticker */
+/* ─── Context-sensitive horizontal sub-section bar ─── */
+function DynamicSubTabsInner() {
+  const pathname = usePathname() ?? "/dashboard";
+  const searchParams = useSearchParams();
+  const activeMain = resolveActiveMainNav(pathname);
 
-  const ticks = useMemo(() => {
-
-    const nepse = indices.data?.index?.find((i) => i.index === "NEPSE Index") ?? indices.data?.index?.[0];
-
-    const sensitive = indices.data?.subIndices?.find((i) => i.index?.includes("Sensitive"));
-
-    const floatIdx = indices.data?.subIndices?.find((i) => i.index?.includes("Float"));
-
-    const liveData = live.data?.data ?? [];
-
-    if (nepse && liveData.length > 0) {
-
-      const topStocks = liveData
-
-        .filter((s) => s.lastTradedPrice > 0)
-
-        .slice(0, 9)
-
-        .map((s) => ({ s: s.symbol, v: num(s.lastTradedPrice), ch: s.percentageChange }));
-
-      const idx = [{ s: "NEPSE", v: npr(nepse.currentValue ?? nepse.close), ch: nepse.change ?? 0 }];
-
-      if (sensitive) idx.push({ s: "Sensitive", v: npr(sensitive.currentValue), ch: sensitive.change ?? 0 });
-
-      if (floatIdx) idx.push({ s: "Float", v: npr(floatIdx.currentValue), ch: floatIdx.change ?? 0 });
-
-      return [...idx, ...topStocks];
-
-    }
-
-    if (nepse) {
-
-      const idx = [{ s: "NEPSE", v: npr(nepse.currentValue ?? nepse.close), ch: nepse.change ?? 0 }];
-
-      if (sensitive) idx.push({ s: "Sensitive", v: npr(sensitive.currentValue), ch: sensitive.change ?? 0 });
-
-      if (floatIdx) idx.push({ s: "Float", v: npr(floatIdx.currentValue), ch: floatIdx.change ?? 0 });
-
-      return idx;
-
-    }
-
-    return [];
-
-  }, [indices.data, live.data]);
-
-  const newsCount = 5;
+  if (!activeMain.subTabs || activeMain.subTabs.length === 0) return null;
 
   return (
-
-    <header className="sticky top-0 z-50">
-
-      {/* ── Main Header Bar: Logo + Market Stats + Search ──── */}
-
-      <div className="border-b" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
-
-        <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-2 py-1.5 sm:gap-4 sm:px-4 sm:py-2">
-
-          {/* Left: Logo + Market Stats */}
-
-          <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
-
-            {/* Logo */}
-
-            <Link href="/" className="flex shrink-0 items-center">
-
-              <Logo variant="medium" size={24} />
-
+    <div
+      className="border-b px-3 py-2 sm:px-5"
+      style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+    >
+      <nav
+        aria-label={`${activeMain.label} sections`}
+        className="ref-tabs-scroll flex items-center gap-1.5 whitespace-nowrap"
+      >
+        {activeMain.subTabs.map((tab) => {
+          const active = isSubTabActive(tab, pathname, searchParams);
+          return (
+            <Link
+              key={tab.id}
+              href={tab.href}
+              aria-current={active ? "page" : undefined}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] px-3.5 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0866E8]"
+              style={
+                active
+                  ? { background: "var(--blue-600)", color: "#FFFFFF" }
+                  : { background: "var(--blue-050)", color: "var(--text-primary)", border: "1px solid transparent" }
+              }
+            >
+              <SvgIcon name={tab.icon} size={15} className={active ? "text-white" : "text-[#0866E8]"} />
+              <span>{tab.label}</span>
             </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
 
-            {/* Market Stats - one compact line on phones */}
+function DynamicSubTabs() {
+  return (
+    <Suspense
+      fallback={
+        <div
+          className="h-[54px] border-b"
+          style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+        />
+      }
+    >
+      <DynamicSubTabsInner />
+    </Suspense>
+  );
+}
 
-            <div className="flex items-center gap-1.5 sm:gap-5 text-xs sm:text-sm font-semibold whitespace-nowrap flex-1 min-w-0">
+/* ─── Deep Navy Sidebar (Desktop collapsible + Mobile drawer) ─── */
+export function AppSidebar({
+  collapsed,
+  mobileOpen,
+  onCloseMobile,
+  marketSession,
+  clockTime,
+}: {
+  collapsed: boolean;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+  marketSession: "pre-open" | "open" | "closed";
+  clockTime: string;
+}) {
+  const pathname = usePathname() ?? "/dashboard";
+  const activeMain = resolveActiveMainNav(pathname);
 
-              <div className="flex items-baseline gap-1 sm:gap-1.5 shrink-0">
+  useEffect(() => {
+    onCloseMobile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
-                <span className="text-[9px] sm:text-xs text-muted font-medium">NEPSE</span>
+  const isOpen = marketSession === "open";
 
-                <span className="text-[15px] sm:text-xl font-bold tabular-nums text-foreground">{num(indices.data?.index?.find(i => i.index === "NEPSE Index")?.currentValue ?? 0)}</span>
+  const renderLinks = (isMobileDrawer: boolean) => (
+    <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-2 py-3 space-y-1">
+      {MAIN_NAV.map((item) => {
+        const active = activeMain.id === item.id;
+        const showLabel = isMobileDrawer || !collapsed;
+        return (
+          <Link
+            key={item.id}
+            href={item.href}
+            title={!showLabel ? item.label : undefined}
+            aria-current={active ? "page" : undefined}
+            onClick={() => isMobileDrawer && onCloseMobile()}
+            className="group flex h-[44px] items-center gap-2.5 rounded-[8px] px-3 text-[13.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white"
+            style={
+              active
+                ? { background: "var(--blue-600)", color: "#FFFFFF" }
+                : { color: "rgba(255,255,255,0.88)" }
+            }
+            onMouseEnter={(e) => {
+              if (!active) e.currentTarget.style.background = "var(--navy-800)";
+            }}
+            onMouseLeave={(e) => {
+              if (!active) e.currentTarget.style.background = "transparent";
+            }}
+          >
+            <SvgIcon name={item.icon} size={18} className="text-white" />
+            {showLabel && (
+              <>
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {item.badge && (
+                  <span
+                    className="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider"
+                    style={{ background: "rgba(233,162,59,0.22)", color: "#FFD280" }}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+                {item.subTabs.length > 0 && !active && (
+                  <SvgIcon name="chevronRight" size={14} className="text-white/50 group-hover:text-white/80" />
+                )}
+              </>
+            )}
+          </Link>
+        );
+      })}
+    </nav>
+  );
 
-                <span className={`text-[10px] sm:text-base font-bold tabular-nums ${(() => {
-
-                  const nepse = indices.data?.index?.find(i => i.index === "NEPSE Index");
-
-                  return (nepse?.perChange ?? 0) >= 0 ? "text-up" : "text-down";
-
-                })()}`}>
-
-                  {(() => {
-
-                    const nepse = indices.data?.index?.find(i => i.index === "NEPSE Index");
-
-                    return nepse ? `${nepse.perChange >= 0 ? "+" : ""}${nepse.perChange.toFixed(2)}%` : "—";
-
-                  })()}
-
-                </span>
-
-              </div>
-
-              <div className="hidden items-center gap-3 text-xs md:flex">
-
-                <div className="flex items-baseline gap-1">
-
-                  <span className="text-muted font-medium">Turnover</span>
-
-                  <span className="font-bold tabular-nums text-foreground">{marketStats.totalValue}</span>
-
-                </div>
-
-                <div className="hidden items-baseline gap-1 lg:flex">
-
-                  <span className="text-muted font-medium">Volume</span>
-
-                  <span className="font-bold tabular-nums text-foreground">{marketStats.totalVolume}</span>
-
-                </div>
-
-              </div>
-
-            </div>
-
+  const statusCard = (showFull: boolean) => (
+    <div
+      className="mx-2 mb-3 rounded-[10px] border p-3"
+      style={{ background: "var(--navy-900)", borderColor: "rgba(255,255,255,0.12)" }}
+    >
+      {showFull ? (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white/90">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ background: isOpen ? "#0AA64F" : marketSession === "pre-open" ? "#E9A23B" : "#E53945" }}
+              />
+              Market Status
+            </span>
+            <span
+              className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+              style={
+                isOpen
+                  ? { background: "rgba(10,166,79,0.25)", color: "#7DF2AA" }
+                  : { background: "rgba(229,57,69,0.22)", color: "#FFB3B8" }
+              }
+            >
+              {isOpen ? "Open" : marketSession === "pre-open" ? "Pre-Open" : "Closed"}
+            </span>
           </div>
+          {clockTime && (
+            <div className="mt-1.5 text-[11px] tabular-nums text-white/65">
+              NPT: {clockTime}
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="flex justify-center" title={isOpen ? "Market Open" : "Market Closed"}>
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ background: isOpen ? "#0AA64F" : "#E53945" }}
+          />
+        </div>
+      )}
+    </div>
+  );
 
-          {/* Right: Search + Notification Bell */}
+  return (
+    <>
+      {/* Desktop persistent navy sidebar */}
+      <aside
+        className="sticky top-0 z-40 hidden h-screen shrink-0 flex-col transition-[width] duration-200 md:flex"
+        style={{
+          width: collapsed ? 68 : 208,
+          background: "var(--navy-950)",
+        }}
+      >
+        <div
+          className="flex h-[76px] shrink-0 items-center justify-center border-b px-3"
+          style={{ borderColor: "rgba(255,255,255,0.1)" }}
+        >
+          <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
+            <Logo variant="icon" size={collapsed ? 34 : 38} />
+            {!collapsed && (
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-[13px] font-extrabold tracking-wide text-white">ARTHAVED</div>
+                <div className="truncate text-[10px] font-semibold tracking-widest text-white/70">NEPSE</div>
+              </div>
+            )}
+          </Link>
+        </div>
+        {renderLinks(false)}
+        {statusCard(!collapsed)}
+      </aside>
 
-          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+      {/* Mobile overlay drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-[70] flex md:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+          <div className="fixed inset-0 bg-[#002863]/50 backdrop-blur-[1px]" onClick={onCloseMobile} />
+          <aside
+            className="relative z-10 flex h-full w-[256px] flex-col shadow-2xl"
+            style={{ background: "var(--navy-950)" }}
+          >
+            <div
+              className="flex h-[64px] shrink-0 items-center justify-between border-b px-3"
+              style={{ borderColor: "rgba(255,255,255,0.12)" }}
+            >
+              <Link href="/dashboard" onClick={onCloseMobile} className="flex items-center gap-2.5">
+                <Logo variant="icon" size={32} />
+                <div className="leading-tight">
+                  <div className="text-[13px] font-extrabold text-white">अर्थवेद नेप्से</div>
+                  <div className="text-[10px] font-semibold tracking-wider text-white/70">ARTHAVED NEPSE</div>
+                </div>
+              </Link>
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                aria-label="Close navigation menu"
+                className="grid h-8 w-8 place-items-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                <SvgIcon name="x" size={18} />
+              </button>
+            </div>
+            {renderLinks(true)}
+            {statusCard(true)}
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
 
-            {/* Divider keeps the market numbers separate from the actions */}
+/* ─── Global Top Header + Dynamic Sub-Section Tabs + Toasts ─── */
+export default function AppHeader({
+  onToggleSidebar,
+  onOpenMobileSidebar,
+  clock: clockProp,
+}: {
+  onToggleSidebar?: () => void;
+  onOpenMobileSidebar?: () => void;
+  clock?: { time: string; date: string; session: "pre-open" | "open" | "closed" };
+}) {
+  const internalClock = useMarketClock();
+  const clock = clockProp ?? internalClock;
+  const notif = useNotification();
+  const auth = useAuth();
+  // Keep ONE shared WebSocket/SSE stream alive across all app pages so live
+  // ticks feed the header, dashboard, and every page using usePoll("/api/live")
+  // with zero redundant HTTP polling.
+  const stream = useMarketStream();
+  const indices = usePersistentPoll<IndicesResp>("/api/indices", 60_000);
 
-            <div className="mx-0.5 hidden h-6 w-px sm:block" style={{ background: "var(--border)" }} />
+  const socketNepse = stream.rows.get("NEPSE") ?? stream.rows.get("NEPSE INDEX") ?? null;
+  const nepse = indices.data?.index?.find((i) => i.index === "NEPSE Index") ?? indices.data?.index?.[0];
+  const nepseVal = socketNepse?.ltp && socketNepse.ltp > 0 ? socketNepse.ltp : nepse?.currentValue ?? 0;
+  const nepsePct = socketNepse?.pct ?? nepse?.perChange ?? 0;
+  const isOpen = clock.session === "open";
+  const hasLiveFeed = stream.rows.size > 0;
 
-            {/* Search Button */}
+  return (
+    <header className="sticky top-0 z-30 shrink-0">
+      {/* Main white top header */}
+      <div
+        className="border-b px-3 py-2.5 sm:px-5"
+        style={{ background: "var(--surface)", borderColor: "var(--border)", minHeight: "76px" }}
+      >
+        <div className="flex items-center gap-3">
+          {/* Desktop collapse toggle */}
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            aria-label="Toggle sidebar"
+            className="hidden h-10 w-10 shrink-0 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF] focus-visible:outline-2 focus-visible:outline-[#0866E8] md:grid"
+            style={{ borderColor: "var(--border)", color: "var(--text-primary)", background: "var(--blue-050)" }}
+          >
+            <SvgIcon name="menu" size={20} />
+          </button>
+
+          {/* Mobile drawer toggle */}
+          <button
+            type="button"
+            onClick={onOpenMobileSidebar}
+            aria-label="Open menu"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF] md:hidden"
+            style={{ borderColor: "var(--border)", color: "var(--text-primary)", background: "var(--blue-050)" }}
+          >
+            <SvgIcon name="menu" size={19} />
+          </button>
+
+          {/* Approved project logo + bilingual brand title */}
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <Logo variant="icon" size={44} className="hidden sm:inline-flex" />
+            <Logo variant="icon" size={34} className="inline-flex sm:hidden" />
+            <div className="min-w-0 leading-tight">
+              <div
+                className="truncate text-[17px] font-extrabold sm:text-[24px]"
+                style={{ color: "var(--navy-950)" }}
+              >
+                अर्थवेद नेप्से
+              </div>
+              <div
+                className="truncate text-[10px] font-bold tracking-[0.06em] sm:text-[12.5px]"
+                style={{ color: "var(--blue-600)" }}
+              >
+                ARTHAVED NEPSE
+              </div>
+            </div>
+          </Link>
+
+          {/* Subtle live NEPSE ticker readout on wide screens */}
+          {nepseVal > 0 ? (
+            <div
+              className="ml-3 hidden items-center gap-2 rounded-[8px] border px-3 py-1.5 xl:flex"
+              style={{ borderColor: "var(--border)", background: "var(--blue-050)" }}
+            >
+              <span className="text-[11px] font-semibold" style={{ color: "var(--text-secondary)" }}>NEPSE</span>
+              <span className="text-[14px] font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>
+                {num(nepseVal)}
+              </span>
+              <span
+                className="rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums"
+                style={
+                  nepsePct >= 0
+                    ? { background: "var(--positive-soft)", color: "var(--positive)" }
+                    : { background: "var(--negative-soft)", color: "var(--negative)" }
+                }
+              >
+                {nepsePct >= 0 ? "▲ " : "▼ "}
+                {Math.abs(nepsePct).toFixed(2)}%
+              </span>
+            </div>
+          ) : null}
+
+          <div className="flex-1" />
+
+          {/* Right status & actions */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div
+              className="hidden items-center gap-2 text-[12.5px] font-semibold lg:flex"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-bold"
+                style={
+                  isOpen
+                    ? { background: "var(--positive-soft)", color: "var(--positive)" }
+                    : hasLiveFeed
+                      ? { background: "var(--blue-100)", color: "var(--blue-700)" }
+                      : { background: "var(--negative-soft)", color: "var(--negative)" }
+                }
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: isOpen ? "var(--positive)" : hasLiveFeed ? "var(--blue-600)" : "var(--negative)" }}
+                />
+                {isOpen ? "Live" : "Closed"}
+              </span>
+              {clock.time && <span className="tabular-nums text-[var(--text-primary)]">{clock.time}</span>}
+              {clock.date && (
+                <>
+                  <span style={{ color: "var(--border-strong)" }}>|</span>
+                  <span>{clock.date}</span>
+                </>
+              )}
+            </div>
 
             <StockSearchPopup />
 
-            {/* Fullscreen toggle (hides browser URL bar) */}
-            <IconBtn
-              d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"
-              size={16}
+            <button
+              type="button"
+              title="Fullscreen"
+              aria-label="Toggle fullscreen"
               onClick={() => {
                 try {
                   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
                   else document.exitFullscreen?.();
                 } catch { /* ignore */ }
               }}
-              cls="hover:bg-surface-2 text-muted"
-              label="Fullscreen"
-            />
-
-            {/* Notification Bell */}
+              className="hidden h-9 w-9 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF] sm:grid"
+              style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}
+            >
+              <SvgIcon name="fullscreen" size={16} />
+            </button>
 
             <NotificationBell />
 
-            {/* Sign out: clears the session token and returns to login */}
-
-            {auth.user && (
-
-              <IconBtn
-
-                d={icons.logout}
-
-                size={16}
-
-                onClick={() => void auth.logout()}
-
-                cls="hover:bg-surface-2 text-muted"
-
-                label="Sign out"
-
-              />
-
-            )}
-
-          </div>
-
-        </div>
-
-      </div>
-
-      {/* ── Navigation (second line) ──────────────────── */}
-
-      <nav className="border-b" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
-
-        {/* Mobile: 3 grouped buttons (replaces the long nav list) */}
-
-        <div className="md:hidden px-2 py-1">
-
-          <div className="flex gap-1.5">
-
-            {MOBILE_GROUPS.map((g) => {
-
-              const groupActive = g.items.some((it) => (it.href === "/" ? pathname === "/" : pathname.startsWith(it.href)));
-
-              const isOpen = openGroup === g.key;
-
-              return (
-
-                <button
-
-                  key={g.key}
-
-                  onClick={() => setOpenGroup(isOpen ? null : g.key)}
-
-                  aria-expanded={isOpen}
-
-                  className="flex flex-1 items-center justify-between gap-1 rounded-lg border px-2 py-1.5 text-[10.5px] font-semibold transition"
-
-                  style={
-
-                    isOpen || groupActive
-
-                      ? { flex: "1 1 0", borderColor: "var(--primary)", background: "var(--primary)", color: "var(--text-inverse)" }
-
-                      : { flex: "1 1 0", borderColor: "rgba(0,0,0,0.12)", background: "var(--surface)", color: "var(--fg)" }
-
-                  }
-
-                >
-
-                  <span>{g.label}</span>
-
-                  <span className="text-[9px] leading-none opacity-80" style={{ transform: isOpen ? "rotate(180deg)" : "none", transition: "transform 150ms" }}>▾</span>
-
-                </button>
-
-              );
-
-            })}
-
-          </div>
-
-          {openGroup && (
-
-            <div className="mt-1.5 flex flex-wrap gap-1 rounded-lg border p-1.5" style={{ borderColor: "var(--border)", background: "var(--surface-2)" }}>
-
-              {MOBILE_GROUPS.find((g) => g.key === openGroup)?.items.map((item) => {
-
-                const active = item.href === "/" ? pathname === "/" : !item.href.includes("#") && pathname.startsWith(item.href);
-
-                return (
-
-                  <Link
-
-                    key={item.href}
-
-                    href={item.href}
-
-                    onClick={() => setOpenGroup(null)}
-
-                    className="flex items-center gap-1.5 rounded-md px-2 py-2 text-[11px] font-semibold transition"
-
-                    style={{ flex: "1 1 45%", ...(active ? { background: "var(--primary)", color: "var(--text-inverse)" } : { background: "var(--surface)", color: "var(--fg)" }) }}
-
-                  >
-
-                    <Icon d={item.icon} size={12} />
-
-                    <span className="truncate">{item.label}</span>
-
-                    {item.badge && (
-
-                      <span className="ml-auto rounded border px-1 py-0.5 text-[7px] font-bold leading-none tracking-wider"
-
-                        style={{ borderColor: "var(--warning)", color: active ? "var(--text-inverse)" : "var(--warning)" }}>
-
-                        DEMO
-
-                      </span>
-
-                    )}
-
-                  </Link>
-
-                );
-
-              })}
-
-            </div>
-
-          )}
-
-        </div>
-
-        {/* Desktop: full nav row */}
-
-        <div className="hidden md:block mx-auto max-w-[1400px] px-2 sm:px-4 py-1">
-
-          <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-
-            {NAV.map((item) => {
-
-              const active = item.href === "/" ? pathname === "/" : !item.href.includes("#") && pathname.startsWith(item.href);
-
-              return (
-
+            {auth.user ? (
+              <div className="flex items-center gap-1.5">
                 <Link
-
-                  key={item.href}
-
-                  href={item.href}
-
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] sm:text-[12px] font-medium transition whitespace-nowrap"
-
-                  style={active ? { background: "var(--primary)", color: "var(--text-inverse)" } : { background: "transparent", color: "var(--muted)" }}
-
+                  href="/profile"
+                  aria-label="Profile"
+                  className="grid h-9 w-9 place-items-center rounded-full text-white transition hover:opacity-90"
+                  style={{ background: "var(--blue-600)" }}
                 >
-
-                  <Icon d={item.icon} size={13} />
-
-                  <span>{item.label}</span>
-
-                  {item.href === "/paper-trading" ? (
-
-                    <span className="rounded border px-1 py-0.5 text-[7px] font-bold uppercase leading-none tracking-wider"
-
-                      style={{ borderColor: "var(--warning)", color: "var(--warning)" }}>
-
-                      DEMO
-
-                    </span>
-
-                  ) : null}
-
+                  <SvgIcon name="user" size={17} />
                 </Link>
-
-              );
-
-            })}
-
-          </div>
-
-        </div>
-
-      </nav>
-
-      {/* Live Ticker Bar: readable on small screens */}
-
-      <div className="flex min-h-10 items-stretch overflow-hidden border-b border-border bg-surface-2">
-
-        <div className="flex shrink-0 items-center gap-2 border-r border-border px-2.5 sm:gap-3 sm:px-3">
-
-          <span className="hidden items-center gap-1.5 min-[420px]:flex">
-
-            <span className={`h-2 w-2 rounded-full ${mkt.session === "open" ? "bg-up" : "bg-muted"}`} />
-
-            <span className="text-[11px] font-bold text-foreground sm:text-xs">{mkt.session === "open" ? "OPEN" : "CLOSED"}</span>
-
-          </span>
-
-          <span className="flex items-center gap-1 text-[12px] tabular-nums sm:text-[13px]">
-
-            <span className="font-medium text-muted">Adv</span>
-
-            <span className="font-bold text-up">{live.data?.data?.filter(s => s.percentageChange > 0).length ?? 0}</span>
-
-          </span>
-
-          <span className="flex items-center gap-1 text-[12px] tabular-nums sm:text-[13px]">
-
-            <span className="font-medium text-muted">Dec</span>
-
-            <span className="font-bold text-down">{live.data?.data?.filter(s => s.percentageChange < 0).length ?? 0}</span>
-
-          </span>
-
-          <span className="hidden items-center gap-1 text-[12px] tabular-nums min-[420px]:flex sm:text-[13px]">
-
-            <span className="font-medium text-muted">Unch</span>
-
-            <span className="font-bold text-foreground">{live.data?.data?.filter(s => s.percentageChange === 0).length ?? 0}</span>
-
-          </span>
-
-        </div>
-
-        <div className="relative min-w-0 flex-1 overflow-hidden">
-
-          {ticks.length === 0 ? (
-
-            <div className="flex h-10 items-center px-3 text-[12px] text-muted">Loading market...</div>
-
-          ) : (
-
-            <div className="ticker-scroll flex h-10 w-max items-center whitespace-nowrap">
-
-              {[...ticks, ...ticks].map((t, i) => (
-
-                <span key={i} className="inline-flex items-center gap-1.5 px-3 text-[13px] sm:px-4 sm:text-sm">
-
-                  <span className="font-bold tracking-tight text-foreground">{t.s}</span>
-
-                  <span className="font-semibold tabular-nums text-foreground">{t.v}</span>
-
-                  <span className={`inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[11px] font-bold tabular-nums sm:text-xs ${t.ch >= 0 ? "bg-up-bg text-up" : "bg-down-bg text-down"}`}>
-
-                    {t.ch >= 0 ? "\u25b2" : "\u25bc"}{Math.abs(t.ch).toFixed(2)}
-
-                  </span>
-
-                  <span className="ml-2 h-4 w-px bg-border" />
-
-                </span>
-
-              ))}
-
-            </div>
-
-          )}
-
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-surface-2 to-transparent" />
-
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-surface-2 to-transparent" />
-
-        </div>
-
-        <div className="hidden shrink-0 items-center gap-1.5 border-l border-border px-3 md:flex">
-
-          <Icon d={icons.clock} size={14} cls="text-muted" />
-
-          <span className="text-xs font-semibold tabular-nums text-muted">{clock} NPT</span>
-
-        </div>
-
-      </div>
-
-      {/* ── Toast Overlay ── */}
-
-      <div className="fixed right-2 sm:right-4 top-16 sm:top-20 z-[999] flex flex-col gap-2 pointer-events-none max-w-[260px] sm:max-w-xs">
-
-        {notif.toasts.slice(0, 3).map((t) => (
-
-          <div
-
-            key={t.id}
-
-            className="pointer-events-auto flex gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-lg animate-slide-in"
-
-            style={{ animation: "slideIn 0.3s ease-out" }}
-
-          >
-
-            {/* Thumbnail for news */}
-
-            {t.image ? (
-
-              <div className="h-12 w-16 shrink-0 overflow-hidden rounded-md bg-surface-2">
-
-                <img src={t.image} alt="" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
-
+                <button
+                  type="button"
+                  onClick={() => void auth.logout()}
+                  title="Sign out"
+                  aria-label="Sign out"
+                  className="hidden h-9 w-9 place-items-center rounded-[8px] border transition-colors hover:bg-[#FFF0F1] hover:text-[#E53945] sm:grid"
+                  style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}
+                >
+                  <SvgIcon name="logout" size={16} />
+                </button>
               </div>
-
             ) : (
-
-              <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full" style={{ background: t.type === "news" ? "var(--primary)" : t.type === "broker" ? "var(--warning)" : "var(--info)" }} />
-
+              <Link
+                href="/login"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[8px] px-3 text-[12.5px] font-semibold text-white transition hover:opacity-95"
+                style={{ background: "var(--blue-600)" }}
+              >
+                <SvgIcon name="user" size={15} />
+                <span className="hidden sm:inline">Sign In</span>
+              </Link>
             )}
-
-            <div className="min-w-0 flex-1">
-
-              <div className="text-xs font-bold text-foreground">{t.title}</div>
-
-              <div className="text-[10px] text-muted line-clamp-1">{t.message}</div>
-
-            </div>
-
-            <button onClick={() => notif.dismiss(t.id)} className="text-muted hover:text-foreground shrink-0">
-
-              <Icon d={icons.x} size={12} />
-
-            </button>
-
           </div>
-
-        ))}
-
+        </div>
       </div>
 
-      {/* Ticker + toast animation styles */}
+      {/* Dynamic context-sensitive horizontal sub-section tabs */}
+      <DynamicSubTabs />
 
-      <style jsx>{`
-
-        .ticker-scroll {
-
-          animation: tickerSlide 45s linear infinite;
-
-        }
-
-        .ticker-scroll:hover { animation-play-state: paused; }
-
-        @media (max-width: 767px) {
-
-          .ticker-scroll { animation-duration: 38s; }
-
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-
-          .ticker-scroll { animation: none; overflow-x: auto; }
-
-        }
-
-        @keyframes tickerSlide {
-
-          0% {
-
-            transform: translateX(0);
-
-          }
-
-          100% {
-
-            transform: translateX(-50%);
-
-          }
-
-        }
-
-        @keyframes slideIn {
-
-          from {
-
-            opacity: 0;
-
-            transform: translateX(40px);
-
-          }
-
-          to {
-
-            opacity: 1;
-
-            transform: translateX(0);
-
-          }
-
-        }
-
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-      `}</style>
-
+      {/* Toast overlay */}
+      {notif.toasts.length > 0 && (
+        <div className="pointer-events-none fixed right-3 top-24 z-[999] flex max-w-xs flex-col gap-2">
+          {notif.toasts.slice(0, 3).map((t) => (
+            <div
+              key={t.id}
+              className="ref-card pointer-events-auto flex items-start gap-2.5 p-3"
+            >
+              <span
+                className="mt-1 h-2 w-2 shrink-0 rounded-full"
+                style={{ background: t.type === "news" ? "var(--blue-600)" : t.type === "broker" ? "var(--warning)" : "var(--positive)" }}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="text-[12px] font-bold" style={{ color: "var(--text-primary)" }}>{t.title}</div>
+                <div className="line-clamp-2 text-[11px]" style={{ color: "var(--text-secondary)" }}>{t.message}</div>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss notification"
+                onClick={() => notif.dismiss(t.id)}
+                className="shrink-0 text-[#7C8BA3] hover:text-[#10264B]"
+              >
+                <SvgIcon name="x" size={13} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </header>
-
   );
-
 }
+
+export { useMarketClock };

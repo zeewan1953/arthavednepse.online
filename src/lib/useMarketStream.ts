@@ -53,9 +53,9 @@ const DEAD_AFTER_MS = 45_000;
  * is re-rendered at most this often. A busy tick stream no longer forces a
  * render on every message; the user sees a steady, readable update.
  */
-// The board is batched, not rendered per tick. 250 ms keeps the HUD close to
+// The board is batched, not rendered per tick. 200 ms keeps the UI close to
 // the socket without re-rendering the page hundreds of times a minute.
-const FLUSH_MS = 250;
+const FLUSH_MS = 200;
 const BACKOFF_MS = [1000, 2000, 4000, 8000, 16000, 30000];
 
 type Listener = (state: MarketStreamState) => void;
