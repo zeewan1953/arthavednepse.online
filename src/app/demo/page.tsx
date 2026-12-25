@@ -253,7 +253,7 @@ export default function DemoPage() {
 
       {activeTab === "trade" && (
         <>
-          <div className="grid gap-3 lg:grid-cols-3">
+          <div className="grid gap-3">
             {/* BUY PANEL */}
             <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
               <h3 className="mb-3 text-base font-bold">🛒 Buy Stock</h3>
@@ -272,7 +272,7 @@ export default function DemoPage() {
                           className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-warning/10">
                           <span className="flex items-center gap-1.5">
                             <span className="font-bold text-primary">{s.symbol}</span>
-                            <span className="text-[10px] text-muted hidden sm:inline">{s.securityName?.slice(0, 18)}</span>
+                            <span className="text-[10px] text-muted">{s.securityName?.slice(0, 18)}</span>
                           </span>
                           <span className="flex items-center gap-2 tabular-nums">
                             <span className="text-xs font-semibold text-foreground">Rs {npr(ltp)}</span>
@@ -353,7 +353,7 @@ export default function DemoPage() {
             </div>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-3">
             <SCard label="Initial Capital" value={`Rs ${num(STARTING_BALANCE)}`} />
             <SCard label="Cash Remaining" value={`Rs ${npr(state?.account.balance ?? STARTING_BALANCE)}`} highlight />
             <SCard label="Total Invested" value={`Rs ${npr(totalInvested)}`} />
@@ -432,7 +432,7 @@ function SignalDashboard() {
 
         {/* Sector Overview */}
         {sectors.length > 0 ? (
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 mb-4">
+          <div className="grid gap-2 mb-4">
             {sectors.filter((s) => s.total > 0).map((sec) => (
               <button key={sec.sector} onClick={() => setSectorFilter(sectorFilter === sec.sector ? "" : sec.sector)}
                 className={`rounded-lg border p-3 text-left transition ${sectorFilter === sec.sector ? "border-warning bg-warning/10" : "border-border bg-surface-2 hover:border-warning"}`}>
@@ -685,7 +685,7 @@ function AutoRobotDashboard() {
         ) : (
           <>
             {/* Summary Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            <div className="grid grid-cols-2 gap-3 mb-4">
               <div className="rounded-lg border border-border bg-surface-2 p-3">
                 <div className="text-[10px] font-semibold uppercase text-muted">Balance</div>
                 <div className="text-lg font-bold tabular-nums text-primary">Rs {npr(state.balance)}</div>
@@ -1026,7 +1026,7 @@ function VerifyDashboard() {
         {verifyResult && (
           <div className="space-y-3">
             {/* Summary */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <div className="rounded-lg border border-border bg-surface-2 p-2">
                 <div className="text-[10px] font-semibold text-muted">OHLCV Rows</div>
                 <div className="text-base font-bold tabular-nums">{verifyResult.ohlcvRows}</div>

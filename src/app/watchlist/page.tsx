@@ -67,12 +67,12 @@ export default function WatchlistPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="p-4 md:p-6 max-w-[1600px] mx-auto">
+      <main className="p-4 max-w-[1600px] mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-foreground">⭐ Watchlist</h1>
-            <p className="text-xs md:text-sm text-muted mt-1">Track your favorite stocks</p>
+            <h1 className="text-2xl font-bold text-foreground">⭐ Watchlist</h1>
+            <p className="text-xs text-muted mt-1">Track your favorite stocks</p>
           </div>
           <button
             onClick={() => setShowSearch(!showSearch)}

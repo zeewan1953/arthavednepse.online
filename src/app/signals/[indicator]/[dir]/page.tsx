@@ -149,7 +149,7 @@ export default function IndicatorListPage({
             onChange={(e) => setQuery(e.target.value.toUpperCase())}
             placeholder="Search symbol…"
             aria-label="Search symbol"
-            className="h-8 w-full rounded-md border border-border bg-background px-2 text-[11px] outline-none focus:border-primary sm:w-[200px]"
+            className="h-8 w-full rounded-md border border-border bg-background px-2 text-[11px] outline-none focus:border-primary"
           />
         </div>
 

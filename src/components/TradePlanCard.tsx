@@ -287,7 +287,7 @@ export default function TradePlanCard({ resp, symbol }: { resp: TradePlanRespons
               <div className="text-muted">सबै नियम पास नभएसम्म नयाँ खरिद बन्द छ।</div>
             </div>
           ) : null}
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2">
             <div>
               <div className="font-bold text-up">किन्ने पक्षका संकेत</div>
               {plan.bullishFactors.filter(Boolean).length ? plan.bullishFactors.filter(Boolean).map((f, i) => <div key={i}>🟢 {f}</div>) : <div className="text-muted">छैन।</div>}

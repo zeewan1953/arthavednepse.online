@@ -41,7 +41,7 @@ export default function ScannerPage() {
     if(!q||!Number.isFinite(q.price)||q.price<=0||Date.now()-feedCheckedAt>90000||feedCheckedAt>Date.now()+60000)return "Quote delayed";
     return q.price>=p.entryLow&&q.price<=p.entryHigh?"In entry zone":"Outside entry zone";
   };
-  return <main className="min-h-screen bg-slate-950 p-4 text-slate-100 md:p-8">
+  return <main className="min-h-screen bg-slate-950 p-4 text-slate-100">
     <div className="mx-auto max-w-6xl space-y-5">
       <header><h1 className="text-2xl font-bold">AXION Setup Scanner</h1>
         <p className="text-sm text-amber-300">Paper mode · Daily close confirmation</p></header>

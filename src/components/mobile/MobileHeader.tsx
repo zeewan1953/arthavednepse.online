@@ -56,7 +56,7 @@ export default function MobileHeader() {
         {/* Market Stats Bar */}
         <div className="border-t border-b border-border bg-background px-3 py-1.5 overflow-x-hidden whitespace-nowrap">
           <div className="inline-block animate-marquee">
-            <span className="flex items-center gap-1 text-[10px] sm:text-xs font-semibold tabular-nums">
+            <span className="flex items-center gap-1 text-[10px] font-semibold tabular-nums">
               <span className="text-muted">नेप्से</span>
               <span className="text-xl font-bold text-foreground">{npr(nepse?.currentValue ?? 0)}</span>
               <span className={`text-xs font-bold ${(nepse?.perChange ?? 0) >= 0 ? "text-up" : "text-down"}`}>
@@ -73,7 +73,7 @@ export default function MobileHeader() {
                 {open ? "खुला" : "बन्द"}
               </span>
               {/* Duplicate for seamless marquee */}
-              <span className="flex items-center gap-1 text-[10px] sm:text-xs font-semibold tabular-nums">
+              <span className="flex items-center gap-1 text-[10px] font-semibold tabular-nums">
                 <span className="text-muted">नेप्से</span>
                 <span className="text-xl font-bold text-foreground">{npr(nepse?.currentValue ?? 0)}</span>
                 <span className={`text-xs font-bold ${(nepse?.perChange ?? 0) >= 0 ? "text-up" : "text-down"}`}>

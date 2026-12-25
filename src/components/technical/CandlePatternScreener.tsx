@@ -186,7 +186,7 @@ export default function CandlePatternScreener() {
             onChange={(e) => onFilter(setQuery)(e.target.value.toUpperCase())}
             placeholder="Search symbol…"
             aria-label="Search symbol"
-            className="h-8 w-full min-w-0 flex-1 basis-full rounded-md border border-border bg-background px-2 text-[11px] outline-none focus:border-primary sm:basis-[180px] sm:flex-none"
+            className="h-8 w-full min-w-0 flex-1 basis-full rounded-md border border-border bg-background px-2 text-[11px] outline-none focus:border-primary"
           />
           <select
             value={patternFilter}
@@ -257,7 +257,7 @@ export default function CandlePatternScreener() {
       {data && data.s === "ok" && (
         <>
           {/* ── Phones: card rows (no sideways scroll) ── */}
-          <ul className="divide-y divide-border sm:hidden">
+          <ul className="divide-y divide-border">
             {visible.map((r) => (
               <li key={r.symbol} className="px-3 py-2">
                 <div className="flex items-start justify-between gap-2">
@@ -292,7 +292,7 @@ export default function CandlePatternScreener() {
           </ul>
 
           {/* ── Tablets and up: table ── */}
-          <div className="hidden overflow-x-auto sm:block">
+          <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-collapse">
               <thead>
                 <tr className="border-b border-border bg-surface-2/40">

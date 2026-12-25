@@ -86,13 +86,13 @@ export default function ModernDashboard() {
 
       {/* ── Top Header ── */}
       <header className="border-b border-[#1a2536] bg-[#0f172a]/80 backdrop-blur sticky top-0 z-40">
-        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 py-2.5">
+        <div className="mx-auto max-w-[1400px] px-4 py-2.5">
           <div className="flex items-center justify-between gap-3">
             {/* Left: Logo */}
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="hidden md:hidden p-2 rounded-lg border border-[#222a3a] bg-[#0f172a] text-[#64748b] hover:text-text-inverse hover:border-[#00ff87]"
+                className="hidden p-2 rounded-lg border border-[#222a3a] bg-[#0f172a] text-[#64748b] hover:text-text-inverse hover:border-[#00ff87]"
               >
                 ☰
               </button>
@@ -126,7 +126,7 @@ export default function ModernDashboard() {
               <span className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#00ff87]/10 text-[#00ff87] text-[10px] font-semibold border border-[#00ff87]/20">
                 ● Live Market
               </span>
-              <span className="text-[10px] text-[#64748b] hidden sm:block">Mon, Dec 8, 2025 11:20:45</span>
+              <span className="text-[10px] text-[#64748b]">Mon, Dec 8, 2025 11:20:45</span>
               <button className="relative p-2 rounded-lg border border-[#222a3a] bg-[#0f172a] text-[#64748b] hover:text-text-inverse hover:border-[#00ff87]">
                 🔔
                 <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#ef4444] border-2 border-[#0f172a]" />
@@ -139,9 +139,9 @@ export default function ModernDashboard() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 py-4">
+      <div className="mx-auto max-w-[1400px] px-4 py-4">
         {/* ── Left Sidebar ── */}
-        <aside className="hidden md:block w-64 flex-none shrink-0">
+        <aside className="w-64 flex-none shrink-0">
           <nav className="space-y-0.5">
             {NAV.map((item) => (
               <Link
@@ -163,7 +163,7 @@ export default function ModernDashboard() {
         {/* ── Main Content ── */}
         <main className="flex-1 min-w-0">
           {/* Row 1: Index Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          <div className="grid grid-cols-1 gap-3 mb-4">
             <StatCard
               title="NEPSE Index"
               value={nepse ? npr(nepse.currentValue, 2) : "—"}
@@ -199,9 +199,9 @@ export default function ModernDashboard() {
           </div>
 
           {/* Row 2: Main Chart + Market Overview */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+          <div className="grid grid-cols-1 gap-4 mb-4">
             {/* Live Chart */}
-            <div className="lg:col-span-2 rounded-xl border border-[#222a3a] bg-[#0f172a] p-3 shadow-lg">
+            <div className="rounded-xl border border-[#222a3a] bg-[#0f172a] p-3 shadow-lg">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-1">
@@ -275,7 +275,7 @@ export default function ModernDashboard() {
         </main>
 
         {/* ── Row 3: Top Gainers / Top Losers ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+        <div className="grid grid-cols-1 gap-4 mb-4">
           <MoversPanel title="Top Gainers" color="text-[#00ff87]" movers={topGainers} />
           <MoversPanel title="Top Losers" color="text-[#ef4444]" movers={topLosers} />
         </div>
@@ -311,7 +311,7 @@ export default function ModernDashboard() {
         </div>
 
         {/* ── Row 5: Market News ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+        <div className="grid grid-cols-1 gap-4 mb-4">
           <NewsCard news={news} />
           <div className="rounded-xl border border-[#222a3a] bg-[#0f172a] p-3 shadow-lg">
             <div className="flex items-center justify-between mb-3">
@@ -335,7 +335,7 @@ export default function ModernDashboard() {
         {/* ── Quick Actions ── */}
         <div className="rounded-xl border border-[#222a3a] bg-[#0f172a] p-4 shadow-lg">
           <h3 className="text-xs font-bold text-text-inverse uppercase tracking-wider mb-3">Quick Actions</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <QuickAction icon="🔍" label="Search Stocks" href="/market" />
             <QuickAction icon="⚖️" label="Compare" href="/compare" />
             <QuickAction icon="🔔" label="Set Alert" href="/alerts" />

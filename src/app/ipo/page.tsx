@@ -175,7 +175,7 @@ function IPOContent() {
                         <span className="shrink-0 text-[10px] font-semibold text-[#ea580c]">{daysLeft}d left</span>
                       )}
                     </div>
-                    <div className="mt-1 grid grid-cols-2 gap-x-4 text-[10px] text-muted sm:grid-cols-4">
+                    <div className="mt-1 grid grid-cols-2 gap-x-4 text-[10px] text-muted">
                       <div className="flex justify-between"><span>Units</span><span className="text-text-primary font-medium">{fmt(issue.units_offered)}</span></div>
                       <div className="flex justify-between"><span>Price</span><span className="text-text-primary font-medium">{issue.price_per_unit ? `Rs. ${issue.price_per_unit.toLocaleString()}` : "—"}</span></div>
                       {issue.opening_date && <div className="flex justify-between"><span>Opens</span><span className="text-text-primary font-medium">{issue.opening_date}</span></div>}

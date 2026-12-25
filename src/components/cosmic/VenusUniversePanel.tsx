@@ -92,7 +92,7 @@ export default function VenusUniversePanel() {
       {error && <p className="text-xs text-amber-300">Scan data is unavailable.</p>}
       {!data && !error && <p className="text-xs text-slate-400">Scanning the full market…</p>}
       {data && (
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="grid gap-3">
           <section className={panel}>
             <h3 className="mb-2 text-sm font-bold">Buy signal sent <span className="text-slate-400">({data.sent.length})</span></h3>
             <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">

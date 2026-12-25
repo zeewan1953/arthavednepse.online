@@ -58,7 +58,7 @@ export default function TermsBanner() {
   if (!show) return null;
 
   return (
-    <div className="fixed inset-x-2 bottom-16 z-50 mx-auto w-auto max-w-sm sm:inset-x-auto sm:right-4 sm:bottom-4">
+    <div className="fixed inset-x-2 bottom-16 z-50 mx-auto w-auto max-w-sm">
       <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white text-[#0F172A] shadow-xl">
         <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-3 py-1.5">
           <h3 className="text-[11px] font-bold">नियम तथा सर्तहरू</h3>

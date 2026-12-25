@@ -34,15 +34,15 @@ export default function MarketPage() {
   const liveToday = all.data?.liveCount ?? live.data?.count ?? 0;
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-2 sm:px-4 py-3 sm:py-5">
-      <div className="mb-3 sm:mb-4 flex flex-wrap items-end justify-between gap-2 px-1">
+    <div className="mx-auto w-full max-w-[1440px] px-2 py-3">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2 px-1">
         <div>
-          <h1 className="text-base sm:text-lg font-black text-foreground">Live Market</h1>
+          <h1 className="text-base font-black text-foreground">Live Market</h1>
           <p className="text-[11px] text-muted">
             Only symbols with a value are shown. “Live” = traded today. “Last close” = last saved DB close.
           </p>
         </div>
-        <span className="text-[10px] sm:text-xs text-muted font-medium">
+        <span className="text-[10px] text-muted font-medium">
           {all.data || live.data
             ? `${shownCount} shown · ${hiddenCount} hidden (no value) · ${universeTotal} listed · ${liveToday} live today`
             : "Loading..."}

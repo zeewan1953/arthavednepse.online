@@ -65,7 +65,7 @@ export default function NepseTradingSummary() {
   );
 
   return (
-    <section className="ref-card overflow-hidden p-3 sm:p-5">
+    <section className="ref-card overflow-hidden p-3">
       {/* Organized header */}
       <div className="ref-card-header flex-wrap border-b border-[#DCE6F5] pb-3">
         <div>
@@ -101,7 +101,7 @@ export default function NepseTradingSummary() {
             return (
               <div
                 key={r.symbol}
-                className="shrink-0 rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] px-2.5 py-1.5 sm:px-3 sm:py-2"
+                className="shrink-0 rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] px-2.5 py-1.5"
                 style={{ minWidth: "112px" }}
               >
                 <div className="truncate text-[11px] font-bold text-[#10264B]">{r.symbol}</div>
@@ -132,13 +132,13 @@ export default function NepseTradingSummary() {
               <tr>
                 <th className="px-3.5 py-2.5">Sector / Index</th>
                 <th className="px-3 py-2.5 text-right">LTP</th>
-                <th className="hidden px-3 py-2.5 text-right md:table-cell">Open</th>
-                <th className="hidden px-3 py-2.5 text-right sm:table-cell">High</th>
-                <th className="hidden px-3 py-2.5 text-right sm:table-cell">Low</th>
+                <th className="hidden px-3 py-2.5 text-right">Open</th>
+                <th className="hidden px-3 py-2.5 text-right">High</th>
+                <th className="hidden px-3 py-2.5 text-right">Low</th>
                 <th className="px-3 py-2.5 text-right">Change</th>
                 <th className="px-3.5 py-2.5 text-right">% Change</th>
-                <th className="hidden w-[120px] px-3 py-2.5 md:table-cell">Momentum</th>
-                <th className="hidden px-3.5 py-2.5 text-right lg:table-cell">Volume</th>
+                <th className="hidden w-[120px] px-3 py-2.5">Momentum</th>
+                <th className="hidden px-3.5 py-2.5 text-right">Volume</th>
               </tr>
             </thead>
             <tbody>
@@ -151,9 +151,9 @@ export default function NepseTradingSummary() {
                   <tr key={r.symbol}>
                     <td className="px-3.5 py-2.5 font-bold text-[#10264B]">{r.symbol}</td>
                     <td className="px-3 py-2.5 text-right font-semibold text-[#10264B]">{fmt(r.ltp)}</td>
-                    <td className="hidden px-3 py-2.5 text-right text-[#526581] md:table-cell">{fmt(r.open)}</td>
-                    <td className="hidden px-3 py-2.5 text-right text-[#526581] sm:table-cell">{fmt(r.high)}</td>
-                    <td className="hidden px-3 py-2.5 text-right text-[#526581] sm:table-cell">{fmt(r.low)}</td>
+                    <td className="hidden px-3 py-2.5 text-right text-[#526581]">{fmt(r.open)}</td>
+                    <td className="hidden px-3 py-2.5 text-right text-[#526581]">{fmt(r.high)}</td>
+                    <td className="hidden px-3 py-2.5 text-right text-[#526581]">{fmt(r.low)}</td>
                     <td
                       className="px-3 py-2.5 text-right font-semibold"
                       style={{ color: pt === 0 ? "#526581" : pt > 0 ? "var(--positive)" : "var(--negative)" }}
@@ -174,7 +174,7 @@ export default function NepseTradingSummary() {
                         {pc > 0 ? "+" : ""}{fmt(pc)}%
                       </span>
                     </td>
-                    <td className="hidden px-3 py-2.5 md:table-cell">
+                    <td className="hidden px-3 py-2.5">
                       <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAF2FF]">
                         <div
                           className="h-full rounded-full"
@@ -185,7 +185,7 @@ export default function NepseTradingSummary() {
                         />
                       </div>
                     </td>
-                    <td className="hidden px-3.5 py-2.5 text-right text-[#526581] lg:table-cell">
+                    <td className="hidden px-3.5 py-2.5 text-right text-[#526581]">
                       {fmtVol(r.volume)}
                     </td>
                   </tr>
@@ -195,7 +195,7 @@ export default function NepseTradingSummary() {
           </table>
         </div>
       ) : sectors.loading ? (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 animate-pulse">
+        <div className="grid grid-cols-1 gap-2 animate-pulse">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="h-11 rounded-[8px] bg-[#F4F8FF]" />
           ))}

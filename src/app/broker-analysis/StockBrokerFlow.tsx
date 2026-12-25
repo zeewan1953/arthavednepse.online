@@ -213,7 +213,7 @@ export function StockBrokerFlow({ range = "1D" }: { range?: "1D" | "3D" | "1W" |
       {selectedStock && (
         <>
           {/* Selected stock stat cards */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3">
             <div className="rounded-lg border border-border bg-surface p-3">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">Total Kitta</div>
               <div className="mt-1 text-base font-bold tabular-nums text-foreground">{fmt(selectedStock.qty)}</div>

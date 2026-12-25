@@ -9,7 +9,7 @@ const percent=(n:number)=>number(n)+"%";
 const title=(s:string)=>s.replaceAll("_"," ");
 const panel="rounded-2xl border border-white/10 bg-slate-950/65 p-4 text-slate-100 shadow-lg shadow-black/15";
 function Validation({value:v}:{value:ValidationSummary}) {
-  return <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-white/5 p-3 sm:grid-cols-4">
+  return <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-white/5 p-3">
     {[["Holdout win rate",v.trades?percent(v.winPct):"—"],["Return",v.trades?percent(v.returnPct):"—"],
       ["Trades",number(v.trades)],["Max drawdown",v.trades?percent(v.drawdownPct):"—"]].map(([k,n])=>
       <div key={k}><div className="text-[10px] text-slate-400">{k}</div><div className="text-sm font-semibold tabular-nums">{n}</div></div>)}
@@ -72,7 +72,7 @@ function SignalPanel({engine,data,compact=false}:{engine:EngineName;data:EngineO
 }
 export default function EngineWorkspace({view}:{view:"EARTH"|EngineName}) {
   const {data,loading,error,load}=useEngineOverview();
-  return <main className="mx-auto max-w-7xl space-y-4 p-3 sm:p-6 text-slate-100">
+  return <main className="mx-auto max-w-7xl space-y-4 p-3 text-slate-100">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <div><p className="text-[10px] font-bold tracking-widest text-cyan-300">ARTHAVED NEPSE · INTELLIGENCE</p>
         <h1 className="text-2xl font-extrabold">{view==="EARTH"?"Earth Engine":view==="MERCURY"?"Mercury Engine":"Venus Engine"}</h1>

@@ -52,7 +52,7 @@ export default function TradePlanScorecardPage() {
 
       {card && (
         <>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2">
             {[
               ["Plans issued", String(card.total)],
               ["Open", String(card.open)],
@@ -66,7 +66,7 @@ export default function TradePlanScorecardPage() {
             ))}
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3">
             <div className="rounded-xl border border-border bg-surface p-3 shadow-sm">
               <h2 className="text-[11px] font-bold uppercase tracking-wider text-foreground">By grade</h2>
               <div className="mt-2 space-y-1 text-xs">

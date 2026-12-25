@@ -260,7 +260,7 @@ export function AdvancedBrokerChart({ brokerCode, brokerName, date }: BrokerChar
       </div>
 
       {/* Stats Cards (matching ShareHubNepal design) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <StatCard label="Total Buy Amount" value={formatNumber(totals.buy)} />
         <StatCard label="Total Sell Amount" value={formatNumber(totals.sell)} />
         <StatCard label="Buy Transactions" value={totals.buyTrans.toString()} />

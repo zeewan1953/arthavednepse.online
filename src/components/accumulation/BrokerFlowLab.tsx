@@ -72,7 +72,7 @@ function HBarChart({
                 onMouseLeave={() => setHover(null)}
                 title={it.tip}
               >
-                <span className="w-16 shrink-0 truncate font-semibold text-foreground sm:w-20" title={it.label}>
+                <span className="w-16 shrink-0 truncate font-semibold text-foreground" title={it.label}>
                   {it.label}
                 </span>
                 <div className="relative h-4 flex-1 overflow-hidden rounded bg-surface-2">
@@ -240,7 +240,7 @@ export default function BrokerFlowLab({ lab, period }: { lab: BrokerLab; period:
             {ws.earlyReasons.map((r, i) => <li key={i}>{r}</li>)}
           </ul>
         )}
-        <div className="mt-2 grid grid-cols-2 gap-1 sm:grid-cols-4">
+        <div className="mt-2 grid grid-cols-2 gap-1">
           {Object.entries(ws.parts).map(([k, v]) => (
             <div key={k} className="rounded border border-border/60 px-2 py-1 text-[10px]">
               <span className="text-muted">{scoreLabel(k)}</span>
@@ -306,7 +306,7 @@ export default function BrokerFlowLab({ lab, period }: { lab: BrokerLab; period:
             <span className="inline-flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-sm" style={{ background: GREY }} />Volume</span>
           </span>
         </div>
-        <div className="mt-2 grid gap-2 lg:grid-cols-2">
+        <div className="mt-2 grid gap-2">
           <HBarChart
             title="१. Top Net Buyers — ब्रोकर नेट खरिद quantity"
             desc={`${lab.period.fromDate ?? "—"} → ${lab.period.toDate ?? "—"} · बढीबाट घट्दो क्रम`}
@@ -342,7 +342,7 @@ export default function BrokerFlowLab({ lab, period }: { lab: BrokerLab; period:
               <div className="mt-2 space-y-1.5">
                 {grossPairs.map((b) => (
                   <div key={b.brokerId} className="flex items-center gap-2 text-[10px]" title={`ब्रोकर ${b.brokerId}: gross buy ${nf(b.buyQty)} · gross sell ${nf(b.sellQty)}`}>
-                    <span className="w-16 shrink-0 truncate font-semibold text-foreground sm:w-20">ब्रोकर {b.brokerId}</span>
+                    <span className="w-16 shrink-0 truncate font-semibold text-foreground">ब्रोकर {b.brokerId}</span>
                     <div className="flex-1 space-y-0.5">
                       <div className="h-2 rounded bg-surface-2"><div className="h-2 rounded" style={{ width: `${Math.max(2, (b.buyQty / maxPair) * 100)}%`, background: BLUE }} /></div>
                       <div className="h-2 rounded bg-surface-2"><div className="h-2 rounded" style={{ width: `${Math.max(2, (b.sellQty / maxPair) * 100)}%`, background: ORANGE }} /></div>
@@ -415,7 +415,7 @@ export default function BrokerFlowLab({ lab, period }: { lab: BrokerLab; period:
           />
 
           {/* 8. Broker quantity vs total stock volume (daily) */}
-          <div className="rounded-xl border border-border bg-surface p-3 lg:col-span-2">
+          <div className="rounded-xl border border-border bg-surface p-3">
             <h3 className="text-[12px] font-bold text-foreground">८. Broker Quantity vs Total Stock Volume (दैनिक)</h3>
             <p className="mt-0.5 text-[10px] text-muted">
               नीलो = broker gross buy, सुन्तला = broker gross sell, खैरो = stock volume। Gross buy/sell floorsheet quantity हुन्; तुलना volume सँग मात्र गरिएको छ।
@@ -447,12 +447,12 @@ export default function BrokerFlowLab({ lab, period }: { lab: BrokerLab; period:
           </div>
 
           {/* Daily net position trend */}
-          <div className="rounded-xl border border-border bg-surface p-3 lg:col-span-2">
+          <div className="rounded-xl border border-border bg-surface p-3">
             <h3 className="text-[12px] font-bold text-foreground">दैनिक Net Position Trend र Concentration</h3>
             <p className="mt-0.5 text-[10px] text-muted">
               Stock-level net quantity floorsheet identity ले लगभग शून्य हुन्छ (हरेक खरिदको बिक्रेता हुन्छ)। त्यसैले दिशा ब्रोकर संख्या सन्तुलन र नेट broker quantity बाट लिइन्छ।
             </p>
-            <div className="mt-2 grid grid-cols-2 gap-1 text-[10px] sm:grid-cols-4">
+            <div className="mt-2 grid grid-cols-2 gap-1 text-[10px]">
               <Stat label="सक्रिय ब्रोकर" value={`${lab.totals.activeBrokers}`} />
               <Stat label="नेट खरिद ब्रोकर" value={`${lab.totals.netBuyers}`} color={GREEN} />
               <Stat label="नेट बिक्री ब्रोकर" value={`${lab.totals.netSellers}`} color={RED} />
@@ -540,7 +540,7 @@ export default function BrokerFlowLab({ lab, period }: { lab: BrokerLab; period:
       <section className="rounded-xl border border-border bg-surface p-3">
         <h2 className="text-[12px] font-bold text-foreground">ब्रोकर quantity र stock volume सम्बन्ध</h2>
         <p className="mt-0.5 text-[10px] text-muted">{lab.volumeRelation.mismatchNote}</p>
-        <div className="mt-2 grid grid-cols-2 gap-1 text-[10px] sm:grid-cols-4">
+        <div className="mt-2 grid grid-cols-2 gap-1 text-[10px]">
           <Stat label="कुल stock volume" value={nf(lab.volumeRelation.totalStockVolume)} />
           <Stat label="Broker gross buy qty" value={nf(lab.volumeRelation.brokerGrossBuyQty)} color={BLUE} />
           <Stat label="Broker gross sell qty" value={nf(lab.volumeRelation.brokerGrossSellQty)} color={ORANGE} />
@@ -607,7 +607,7 @@ export default function BrokerFlowLab({ lab, period }: { lab: BrokerLab; period:
             ))}
           </div>
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-1 text-[10px] sm:grid-cols-4 lg:grid-cols-7">
+        <div className="mt-2 grid grid-cols-2 gap-1 text-[10px]">
           <Stat label="अवधि" value={`${win?.fromDate ?? "—"} → ${win?.toDate ?? "—"}`} />
           <Stat label="उपलब्ध session" value={`${win?.sessions ?? 0}`} />
           <Stat label="सक्रिय ब्रोकर" value={`${win?.activeBrokers ?? 0}`} />
@@ -616,7 +616,7 @@ export default function BrokerFlowLab({ lab, period }: { lab: BrokerLab; period:
           <Stat label="नयाँ खरिदकर्ता / reversal to buy" value={`${win?.newBuyers ?? 0} / ${win?.reversalsToBuy ?? 0}`} />
           <Stat label="खरिद→बिक्री reversal / weakening buyers" value={`${win?.reversalsToSell ?? 0} / ${win?.weakeningBuyers ?? 0}`} />
         </div>
-        <div className="mt-2 grid gap-2 lg:grid-cols-2">
+        <div className="mt-2 grid gap-2">
           <div>
             <h4 className="text-[11px] font-bold text-foreground">{windowKey} session — Top Accumulators</h4>
             {(win?.topAccumulators ?? []).length === 0 ? (
@@ -645,7 +645,7 @@ export default function BrokerFlowLab({ lab, period }: { lab: BrokerLab; period:
       </section>
 
       {/* 12-15. Conflicting evidence, technical, data quality */}
-      <section className="grid gap-2 lg:grid-cols-2">
+      <section className="grid gap-2">
         <div className="rounded-xl border border-border bg-surface p-3">
           <h2 className="text-[12px] font-bold text-foreground">बाझ्ने प्रमाण र जोखिम</h2>
           {lab.conflicting.length === 0 ? (

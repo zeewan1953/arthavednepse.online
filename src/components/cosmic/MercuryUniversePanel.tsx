@@ -86,7 +86,7 @@ function MercuryUniversePanel() {
       {error && <p className="text-xs text-amber-300">Scan data is unavailable. Retrying on the next refresh.</p>}
       {!data && !error && <p className="text-xs text-slate-400">Scanning the full market…</p>}
       {data && (
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="grid gap-3">
           <Section title="Upcoming" hint="Trend up + price within 3% of the 20-day low. A sweep can fire here." count={data.upcoming.length}>
             {data.upcoming.length === 0 && <p className="text-xs text-slate-500">No stock is close to a sweep zone.</p>}
             {data.upcoming.map((u) => (

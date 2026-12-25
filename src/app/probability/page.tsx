@@ -146,17 +146,17 @@ export default function ProbabilityPage() {
 
     <main className="min-h-screen bg-[#070a0e] pb-16 text-[#e6edf5]">
 
-      <div className="mx-auto w-full max-w-[1500px] px-2.5 pt-3 sm:px-4">
+      <div className="mx-auto w-full max-w-[1500px] px-2.5 pt-3">
 
         <header className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#16202c] bg-[#0b0f14] px-3 py-2">
 
           <div className="min-w-0">
 
-            <h1 className="text-lg font-black tracking-tight sm:text-xl">
+            <h1 className="text-lg font-black tracking-tight">
 
               Probability <span className="text-[#3bdd9a]">Watchlist</span>
 
-              <span className="ml-2 hidden text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9bb0] sm:inline">
+              <span className="ml-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9bb0]">
 
                 Next-session upside chances, from real data
 
@@ -194,7 +194,7 @@ export default function ProbabilityPage() {
 
         {overview && (
 
-          <section className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          <section className="mb-3 grid grid-cols-2 gap-2">
 
             <Stat label="Market regime" value={overview.regime.toUpperCase()} sub={overview.regimeNote} />
 
@@ -300,7 +300,7 @@ export default function ProbabilityPage() {
 
                 aria-label="Search watchlist"
 
-                className="min-w-[170px] flex-1 rounded-lg border border-[#22303f] bg-[#0f1620] px-2.5 py-1.5 text-[11px] outline-none placeholder:text-[#6f8095] focus:border-[#2e4056] sm:max-w-xs"
+                className="min-w-[170px] flex-1 rounded-lg border border-[#22303f] bg-[#0f1620] px-2.5 py-1.5 text-[11px] outline-none placeholder:text-[#6f8095] focus:border-[#2e4056]"
 
               />
 
@@ -342,7 +342,7 @@ export default function ProbabilityPage() {
 
             ) : (
 
-              <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-2">
 
                 {rows.map((f) => (
 
@@ -576,7 +576,7 @@ function Detail({ f }: { f: ProbabilityForecast }) {
 
         <div className="mt-2 space-y-2 text-[#c9d6e4]">
 
-          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-1">
 
             <Mini label="Score (−1…1)" value={f.score?.toFixed(2) ?? "—"} />
 

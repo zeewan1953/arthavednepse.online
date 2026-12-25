@@ -227,7 +227,7 @@ function StockWiseTab({ range }: { range: TimeRange }) {
           value={query}
           onChange={(e) => { setQuery(e.target.value); setPage(0); }}
           placeholder="Search symbol..."
-          className="h-8 w-full rounded border border-border bg-background px-2 text-[10px] outline-none focus:border-primary sm:h-7 sm:w-36"
+          className="h-8 w-full rounded border border-border bg-background px-2 text-[10px] outline-none focus:border-primary"
         />
         <div className="flex items-center gap-0.5 overflow-x-auto rounded border border-border p-0.5 scrollbar-hide">
           {SORT_OPTIONS.map((o) => (
@@ -258,11 +258,11 @@ function StockWiseTab({ range }: { range: TimeRange }) {
               <th className="sticky left-0 bg-surface px-2 py-2 text-left cursor-pointer hover:text-foreground" onClick={() => setSort("symbol")}>Symbol {sort === "symbol" ? "▲" : ""}</th>
               <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("ltp")}>LTP {sort === "ltp" ? "▲" : ""}</th>
               <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("change")}>Chg% {sort === "change" ? "▲" : ""}</th>
-              <th className="hidden px-2 py-2 text-right cursor-pointer hover:text-foreground sm:table-cell" onClick={() => setSort("volume")}>Volume {sort === "volume" ? "▲" : ""}</th>
+              <th className="hidden px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("volume")}>Volume {sort === "volume" ? "▲" : ""}</th>
               <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("turnover")}>Turnover {sort === "turnover" ? "▲" : ""}</th>
               <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("buy")}>Buy Qty {sort === "buy" ? "▲" : ""}</th>
               <th className="px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("sell")}>Sell Qty {sort === "sell" ? "▲" : ""}</th>
-              <th className="hidden px-2 py-2 text-right cursor-pointer hover:text-foreground md:table-cell" onClick={() => setSort("avg")}>Avg Price {sort === "avg" ? "▲" : ""}</th>
+              <th className="hidden px-2 py-2 text-right cursor-pointer hover:text-foreground" onClick={() => setSort("avg")}>Avg Price {sort === "avg" ? "▲" : ""}</th>
             </tr>
           </thead>
           <tbody>
@@ -275,7 +275,7 @@ function StockWiseTab({ range }: { range: TimeRange }) {
                 <td className={`px-2 py-1.5 text-right tabular-nums font-semibold ${cls(s.changePercent)}`}>
                   {pct(s.changePercent)}
                 </td>
-                <td className="hidden px-2 py-1.5 text-right tabular-nums text-foreground sm:table-cell">
+                <td className="hidden px-2 py-1.5 text-right tabular-nums text-foreground">
                   {s.totalVolume.toLocaleString("en-IN")}
                 </td>
                 <td className="px-2 py-1.5 text-right tabular-nums text-foreground">
@@ -287,7 +287,7 @@ function StockWiseTab({ range }: { range: TimeRange }) {
                 <td className="px-2 py-1.5 text-right tabular-nums text-down font-semibold">
                   {fmtInt(s.brokerSellQty)}
                 </td>
-                <td className="hidden px-2 py-1.5 text-right tabular-nums text-foreground md:table-cell">
+                <td className="hidden px-2 py-1.5 text-right tabular-nums text-foreground">
                   {npr(s.avgPrice)}
                 </td>
               </tr>
@@ -524,7 +524,7 @@ function BrokerWiseTab({ range }: { range: TimeRange }) {
             onChange={(e) => { setSearch(e.target.value); setOpen(true); }}
             onBlur={() => setTimeout(() => setOpen(false), 200)}
             placeholder="Search broker by code or name..."
-            className="h-9 w-full rounded-lg border border-border bg-background px-3 text-xs outline-none focus:border-primary sm:max-w-md"
+            className="h-9 w-full rounded-lg border border-border bg-background px-3 text-xs outline-none focus:border-primary"
           />
           {open && filteredBrokers.length > 0 && (
             <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-lg border border-border bg-surface shadow-xl">
@@ -671,7 +671,7 @@ function SummaryTab({ range }: { range: TimeRange }) {
 
   return (
     <div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                <div className="grid grid-cols-2 gap-3">
         <div className="rounded-lg border border-border bg-surface p-3">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">Range</div>
           <div className="mt-2 text-base font-bold text-foreground tabular-nums">
@@ -971,7 +971,7 @@ function BrokerFavoriteTab({ brokers, range }: { brokers: BrokerOption[]; range:
               >
                 {isExp && brokerStockList.length > 0 && (
                   <div className="bg-surface-2 p-2">
-                                              <div className="grid grid-cols-2 gap-1 sm:grid-cols-5">
+                                              <div className="grid grid-cols-2 gap-1">
 
                       {brokerStockList.map((stock: any, idx: number) => (
                         <div
@@ -1095,7 +1095,7 @@ function BrokerAnalysisContent() {
     <div className="mx-auto w-full min-w-0 max-w-[1200px] px-3">
       {/* Header card: title + notice + controls in one organised box */}
       <div className="mb-3 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-3 sm:px-4 pt-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-3 pt-3">
           <div className="min-w-0">
             <h1 className="text-base font-bold text-foreground">
               ARTHAVED NEPSE <span className="text-[11px] font-normal text-muted">· Broker Analysis</span>
@@ -1103,18 +1103,18 @@ function BrokerAnalysisContent() {
             <p className="mt-0.5 text-[11px] text-muted">{TAB_DEFS.find((t) => t.key === tab)?.desc ?? ""}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <span className="hidden text-[10px] text-muted sm:inline">Last saved{coverage?.lastDate ? `: ${coverage.lastDate}` : ""}</span>
+            <span className="text-[10px] text-muted">Last saved{coverage?.lastDate ? `: ${coverage.lastDate}` : ""}</span>
           </div>
         </div>
 
-        <div className="mx-3 sm:mx-4 mt-3 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-bg px-3 py-2">
+        <div className="mx-3 mt-3 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-bg px-3 py-2">
           <span aria-hidden="true" className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-warning text-[9px] font-bold text-white">i</span>
           <div className="min-w-0 flex-1 truncate text-[11px] leading-snug text-foreground/80" title="Broker data saves every day at 3:10 PM NPT.">
             <span className="font-semibold text-foreground">Broker data saves daily at 3:10 PM NPT</span>.
           </div>
         </div>
 
-        <div className="mt-3 flex flex-col gap-2 border-t border-border/60 bg-surface-2/50 px-3 py-2 md:flex-row md:flex-wrap md:items-center md:gap-x-3 md:px-4">
+        <div className="mt-3 flex flex-col gap-2 border-t border-border/60 bg-surface-2/50 px-3 py-2">
           <div className="min-w-0 flex-1">
             <div className="ref-tabs-scroll flex items-center gap-1.5 whitespace-nowrap pb-0.5">
               {TAB_DEFS.map((t) => (
@@ -1132,7 +1132,7 @@ function BrokerAnalysisContent() {
 
                      {tab !== "floorsheet-live" && tab !== "zero-sum" && tab !== "accumulation" && (
           <>
-          <div className="flex w-full items-center gap-1.5 sm:w-auto">
+          <div className="flex w-full items-center gap-1.5">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">Range</span>
             <div className="flex items-center gap-0.5 rounded-full border border-border bg-surface p-0.5">
               {(Object.keys(RANGE_LABELS) as TimeRange[]).map((r) => (
@@ -1147,7 +1147,7 @@ function BrokerAnalysisContent() {
             </div>
           </div>
 
-          <span className="ml-auto hidden text-[10px] text-muted md:inline">
+          <span className="ml-auto text-[10px] text-muted">
             Daily snapshot · updates 3:10 PM NPT · range uses stored trading days
           </span>
           </>

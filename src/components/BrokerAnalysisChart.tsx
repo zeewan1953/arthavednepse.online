@@ -221,7 +221,7 @@ export function BrokerAnalysisChart({ brokerCode, brokerName, stocks, date }: Ch
       {/* Stats Cards */}
       <div>
         <h3 className="text-sm font-semibold text-foreground mb-3">Trading Summary</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <StatCard label="Total Buy Amount" value={formatValue(totals.buyAmount)} color="text-profit" />
           <StatCard label="Total Sell Amount" value={formatValue(totals.sellAmount)} color="text-loss" />
           <StatCard label="Net Amount" value={formatValue(totals.netAmount)} color={totals.netAmount >= 0 ? "text-profit" : "text-loss"} />

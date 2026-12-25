@@ -149,7 +149,7 @@ export default function AccumulationStockPage({ params }: { params: Promise<{ sy
           )}
 
           {tab === "Overview" && (
-            <section className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+            <section className="mt-3 grid grid-cols-2 gap-2">
               {[
                 ["Phase start", o.phaseStart ?? "—"],
                 ["Phase duration", `${o.phaseDurationSessions} session(s)`],
@@ -177,10 +177,10 @@ export default function AccumulationStockPage({ params }: { params: Promise<{ sy
           )}
 
           {tab === "Broker Flow" && (
-            <section className="mt-3 grid gap-2 lg:grid-cols-2">
+            <section className="mt-3 grid gap-2">
               <BrokerTable title="Top Buyers (by gross buy quantity)" rows={data.brokerFlow.buyers} sym={sym} period={period} />
               <BrokerTable title="Top Sellers (by gross sell quantity)" rows={data.brokerFlow.sellers} sym={sym} period={period} />
-              <div className="rounded-xl border border-border bg-surface p-3 lg:col-span-2">
+              <div className="rounded-xl border border-border bg-surface p-3">
                 <h2 className="text-[12px] font-bold text-foreground">Daily broker flow</h2>
                 <table className="mt-2 w-full text-[11px]">
                   <thead><tr className="text-left text-muted"><th className="py-1">Date</th><th>Gross buy</th><th>Gross sell</th><th>Net</th><th>Net buyers</th><th>Net sellers</th></tr></thead>

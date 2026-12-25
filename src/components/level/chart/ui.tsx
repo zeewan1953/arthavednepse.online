@@ -215,7 +215,7 @@ export function TBtn({
       className={`chart-toolbar-btn flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-bold transition-colors ${active ? "bg-[#e8f0ff] text-[#2962ff]" : "text-foreground hover:bg-black/5"} disabled:cursor-not-allowed disabled:opacity-35 ${className}`}
     >
       {icon && <Icon name={icon} size={16} />}
-      {label && <span className="hidden md:inline">{label}</span>}
+      {label && <span className="">{label}</span>}
       {children}
       {badge != null && badge !== "" && badge !== 0 && (
         <span className="rounded bg-[#2962ff] px-1 text-[9px] font-bold leading-4 text-white">{badge}</span>

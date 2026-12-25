@@ -170,14 +170,14 @@ export default function MarketPanel({
       }
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 sm:px-5 py-2 sm:py-3">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <h2 className="text-sm sm:text-base font-bold text-foreground">Live Market</h2>
-          <span className="text-[10px] sm:text-xs text-muted font-medium">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-bold text-foreground">Live Market</h2>
+          <span className="text-[10px] text-muted font-medium">
             {mounted ? `${rows.length} shown / ${stats.universe} listed` : "..."}
           </span>
           {mounted && stats.universe > 0 && (
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-semibold">
+            <span className="items-center gap-1.5 text-[10px] font-semibold">
               <span className="inline-flex items-center gap-1 rounded-full bg-up-bg px-2 py-0.5 text-up">
                 <span className="h-1.5 w-1.5 rounded-full bg-up" /> {stats.live} live today
               </span>
@@ -193,7 +193,7 @@ export default function MarketPanel({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <div className="flex items-center gap-0.5 rounded-lg bg-surface-2 p-0.5 text-[11px] font-semibold">
             {(["ALL", "EQ", "MF", "DB"] as const).map((t) => (
               <button
@@ -208,7 +208,7 @@ export default function MarketPanel({
             ))}
           </div>
 
-          <div className="hidden items-center gap-0.5 rounded-lg bg-surface-2 p-0.5 text-[11px] font-semibold md:flex">
+          <div className="items-center gap-0.5 rounded-lg bg-surface-2 p-0.5 text-[11px] font-semibold">
             {(
               [
                 ["ALL", "All"],
@@ -234,7 +234,7 @@ export default function MarketPanel({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search symbol..."
-            className="w-28 sm:w-40 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[11px] outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
+            className="w-28 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[11px] outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
           />
           <button
             onClick={() => { setExpanded(!expanded); setVisibleCount(0); }}
@@ -247,7 +247,7 @@ export default function MarketPanel({
 
       {/* Summary strip */}
       {mounted && stats.universe > 0 && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border/60 bg-surface-2/50 px-3 sm:px-5 py-2 text-[11px]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border/60 bg-surface-2/50 px-3 py-2 text-[11px]">
           <span className="text-muted">
             Showing <b className="text-foreground tabular-nums">{baseRows.length}</b>
           </span>
@@ -270,7 +270,7 @@ export default function MarketPanel({
             Advancing <b className="text-up tabular-nums">{upCount}</b> · Declining{" "}
             <b className="text-down tabular-nums">{downCount}</b>
           </span>
-          <span className="ml-auto hidden text-[10px] text-muted lg:inline">
+          <span className="ml-auto text-[10px] text-muted">
             No-value rows are hidden. A row appears as soon as a real value arrives.
           </span>
         </div>
@@ -278,8 +278,8 @@ export default function MarketPanel({
 
       {/* Table — virtualized: only on-screen rows render, spacer rows keep scroll height */}
       <div ref={scrollRef} className="overflow-x-auto overflow-y-auto max-h-[560px]">
-        <table className="w-full text-xs sm:text-sm">
-          <thead className="sticky top-0 z-10 bg-surface-2 text-[10px] sm:text-[11px] uppercase tracking-wider text-muted">
+        <table className="w-full text-xs">
+          <thead className="sticky top-0 z-10 bg-surface-2 text-[10px] uppercase tracking-wider text-muted">
             <tr>
               {sortHeader("symbol", "Symbol", "px-2 sm:px-3 py-2 text-left")}
               {sortHeader("kind", "Type", "hidden sm:table-cell px-3 py-2 text-left")}
@@ -309,17 +309,17 @@ export default function MarketPanel({
               const priceText = r.ltp != null ? npr(r.ltp) : "—";
               return (
                 <tr key={r.symbol} style={{ height: ROW_H }} className="border-t border-border/40 transition hover:bg-surface-2/70">
-                  <td className="px-2 sm:px-3 py-2"><Link href={`/stock/${encodeURIComponent(r.symbol)}`} className="font-bold text-foreground hover:underline hover:text-primary text-[11px] sm:text-sm">{r.symbol}</Link></td>
-                  <td className="hidden sm:table-cell px-3 py-2"><span className="rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-bold uppercase text-muted">{KIND_LABEL[r.kind] ?? r.kind}</span></td>
-                  <td className="hidden lg:table-cell max-w-[220px] truncate px-3 py-2 text-foreground text-[11px]">{r.name}</td>
-                  <td className="px-2 sm:px-3 py-2 text-right font-semibold tabular-nums text-foreground text-[11px] sm:text-sm">{priceText}</td>
+                  <td className="px-2 py-2"><Link href={`/stock/${encodeURIComponent(r.symbol)}`} className="font-bold text-foreground hover:underline hover:text-primary text-[11px]">{r.symbol}</Link></td>
+                  <td className="hidden px-3 py-2"><span className="rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-bold uppercase text-muted">{KIND_LABEL[r.kind] ?? r.kind}</span></td>
+                  <td className="hidden max-w-[220px] truncate px-3 py-2 text-foreground text-[11px]">{r.name}</td>
+                  <td className="px-2 py-2 text-right font-semibold tabular-nums text-foreground text-[11px]">{priceText}</td>
                   <td className={`px-2 sm:px-3 py-2 text-right font-black tabular-nums text-[11px] sm:text-sm ${chg == null || chg === 0 ? "text-muted" : chg > 0 ? "text-up" : "text-down"}`}>{chg == null ? "—" : pct(chg)}</td>
-                  <td className="hidden sm:table-cell px-3 py-2 text-right">{isLive ? (<span className="inline-flex items-center gap-1 rounded-full bg-up-bg px-2 py-0.5 text-[10px] font-bold text-up"><span className="h-1.5 w-1.5 rounded-full bg-up" /> Live</span>) : r.status === "stored" ? (<span className="inline-flex rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-muted" title={r.closeDate ? `Last close ${r.closeDate}` : undefined}>Last close{r.closeDate ? ` · ${r.closeDate}` : ""}</span>) : (<span className="inline-flex rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-muted">Listed</span>)}</td>
-                  <td className="hidden md:table-cell px-3 py-2 text-right tabular-nums text-muted text-[11px]">{r.open != null && r.open > 0 ? npr(r.open) : "—"}</td>
-                  <td className="hidden md:table-cell px-3 py-2 text-right tabular-nums text-muted text-[11px]">{r.high != null && r.high > 0 ? npr(r.high) : "—"}</td>
-                  <td className="hidden md:table-cell px-3 py-2 text-right tabular-nums text-muted text-[11px]">{r.low != null && r.low > 0 ? npr(r.low) : "—"}</td>
-                  <td className="px-2 sm:px-3 py-2 text-right tabular-nums text-muted text-[11px] sm:text-sm">{r.volume != null ? num(r.volume) : "—"}</td>
-                  <td className="hidden sm:table-cell px-3 py-2 text-right tabular-nums text-muted text-[11px]">{r.turnover != null ? compact(r.turnover) : "—"}</td>
+                  <td className="hidden px-3 py-2 text-right">{isLive ? (<span className="inline-flex items-center gap-1 rounded-full bg-up-bg px-2 py-0.5 text-[10px] font-bold text-up"><span className="h-1.5 w-1.5 rounded-full bg-up" /> Live</span>) : r.status === "stored" ? (<span className="inline-flex rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-muted" title={r.closeDate ? `Last close ${r.closeDate}` : undefined}>Last close{r.closeDate ? ` · ${r.closeDate}` : ""}</span>) : (<span className="inline-flex rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-muted">Listed</span>)}</td>
+                  <td className="hidden px-3 py-2 text-right tabular-nums text-muted text-[11px]">{r.open != null && r.open > 0 ? npr(r.open) : "—"}</td>
+                  <td className="hidden px-3 py-2 text-right tabular-nums text-muted text-[11px]">{r.high != null && r.high > 0 ? npr(r.high) : "—"}</td>
+                  <td className="hidden px-3 py-2 text-right tabular-nums text-muted text-[11px]">{r.low != null && r.low > 0 ? npr(r.low) : "—"}</td>
+                  <td className="px-2 py-2 text-right tabular-nums text-muted text-[11px]">{r.volume != null ? num(r.volume) : "—"}</td>
+                  <td className="hidden px-3 py-2 text-right tabular-nums text-muted text-[11px]">{r.turnover != null ? compact(r.turnover) : "—"}</td>
                 </tr>
               );
             })}
@@ -336,7 +336,7 @@ export default function MarketPanel({
       {/* Progressive reveal: +50 rows per click instead of rendering all
           ~540 rows at once, so the browser stays fast. */}
       {expanded && displayed.length < rows.length && (
-        <div className="border-t border-border/60 px-3 sm:px-5 py-2.5 flex flex-wrap items-center gap-2">
+        <div className="border-t border-border/60 px-3 py-2.5 flex flex-wrap items-center gap-2">
           <span className="text-[11px] text-muted tabular-nums">
             Showing {displayed.length} of {rows.length}
           </span>

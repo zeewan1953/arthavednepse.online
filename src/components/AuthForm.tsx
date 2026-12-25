@@ -342,10 +342,10 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     "flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-text-inverse transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-1 py-2 sm:px-0 sm:py-6">
-      <div className="grid overflow-hidden rounded-3xl border border-border bg-surface shadow-xl lg:grid-cols-[1.05fr_1fr]">
+    <div className="mx-auto w-full max-w-5xl px-1 py-2">
+      <div className="grid overflow-hidden rounded-3xl border border-border bg-surface shadow-xl">
         {/* Brand panel (desktop) */}
-        <div className="relative hidden flex-col justify-between bg-gradient-to-br from-[#0b3d24] via-[#0f6b2f] to-[#0b2f5e] p-10 text-white lg:flex">
+        <div className="relative flex-col justify-between bg-gradient-to-br from-[#0b3d24] via-[#0f6b2f] to-[#0b2f5e] p-10 text-white">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/arthaved-nepse-mark.webp" alt="" height={44} style={{ height: 44, width: "auto" }} />
@@ -376,14 +376,14 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
         </div>
 
         {/* Form panel */}
-        <div className="p-5 sm:p-8 lg:p-10">
-          <div className="mb-6 flex justify-center lg:hidden">
+        <div className="p-5">
+          <div className="mb-6 flex justify-center">
             <Logo size={34} />
           </div>
 
           {mode === "reset" ? (
             <>
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Reset your password</h1>
+              <h1 className="text-xl font-bold tracking-tight text-foreground">Reset your password</h1>
               <p className="mt-1 text-sm text-muted">
                 {resetStep === "email"
                   ? "Enter your account email. We send a one time code to it."
@@ -528,7 +528,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
             </>
           ) : step === "form" ? (
             <>
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              <h1 className="text-xl font-bold tracking-tight text-foreground">
                 {mode === "login" ? "Sign in" : "Create your account"}
               </h1>
               <p className="mt-1 text-sm text-muted">
@@ -689,7 +689,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
               <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-sm font-extrabold tracking-wide text-primary">
                 OTP
               </div>
-              <h1 className="mt-4 text-xl font-bold tracking-tight text-foreground sm:text-2xl">Enter your code</h1>
+              <h1 className="mt-4 text-xl font-bold tracking-tight text-foreground">Enter your code</h1>
               <p className="mt-1 text-sm text-muted">
                 We sent a 6 digit code to your {otpChannel === "email" ? "email" : "mobile"}{" "}
                 <span className="font-semibold text-foreground">{maskedTarget}</span>. Your account opens only after this check.

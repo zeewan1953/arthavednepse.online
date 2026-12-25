@@ -169,7 +169,7 @@ export function BrokerStockPanels({ onlyBrokers, range = "1D" }: { onlyBrokers?:
         />
       </div>
 
-      <div className="flex flex-col gap-6 lg:flex-row">
+      <div className="flex flex-col gap-6">
         {/* Left: Top Buyers Table */}
         <div className="flex-1">
           <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-up">Top Buyers</div>

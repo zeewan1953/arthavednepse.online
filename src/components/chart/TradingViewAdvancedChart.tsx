@@ -608,7 +608,7 @@ export default function TradingViewAdvancedChart({
   if (useFallback) {
     return (
       <div className="flex h-[100dvh] min-h-0 flex-1 flex-col bg-white text-[#10264B]">
-        <header className="flex h-[46px] shrink-0 items-center gap-2 border-b border-[#DCE6F5] px-2.5 sm:px-3">
+        <header className="flex h-[46px] shrink-0 items-center gap-2 border-b border-[#DCE6F5] px-2.5">
           <a href="/dashboard" className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-sm font-bold text-[#10264B] hover:bg-[#EAF2FF]" aria-label="Back to dashboard">
             ←
           </a>
@@ -638,7 +638,7 @@ export default function TradingViewAdvancedChart({
 
   return (
     <div className="flex h-[100dvh] min-h-0 flex-1 flex-col bg-white text-[#10264B]">
-      <header className="chart-toolbar flex h-[44px] shrink-0 items-center gap-2 border-b border-[#DCE6F5] bg-white px-2 sm:h-[48px] sm:px-3">
+      <header className="chart-toolbar flex h-[44px] shrink-0 items-center gap-2 border-b border-[#DCE6F5] bg-white px-2">
         <a
           href="/dashboard"
           className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-sm font-bold text-[#10264B] hover:bg-[#EAF2FF]"
@@ -651,10 +651,10 @@ export default function TradingViewAdvancedChart({
           {activeSym}
         </span>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {headerBadge}
           <span
-            className="hidden items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold md:inline-flex"
+            className="items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
             style={
               live.active
                 ? { background: "var(--positive-soft)", color: "var(--positive)" }
@@ -678,7 +678,7 @@ export default function TradingViewAdvancedChart({
                 else document.exitFullscreen?.();
               } catch { /* ignore */ }
             }}
-            className="hidden h-7 w-7 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B] sm:grid"
+            className="h-7 w-7 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"
           >
             <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3" />

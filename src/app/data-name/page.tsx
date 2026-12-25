@@ -83,7 +83,7 @@ export default function DataNamePage() {
       {heatLoading ? (
         <div className="py-4 text-center text-xs text-muted">Loading...</div>
       ) : (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2">
           {heat.slice(0, 120).map((r) => (
             <div
               key={r.symbol}

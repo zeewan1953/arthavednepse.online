@@ -170,7 +170,7 @@ export default function NewDashboard() {
               </Link>
               <button
                 onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="md:hidden w-10 h-10 rounded-lg border border-border bg-neutral text-text-disabled hover:text-info hover:border-info transition"
+                className="w-10 h-10 rounded-lg border border-border bg-neutral text-text-disabled hover:text-info hover:border-info transition"
                 aria-label="Open sidebar">
                 ☰
               </button>
@@ -203,7 +203,7 @@ export default function NewDashboard() {
       <main className="max-w-[1600px] mx-auto p-5 pb-10">
         
         {/* Row 1: Primary Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 gap-4 mb-6">
           <IndexCard
             title="NEPSE Index"
             value={nepse ? nepse.currentValue ?? 0 : 0}
@@ -235,7 +235,7 @@ export default function NewDashboard() {
         </div>
 
         {/* Row 2: Dual Panels - Chart + Overview */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div className="grid grid-cols-1 gap-6 mb-6">
           {/* Live Chart Panel */}
           <div className="rounded-2xl border border-border bg-neutral p-6 backdrop-blur-sm">
             <div className="flex items-between justify-between mb-4">
@@ -290,13 +290,13 @@ export default function NewDashboard() {
         </div>
 
         {/* Row 3: Top Gainers / Top Losers */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div className="grid grid-cols-1 gap-6 mb-6">
           <MoversPanel movers={topGainers} />
           <MoversPanel movers={topLosers} />
         </div>
 
         {/* Row 4: Key Metrics */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 gap-4 mb-6">
           <div className="rounded-xl border border-border bg-neutral p-4 backdrop-blur-sm">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Total Volume</p>
             <p className="text-3xl font-extrabold text-text-disabled tabular-nums mt-1">{fmt(totalVol)}</p>

@@ -100,7 +100,7 @@ function DynamicSubTabsInner() {
 
   return (
     <div
-      className="border-b px-2.5 py-1.5 sm:px-5 sm:py-2"
+      className="border-b px-2.5 py-1.5"
       style={{ background: "var(--surface)", borderColor: "var(--border)" }}
     >
       <nav
@@ -114,7 +114,7 @@ function DynamicSubTabsInner() {
               key={tab.id}
               href={tab.href}
               aria-current={active ? "page" : undefined}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0866E8] sm:px-3.5 sm:py-2 sm:text-[13px]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0866E8]"
               style={
                 active
                   ? { background: "var(--blue-600)", color: "#FFFFFF" }
@@ -327,10 +327,10 @@ export default function AppHeader({
     <header className="sticky top-0 z-30 shrink-0">
       {/* Main white top header */}
       <div
-        className="border-b px-2.5 py-2 sm:px-5 sm:py-2.5"
+        className="border-b px-2.5 py-2"
         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
       >
-        <div className="flex min-h-[42px] items-center gap-2 sm:min-h-[50px] sm:gap-3">
+        <div className="flex min-h-[42px] items-center gap-2">
           {/* Mobile drawer toggle */}
           <button
             type="button"
@@ -350,7 +350,7 @@ export default function AppHeader({
           {/* Subtle live NEPSE ticker readout on wide screens */}
           {nepseVal > 0 ? (
             <div
-              className="ml-3 hidden items-center gap-2 rounded-[8px] border px-3 py-1.5 xl:flex"
+              className="ml-3 items-center gap-2 rounded-[8px] border px-3 py-1.5"
               style={{ borderColor: "var(--border)", background: "var(--blue-050)" }}
             >
               <span className="text-[11px] font-semibold" style={{ color: "var(--text-secondary)" }}>NEPSE</span>
@@ -374,9 +374,9 @@ export default function AppHeader({
           <div className="flex-1" />
 
           {/* Right status & actions */}
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2">
             <div
-              className="hidden items-center gap-2 text-[12.5px] font-semibold lg:flex"
+              className="items-center gap-2 text-[12.5px] font-semibold"
               style={{ color: "var(--text-secondary)" }}
             >
               <span
@@ -416,7 +416,7 @@ export default function AppHeader({
                   else document.exitFullscreen?.();
                 } catch { /* ignore */ }
               }}
-              className="hidden h-9 w-9 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF] sm:grid"
+              className="h-9 w-9 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF]"
               style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}
             >
               <SvgIcon name="fullscreen" size={16} />
@@ -439,7 +439,7 @@ export default function AppHeader({
                   onClick={() => void auth.logout()}
                   title="Sign out"
                   aria-label="Sign out"
-                  className="hidden h-9 w-9 place-items-center rounded-[8px] border transition-colors hover:bg-[#FFF0F1] hover:text-[#E53945] sm:grid"
+                  className="h-9 w-9 place-items-center rounded-[8px] border transition-colors hover:bg-[#FFF0F1] hover:text-[#E53945]"
                   style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}
                 >
                   <SvgIcon name="logout" size={16} />
@@ -448,12 +448,12 @@ export default function AppHeader({
             ) : (
               <Link
                 href="/login"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[12px] font-semibold text-white transition hover:opacity-95 sm:h-9 sm:w-auto sm:gap-1.5 sm:px-3"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[12px] font-semibold text-white transition hover:opacity-95"
                 style={{ background: "var(--blue-600)" }}
                 aria-label="Sign in"
               >
                 <SvgIcon name="user" size={15} />
-                <span className="hidden sm:inline">Sign In</span>
+                <span className="">Sign In</span>
               </Link>
             )}
           </div>

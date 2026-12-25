@@ -58,12 +58,12 @@ export default function EnginePaperPanel() {
     {books.length===0&&data?.available&&<div className={panel}>Waiting for the first completed session.</div>}
     {books.length>0&&<div className="flex justify-end"><select value={sort} onChange={e=>setSort(e.target.value as typeof sort)} aria-label="Sort paper trades"
       className="rounded-lg border border-white/15 bg-slate-900 px-2 py-1 text-xs"><option value="date">Date</option><option value="symbol">Symbol</option><option value="pnl">P&amp;L</option></select></div>}
-    <div className="grid gap-3 lg:grid-cols-2">{books.map(b=>{
+    <div className="grid gap-3">{books.map(b=>{
       const s=b.summary;
       const realized=b.trades.reduce((n,t)=>n+t.net,0);
       return <article key={b.engine} className={panel}>
         <h3 className="font-bold text-cyan-300">{b.engine} paper book</h3>
-        {s&&<div className="my-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {s&&<div className="my-3 grid grid-cols-2 gap-2">
           {[["Equity",money(s.endingEquity)],["Return",num(s.portfolioReturnPct)+"%"],["Win rate",s.trades?num(s.winPct)+"%":"—"],["Realized P&L",pnl(realized)]].map(([k,v])=>
             <div key={k} className="rounded-lg bg-white/5 p-2"><div className="text-[10px] text-slate-400">{k}</div><div className="text-sm font-semibold">{v}</div></div>)}
         </div>}

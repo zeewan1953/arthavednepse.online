@@ -42,7 +42,7 @@ export default function InstallAppPrompt() {
   };
 
   return (
-    <div className="fixed bottom-16 left-1/2 z-50 w-[92%] max-w-sm -translate-x-1/2 rounded-xl border border-border bg-surface p-3 shadow-lg md:bottom-3">
+    <div className="fixed bottom-16 left-1/2 z-50 w-[92%] max-w-sm -translate-x-1/2 rounded-xl border border-border bg-surface p-3 shadow-lg">
       <div className="flex items-start gap-2">
         <div className="flex-1">
           <div className="text-[12px] font-bold text-foreground">Install App</div>

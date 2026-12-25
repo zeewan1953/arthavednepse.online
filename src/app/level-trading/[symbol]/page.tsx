@@ -182,14 +182,14 @@ export default function LevelTradingSymbolPage({ params }: { params: Promise<{ s
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-3 pb-16 pt-3 sm:px-0">
+    <div className="mx-auto w-full max-w-[1100px] px-3 pb-16 pt-3">
       <Link href="/level-trading" className="text-[11px] font-semibold text-primary hover:underline">← Level Trading</Link>
 
       {/* Header */}
       <div className="mt-2 mb-3 flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <h1 className="text-xl font-black text-foreground sm:text-2xl">{data.symbol}</h1>
+            <h1 className="text-xl font-black text-foreground">{data.symbol}</h1>
             {pick && <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[9px] font-bold text-muted">ग्रेड {pick.grade}</span>}
             <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${pick?.status === "verified" ? "bg-up-bg text-up" : "bg-[#d4af37]/15 text-[#d4af37]"}`}>
               {pick?.status === "verified" ? "प्रमाणित" : "प्रयोगात्मक"}
@@ -213,7 +213,7 @@ export default function LevelTradingSymbolPage({ params }: { params: Promise<{ s
       {pick && data.explanation && (
         <div className="mb-3 rounded-xl border border-[#d4af37]/40 bg-surface p-3">
           <p className="text-sm font-bold leading-snug text-foreground">{data.explanation.summary}</p>
-          <div className="mt-2 grid gap-2 md:grid-cols-2">
+          <div className="mt-2 grid gap-2">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wide text-muted">किन सिफारिस गरियो</p>
               <ul className="mt-1 space-y-1">
@@ -239,7 +239,7 @@ export default function LevelTradingSymbolPage({ params }: { params: Promise<{ s
       )}
 
       {pick && (
-        <div className="mb-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+        <div className="mb-3 grid grid-cols-2 gap-2 text-[11px]">
           <Cell label="किन्ने क्षेत्र" value={`${fmt(pick.buy_zone.low)}–${fmt(pick.buy_zone.high)}`} cls="text-up" />
           <Cell label="नताक्ने तह" value={fmt(pick.do_not_chase)} />
           <Cell label="स्टप क्षेत्र" value={`${fmt(pick.stop_zone.low)}–${fmt(pick.stop_zone.high)}`} cls="text-down" />
@@ -256,7 +256,7 @@ export default function LevelTradingSymbolPage({ params }: { params: Promise<{ s
       </div>
 
       {pick && (
-        <div className="mb-3 grid gap-2 md:grid-cols-3">
+        <div className="mb-3 grid gap-2">
           {pick.scenarios.map((s) => (
             <div key={s.kind} className="rounded-xl border border-border bg-surface p-2.5">
               <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
@@ -277,7 +277,7 @@ export default function LevelTradingSymbolPage({ params }: { params: Promise<{ s
               {data.confirm_stage.stage === "CONFIRMED" ? "★ CONFIRMED (Stage 2)" : data.confirm_stage.stage === "WATCH" ? "WATCH — पुष्टि नजिक" : data.confirm_stage.stage === "EARLY" ? "Stage 1 · EARLY" : "—"}
             </span>
           </div>
-          <div className="mt-2 grid gap-1.5 text-[11px] sm:grid-cols-3">
+          <div className="mt-2 grid gap-1.5 text-[11px]">
             <StageCell label="DMA × TMA क्रस" pass={data.confirm_stage.cross.pass} detail={`क्रस ${data.confirm_stage.cross.cross_date ?? "—"} · ${data.confirm_stage.cross.days_since_cross ?? "—"} दिन अघि (K=${data.confirm_stage.cross.window_days})`} />
             <StageCell label="Supertrend 10 / 1.4" pass={data.confirm_stage.supertrend.pass} detail={`लाइन ${data.confirm_stage.supertrend.line !== null ? data.confirm_stage.supertrend.line.toFixed(2) : "—"} · बन्द ${data.confirm_stage.supertrend.close !== null ? data.confirm_stage.supertrend.close.toFixed(2) : "—"}`} />
             <StageCell label="OBV पुष्टि" pass={data.confirm_stage.obv.pass} detail={data.confirm_stage.obv.note_ne} />
@@ -325,7 +325,7 @@ export default function LevelTradingSymbolPage({ params }: { params: Promise<{ s
       {pick?.backtest && (
         <div className="mb-3 rounded-xl border border-border bg-surface p-3">
           <p className="text-[10px] font-bold uppercase tracking-wide text-muted">प्रमाण — विगतको परीक्षण</p>
-          <div className="mt-1.5 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+          <div className="mt-1.5 grid grid-cols-2 gap-2 text-[11px]">
             <Cell label="कारोबार" value={String(pick.backtest.trades)} />
             <Cell label="जित्ने दर" value={pick.backtest.winRatePct !== null ? `${pick.backtest.winRatePct}%` : "—"} />
             <Cell label="औसत नाफा" value={pick.backtest.expectancyPct !== null ? `${pick.backtest.expectancyPct}%` : "—"} />

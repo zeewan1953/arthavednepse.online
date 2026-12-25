@@ -254,7 +254,7 @@ export function LayoutDialog({
       <div className="space-y-4">
         <div>
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-muted">Chart grid</p>
-          <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+          <div className="grid grid-cols-4 gap-1.5">
             {["1", "2", "3", "4", "6", "8"].map((g) => (
               <button key={g} type="button" onClick={() => setGrid(g)} className={`rounded-md border px-2 py-2 text-[11px] font-bold ${grid === g ? "border-[#2962ff] bg-[#e8f0ff] text-[#2962ff]" : "border-border hover:bg-black/5"}`}>{g} chart{g !== "1" ? "s" : ""}</button>
             ))}

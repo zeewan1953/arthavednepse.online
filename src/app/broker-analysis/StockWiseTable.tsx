@@ -195,7 +195,7 @@ export function StockWiseTable({ range = "1D" }: { range?: "1D" | "3D" | "1W" | 
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Symbol..."
-          className="h-11 w-full min-w-0 rounded border border-border bg-background px-3 text-base outline-none focus:border-primary sm:h-7 sm:w-32 sm:px-2 sm:text-[10px]"
+          className="h-11 w-full min-w-0 rounded border border-border bg-background px-3 text-base outline-none focus:border-primary"
         />
       </div>
 

@@ -177,7 +177,7 @@ export default function NewsPage() {
       )}
 
       {/* News Grid */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3">
         {filtered.map((n) => (
           <div key={n.id} onClick={() => openArticle(n)}
             className="group cursor-pointer overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition hover:border-primary/30 hover:shadow-md">

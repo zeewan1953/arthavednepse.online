@@ -166,7 +166,7 @@ export default function StockPage({
               {brk.signal}
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-2 p-4 text-sm sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-2 p-4 text-sm">
             <BRow label="Buy Zone" v={brk.buyZone ? `${npr(brk.buyZone[0])} – ${npr(brk.buyZone[1])}` : "-"} cls="text-up" />
             <BRow label="Sell Zone" v={brk.sellZone ? `${npr(brk.sellZone[0])} – ${npr(brk.sellZone[1])}` : "-"} cls="text-down" />
             <BRow label="Entry" v={npr(brk.entry)} />
@@ -208,7 +208,7 @@ export default function StockPage({
             {/* ATR-based price levels */}
             <div>
               <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">ATR-Based Levels{signal.atr !== null ? ` (ATR ≈ ${signal.atr})` : ""}</div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3">
                 <Level label="ATR Stop Loss" value={signal.atrStopLoss !== null ? npr(signal.atrStopLoss) : npr(signal.stopLoss)} tone="down" />
                 <Level label="Target 1 (1:1)" value={signal.atrTarget1 !== null ? npr(signal.atrTarget1) : npr(signal.target1)} tone="up" />
                 <Level label="Target 2 (1:2)" value={signal.atrTarget2 !== null ? npr(signal.atrTarget2) : npr(signal.target2)} tone="up" />
@@ -219,7 +219,7 @@ export default function StockPage({
             {/* Moving averages row */}
             <div>
               <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Moving Averages</div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3">
                 <MALevel label="EMA 20" value={signal.ema20} ltp={ltp} />
                 <MALevel label="SMA 50" value={signal.sma50} ltp={ltp} />
                 <MALevel label="SMA 200" value={signal.sma200} ltp={ltp} />
@@ -246,7 +246,7 @@ export default function StockPage({
             {/* Momentum row */}
             <div>
               <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Momentum</div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg border border-border bg-surface-2 p-3">
                   <div className="text-[10px] font-semibold uppercase tracking-wide text-muted">RSI 14</div>
                   <div className={`mt-0.5 font-bold tabular-nums ${
@@ -371,7 +371,7 @@ export default function StockPage({
       </section>
 
       {/* Day stats + depth */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4">
         <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
           <h3 className="mb-3 font-bold">Today</h3>
           <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">

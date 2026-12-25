@@ -19,7 +19,7 @@ export default function OrderFlowPage() {
         <p className="mt-0.5 text-xs text-muted">Broker TMS and MeroShare login, in one place.</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4">
         <TmsPanel />
         <MySharePanel />
       </div>

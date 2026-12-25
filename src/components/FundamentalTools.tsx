@@ -165,7 +165,7 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
 
   return (
     <div className="min-w-0 space-y-4">
-      <div className="scrollbar-hide flex w-full flex-wrap gap-1 overflow-x-auto rounded-full border border-border bg-surface-2 p-1 sm:w-fit">
+      <div className="scrollbar-hide flex w-full flex-wrap gap-1 overflow-x-auto rounded-full border border-border bg-surface-2 p-1">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -190,7 +190,7 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
             {query && <button onClick={() => setQuery("")} className="text-xs text-muted hover:text-foreground">✕</button>}
           </div>
           {searchResults.length > 0 && (
-            <div className="grid gap-2 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid gap-2 xs:grid-cols-2">
               {searchResults.slice(0, 12).map((r) => (
                 <button
                   key={r.symbol}
@@ -216,13 +216,13 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
             <h2 className="text-lg font-bold text-foreground">{detail.symbol} <span className="text-xs font-normal text-muted">{detail.name || detail.company_name}</span></h2>
             {detail.sector && <div className="text-xs text-muted">{detail.sector}</div>}
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2">
             <Metric label="EPS" value={num(detail.eps) !== null ? `Rs ${num(detail.eps)!.toFixed(2)}` : "—"} />
             <Metric label="P/E" value={num(detail.pe_ratio) !== null ? num(detail.pe_ratio)!.toFixed(2) : "—"} />
             <Metric label="Book Value" value={num(detail.book_value) !== null ? `Rs ${num(detail.book_value)!.toFixed(2)}` : "—"} />
             <Metric label="P/BV" value={num(detail.pbv) !== null ? num(detail.pbv)!.toFixed(2) : "—"} />
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2">
             <Metric label="Market Cap" value={detail.market_cap ? String(detail.market_cap) : "—"} />
             <Metric label="Paid-Up Cap" value={detail.paid_up_capital ? String(detail.paid_up_capital) : "—"} />
             <Metric label="Dividend" value={num(detail.dividend_pct) !== null ? `${detail.dividend_pct}%` : "—"} />
@@ -368,7 +368,7 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
 
       {tab === "compare" && (
         <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4">
             {/* Stock A */}
             <div className="space-y-2">
               <div className="text-xs font-semibold text-muted">Stock A</div>

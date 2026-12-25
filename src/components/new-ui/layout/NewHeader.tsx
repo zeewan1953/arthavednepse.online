@@ -11,13 +11,13 @@ export default function NewHeader() {
 
   return (
     <header className="border-b border-[#1a2536] bg-[#0f172a]/80 backdrop-blur-md sticky top-0 z-40">
-      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 py-2.5">
+      <div className="mx-auto max-w-[1400px] px-4 py-2.5">
         <div className="flex items-center justify-between gap-3">
           {/* Left: Logo + Mobile Menu */}
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="md:hidden p-2 rounded-lg border border-[#222a3a] bg-[#0f172a] text-[#64748b] hover:text-text-inverse hover:border-[#00ff87]"
+              className="p-2 rounded-lg border border-[#222a3a] bg-[#0f172a] text-[#64748b] hover:text-text-inverse hover:border-[#00ff87]"
             >
               ☰
             </button>
@@ -52,7 +52,7 @@ export default function NewHeader() {
             <span className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#00ff87]/10 text-[#00ff87] text-[10px] font-semibold border border-[#00ff87]/20">
               ● {open ? "Live Market" : "Market Closed"}
             </span>
-            <span className="text-[10px] text-[#64748b] hidden sm:block">Mon, Dec 8, 2025 11:20:45</span>
+            <span className="text-[10px] text-[#64748b]">Mon, Dec 8, 2025 11:20:45</span>
             <button className="relative p-2 rounded-lg border border-[#222a3a] bg-[#0f172a] text-[#64748b] hover:text-text-inverse hover:border-[#00ff87]">
               🔔
               <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#ef4444] border-2 border-[#0f172a]" />

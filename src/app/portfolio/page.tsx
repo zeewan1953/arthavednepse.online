@@ -130,7 +130,7 @@ export default function PortfolioPage() {
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         <Stat label="Invested" value={`Rs ${compact(holdings.invested)}`} />
         <Stat label="Current Value" value={`Rs ${compact(holdings.current)}`} />
         <Stat label="Profit / Loss" value={`${holdings.pl >= 0 ? "+" : ""}Rs ${compact(holdings.pl)}`} cls={changeClass(holdings.pl)} />
@@ -139,7 +139,7 @@ export default function PortfolioPage() {
 
       {/* Advanced performance summary */}
       {holdings.rows.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3">
           <Stat label="Holdings" value={String(holdings.rows.length)} />
           <Stat label="Largest Holding" value={`${holdings.rows[0].symbol} (${holdings.current ? ((holdings.rows[0].current / holdings.current) * 100).toFixed(0) : "0"}%)`} />
           <Stat label="Best Performer" value={`${[...holdings.rows].sort((a, b) => b.plPct - a.plPct)[0].symbol} (${pct([ ...holdings.rows].sort((a, b) => b.plPct - a.plPct)[0].plPct)})`} cls="text-up" />
@@ -179,7 +179,7 @@ export default function PortfolioPage() {
       <section className="rounded-xl border border-border bg-surface shadow-sm">
         <div className="border-b border-border px-4 py-3 font-bold">Holdings</div>
         <AddLotForm onAdd={addLot} />
-        <div className="overflow-x-auto -mx-4 sm:mx-0">
+        <div className="overflow-x-auto -mx-4">
           <table className="w-full min-w-[920px] text-sm">
             <thead className="bg-surface-2 text-xs uppercase text-muted">
               <tr>

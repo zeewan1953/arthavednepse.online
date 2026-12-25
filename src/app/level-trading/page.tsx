@@ -135,11 +135,11 @@ export default function LevelTradingPage() {
   const updated = scan ? new Date(scan.generated_at).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : null;
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-3 pb-16 pt-3 sm:px-0">
+    <div className="mx-auto w-full max-w-[1100px] px-3 pb-16 pt-3">
       {/* Header */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-black tracking-tight text-foreground sm:text-2xl">Level Trading</h1>
+          <h1 className="text-xl font-black tracking-tight text-foreground">Level Trading</h1>
           <p className="text-[11px] text-muted">नियममा आधारित स्विंग सिफारिस · {scan?.strategy_version ?? "lt-1.0.0"}</p>
         </div>
         <span className="rounded-full border border-[#d4af37]/50 px-2.5 py-1 text-[10px] font-bold text-[#d4af37]">प्रयोगात्मक</span>
@@ -204,7 +204,7 @@ export default function LevelTradingPage() {
               <p className="mt-2 text-[10px] text-muted">{scan.data_note_ne}</p>
             </div>
           ) : (
-            <div className="mb-4 grid gap-2.5 md:grid-cols-2">
+            <div className="mb-4 grid gap-2.5">
               {scan.picks.map((p) => (
                 <Link
                   key={p.pick_id}
@@ -258,7 +258,7 @@ export default function LevelTradingPage() {
           {scan.backtest_summary && (
             <div className="mb-4 rounded-xl border border-border bg-surface p-3">
               <p className="text-[10px] font-bold uppercase tracking-wide text-muted">समर्थन प्रमाण — विगतको परीक्षण</p>
-              <div className="mt-1.5 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+              <div className="mt-1.5 grid grid-cols-2 gap-2 text-[11px]">
                 <div><p className="text-muted">कारोबार</p><p className="font-bold tabular-nums">{scan.backtest_summary.trades}</p></div>
                 <div><p className="text-muted">जित्ने दर</p><p className="font-bold tabular-nums">{scan.backtest_summary.winRatePct !== null ? `${scan.backtest_summary.winRatePct}%` : "—"}</p></div>
                 <div><p className="text-muted">औसत नाफा (खर्चपछि)</p><p className={`font-bold tabular-nums ${(scan.backtest_summary.expectancyPct ?? 0) > 0 ? "text-up" : "text-down"}`}>{signed(scan.backtest_summary.expectancyPct)}</p></div>
@@ -275,7 +275,7 @@ export default function LevelTradingPage() {
           {scan.r5_variants && scan.r5_variants.length > 0 && (
             <div className="mb-4 rounded-xl border border-border bg-surface p-3">
               <p className="text-[10px] font-bold uppercase tracking-wide text-muted">पुष्टि नियम (R5) को असर — आजको स्क्यानमा</p>
-              <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-[11px] sm:grid-cols-4">
+              <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-[11px]">
                 {scan.r5_variants.map((v) => (
                   <div key={v.variant} className="rounded-lg bg-surface-2 px-2 py-1.5">
                     <p className="text-[9px] leading-tight text-muted">{v.variant}</p>

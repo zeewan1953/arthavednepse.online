@@ -276,7 +276,7 @@ export default function SymbolSearch({
                 <span className="flex items-center gap-1.5">
                   <span className="text-xs font-bold text-foreground">{r.symbol}</span>
                   <span className="rounded bg-black/[0.05] px-1 text-[9px] uppercase text-muted">{kindOf(r).replace("_", " ")}</span>
-                  {r.sector && <span className="hidden truncate text-[9px] text-muted sm:inline">{r.sector}</span>}
+                  {r.sector && <span className="truncate text-[9px] text-muted">{r.sector}</span>}
                 </span>
                 <span className="block truncate text-[10px] text-muted">{r.description ?? r.name ?? r.full_name ?? "—"} · {r.exchange ?? "NEPSE"}</span>
               </span>

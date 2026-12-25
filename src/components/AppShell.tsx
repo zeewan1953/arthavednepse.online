@@ -55,7 +55,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <>
         <CosmicRouteTheme />
-        <main className="flex w-full flex-1 items-center justify-center bg-[#F5F8FD] px-3 py-6 sm:px-4">
+        <main className="flex w-full flex-1 items-center justify-center bg-[#F5F8FD] px-3 py-6">
           {children}
         </main>
       </>

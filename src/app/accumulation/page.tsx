@@ -15,8 +15,8 @@ export default function AccumulationPage() {
   }, []);
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-2 sm:px-4 py-3 sm:py-5">
-      <h1 className="text-base sm:text-lg font-black text-foreground mb-3">Accumulation & Distribution</h1>
+    <div className="mx-auto w-full max-w-[1440px] px-2 py-3">
+      <h1 className="text-base font-black text-foreground mb-3">Accumulation & Distribution</h1>
       {loading ? (
         <div className="text-xs text-muted">Loading...</div>
       ) : items.length === 0 ? (

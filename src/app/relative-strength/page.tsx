@@ -186,7 +186,7 @@ export default function RelativeStrengthPage() {
     <div className="mx-auto w-full min-w-0 max-w-[1200px] px-3">
       {/* Header card */}
       <div className="mb-3 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-3 sm:px-4 pt-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-3 pt-3">
           <div className="min-w-0">
             <h1 className="text-base font-bold text-foreground">
               ARTHAVED NEPSE <span className="text-[11px] font-normal text-muted">· Relative Strength</span>
@@ -202,7 +202,7 @@ export default function RelativeStrengthPage() {
           </div>
         </div>
 
-        <div className="mx-3 sm:mx-4 mt-3 flex items-start gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2">
+        <div className="mx-3 mt-3 flex items-start gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2">
           <div className="min-w-0 flex-1 text-[11px] leading-snug text-foreground/80">
             <span className="font-semibold text-foreground">Beat NEPSE</span> = stock return − index return over the same window.
             {" "}RS Score 0–100 = percentile rank of the average beat of 3M and 6M (highest trend gets 100).{" "}
@@ -213,7 +213,7 @@ export default function RelativeStrengthPage() {
         </div>
 
         {/* Controls */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 bg-surface-2/50 px-3 sm:px-4 py-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 bg-surface-2/50 px-3 py-2">
           <input
             type="text"
             value={query}

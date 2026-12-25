@@ -141,7 +141,7 @@ export default function StockSearchPopup() {
       {/* Glassmorphism Modal */}
       {isOpen && (
         <div 
-          className="fixed inset-0 z-[9999] flex items-start justify-center pt-20 sm:pt-24 p-4"
+          className="fixed inset-0 z-[9999] flex items-start justify-center pt-20 p-4"
           onClick={() => { setIsOpen(false); setSelectedStock(null); setQuery(""); }}
         >
           {/* Backdrop blur */}

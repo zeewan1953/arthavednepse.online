@@ -73,7 +73,7 @@ export default function FloorsheetLiveToday({ compact = false }: { compact?: boo
         </div>
       </div>
 
-      <div className="grid gap-2 border-b border-border px-3 py-2.5 sm:grid-cols-4">
+      <div className="grid gap-2 border-b border-border px-3 py-2.5">
         <label className="text-[10px] font-bold uppercase tracking-wide text-muted">
           Contract Number
           <input value={contractFilter} onChange={(e) => touch(setContractFilter)(e.target.value)} placeholder="Exact number" inputMode="numeric" className={inputCls} />

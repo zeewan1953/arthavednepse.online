@@ -121,7 +121,7 @@ export default function TmsPanel() {
         ) : matches.length === 0 ? (
           <p className="px-3 py-4 text-center text-[10px] text-muted">No broker matches this number.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-px bg-border">
             {matches.map((b) => (
               <button
                 key={b.code}

@@ -80,7 +80,7 @@ export default function BrokerDetailPage({ params }: { params: Promise<{ symbol:
 
       {data?.hasData && t && (
         <>
-          <section className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-3">
+          <section className="mt-4 grid grid-cols-2 gap-2">
             {[
               ["Gross buy quantity", fmt(t.buyQty)],
               ["Gross sell quantity", fmt(t.sellQty)],

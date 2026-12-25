@@ -9,7 +9,7 @@ export function Footer() {
   return (
     <footer className="border-t border-border bg-surface">
       <div className="mx-auto max-w-7xl px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+        <div className="grid grid-cols-1 gap-8 mb-8">
           {/* Brand */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
@@ -104,7 +104,7 @@ export function Footer() {
 
         {/* Divider */}
         <div className="border-t border-border pt-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="flex flex-col justify-between items-center gap-4">
             <p className="text-sm text-muted">
                © {currentYear} ARTHAVED NEPSE. All rights reserved. Smart Analysis. Smart Trading. Better Future.
             </p>

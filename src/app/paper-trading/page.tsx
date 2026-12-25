@@ -255,7 +255,7 @@ function ManualPaperTradingPage() {
           <div className="h-8 w-8 rounded-lg bg-primary animate-pulse" />
           <div className="h-5 w-40 animate-pulse rounded bg-surface-2" />
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 gap-3 mb-6">
           {[1,2,3,4].map(i => <div key={i} className="h-20 rounded-xl bg-surface-2 animate-pulse" />)}
         </div>
         <div className="h-96 rounded-xl bg-surface-2 animate-pulse" />
@@ -326,7 +326,7 @@ function ManualPaperTradingPage() {
             Automatic · runs itself while the market is open
           </span>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4">
           <div className="rounded-lg border border-border bg-surface-2 p-3">
             <div className="mb-2 flex items-center justify-between text-[10px] font-bold text-up"><span>LONG (BUY) — Qualified</span><button onClick={() => openBulkPrompt("BUY")} className="rounded bg-up px-2 py-0.5 text-[9px] font-bold text-text-inverse">Bulk Buy (TMS)</button></div>
             <div className="max-h-[200px] overflow-y-auto">
@@ -429,7 +429,7 @@ function ManualPaperTradingPage() {
         <div className="border-b border-border px-4 py-2.5">
           <h2 className="text-sm font-bold text-foreground">Portfolio ({p ? (p.holdings || []).length : 0} holdings)</h2>
         </div>
-        <div className="overflow-x-auto -mx-4 sm:mx-0">
+        <div className="overflow-x-auto -mx-4">
           {!p || !p.holdings || p.holdings.length === 0 ? (
             <div className="px-4 py-8 text-center text-xs text-muted">No open positions</div>
           ) : (
@@ -499,7 +499,7 @@ function ManualPaperTradingPage() {
           )
         ) : (
           <div className="p-4">
-            <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+            <div className="mb-3 grid grid-cols-2 gap-2">
               <div className="rounded-lg border border-border bg-surface-2 p-3">
                 <div className="text-[9px] text-muted">Total Return</div>
                 <div className={`text-base font-black tabular-nums ${perf && perf.totalReturnPct >= 0 ? "text-up" : "text-down"}`}>
@@ -523,7 +523,7 @@ function ManualPaperTradingPage() {
                 <div className="text-base font-black tabular-nums text-foreground">{perf && perf.winRate != null ? `${(perf.winRate * 100).toFixed(1)}%` : "—"}</div>
               </div>
             </div>
-            <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+            <div className="mb-3 grid grid-cols-2 gap-2">
               <div className="rounded-lg border border-border bg-surface-2 p-3">
                 <div className="text-[9px] text-muted">Avg P&L / Trade</div>
                 <div className={`text-sm font-bold tabular-nums ${perf && perf.avgPnl != null ? (perf.avgPnl >= 0 ? "text-up" : "text-down") : ""}`}>

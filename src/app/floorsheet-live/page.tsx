@@ -5,7 +5,7 @@ import FloorsheetLiveToday from "@/components/floorsheet/FloorsheetLiveToday";
 export default function FloorsheetLivePage() {
   return (
     <div className="min-h-screen bg-background">
-      <main className="mx-auto max-w-[1600px] p-4 md:p-6">
+      <main className="mx-auto max-w-[1600px] p-4">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Floorsheet Live Today</h1>

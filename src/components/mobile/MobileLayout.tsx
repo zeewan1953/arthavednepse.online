@@ -17,7 +17,7 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
       <MobileTicker />
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto px-3 pb-24 pt-2 sm:pb-24">
+      <main className="flex-1 overflow-y-auto px-3 pb-24 pt-2">
         {children}
       </main>
 

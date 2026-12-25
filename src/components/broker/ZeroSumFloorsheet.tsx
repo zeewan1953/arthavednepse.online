@@ -266,7 +266,7 @@ export default function ZeroSumFloorsheet({ compact = false }: { compact?: boole
             <p className="px-3 pb-1 text-[10px] text-muted">{num(data.droppedInvalid)} invalid stored row(s) skipped.</p>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-3 px-3 pb-3 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 px-3 pb-3">
             <div className="min-w-0 rounded-lg border border-border">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
                 <h3 className="text-[11px] font-bold text-foreground">Broker Holding</h3>

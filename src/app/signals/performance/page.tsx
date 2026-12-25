@@ -25,7 +25,7 @@ export default function SignalsPage() {
         Phones: indicators first, candlestick patterns below.
         Large screens: indicators on the left, candlestick patterns on the right.
       */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-3">
         <div className="min-w-0">
           <IndicatorDashboard />
         </div>

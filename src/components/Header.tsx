@@ -19,7 +19,7 @@ export function Header() {
           </Link>
 
           {/* Navigation */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="items-center gap-8">
             <Link
               href="/dashboard"
               className={`text-sm font-medium transition-colors ${

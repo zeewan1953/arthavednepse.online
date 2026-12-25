@@ -125,7 +125,7 @@ export default function NotificationBell() {
 
       {/* Dropdown Panel */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-border bg-surface shadow-2xl z-50">
+        <div className="absolute right-0 mt-2 w-80 rounded-xl border border-border bg-surface shadow-2xl z-50">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <h3 className="text-sm font-bold text-foreground">Notifications</h3>
@@ -159,8 +159,8 @@ export default function NotificationBell() {
                     <div className="flex items-start gap-3">
                       <span className="text-lg">{getAlertIcon(notif.alert_type)}</span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs sm:text-sm text-foreground">{notif.message}</p>
-                        <p className="mt-1 text-[10px] sm:text-xs text-muted">
+                        <p className="text-xs text-foreground">{notif.message}</p>
+                        <p className="mt-1 text-[10px] text-muted">
                           {formatTime(notif.triggered_at)}
                         </p>
                       </div>

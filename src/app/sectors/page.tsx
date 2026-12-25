@@ -56,7 +56,7 @@ export default function SectorsPage() {
           <p>No sector data available for today</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {sectors.map((sector) => {
             const tileSize = Math.max(
               1,

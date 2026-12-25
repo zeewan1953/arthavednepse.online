@@ -153,7 +153,7 @@ export default function PaperTradingDashboard() {
           </button>
         </div>
         {btMetrics && (
-          <div className="mb-2 grid grid-cols-2 gap-1 sm:grid-cols-4">
+          <div className="mb-2 grid grid-cols-2 gap-1">
             <div className="rounded bg-white/5 p-2"><div className="text-[9px] text-white/50">Trades</div><div className="font-bold text-white/90">{btMetrics.totalTrades}</div></div>
             <div className="rounded bg-white/5 p-2"><div className="text-[9px] text-white/50">Win Rate</div><div className="font-bold text-white/90">{btMetrics.winRate}%</div></div>
             <div className="rounded bg-white/5 p-2"><div className="text-[9px] text-white/50">Profit Factor</div><div className="font-bold text-white/90">{btMetrics.profitFactor ?? "N/A"}</div></div>
