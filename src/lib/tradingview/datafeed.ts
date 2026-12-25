@@ -3,10 +3,11 @@
 /**
  * NEPSE Datafeed adapter for TradingView Advanced Charts.
  *
- * Historical bars come from the app's existing UDF endpoint
- * (`/api/chart/udf/history`), which is backed by the same store/NEPSE/ShareHub
- * engine every other chart uses. Real-time bars come from the existing market
- * socket (`subscribeUnifiedStream`); no second market-data engine is created.
+ * Historical bars come from the app's UDF endpoint (`/api/chart/udf/history`),
+ * which reads the chart database (symbols + daily bars + stored 1m candles).
+ * The browser never asks a source API for candles. Real-time bars come from the
+ * existing market socket (`subscribeUnifiedStream`); no second market-data
+ * engine is created.
  *
  * Nothing is simulated: a live bar is only updated from an actual socket row,
  * only while the NEPSE session is open, and only for the symbol on the chart.
@@ -176,10 +177,10 @@ export class NepseDatafeed {
     userInput: string,
     _exchange: string,
     _symbolType: string,
-    limit: number,
     onResult: SearchCallback,
-    onError: ErrorCallback,
+    onError?: ErrorCallback,
   ): Promise<void> {
+    const limit = 30;
     const query = userInput.trim();
     const key = query.toUpperCase();
     const cached = this.searchCache.get(key);
@@ -190,10 +191,10 @@ export class NepseDatafeed {
     try {
       const res = await fetch(
         `${API}/search?query=${encodeURIComponent(query)}&limit=${Math.max(1, Math.min(limit || 30, 100))}`,
-        { cache: "no-store", signal: AbortSignal.timeout(15_000) },
+        { cache: "no-store", credentials: "include", signal: AbortSignal.timeout(15_000) },
       );
       if (!res.ok) {
-        onError(await readError(res));
+        onError?.(await readError(res));
         return;
       }
       const rows = (await res.json()) as Array<Record<string, unknown>>;
@@ -212,7 +213,7 @@ export class NepseDatafeed {
       }
       onResult(items);
     } catch (e) {
-      onError((e as Error)?.message ?? "Symbol search failed");
+      onError?.((e as Error)?.message ?? "Symbol search failed");
     }
   }
 
@@ -230,10 +231,11 @@ export class NepseDatafeed {
     try {
       const res = await fetch(`${API}/symbols?symbol=${encodeURIComponent(symbol)}`, {
         cache: "no-store",
+        credentials: "include",
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) {
-        onError(await readError(res));
+        onError?.(await readError(res));
         return;
       }
       const j = (await res.json()) as Record<string, unknown>;
@@ -281,21 +283,27 @@ export class NepseDatafeed {
   ): Promise<void> {
     const symbol = normalizeSymbol(symbolInfo.ticker || symbolInfo.name);
     const countBack = periodParams.countBack > 0 ? periodParams.countBack : 0;
-    const key = `${symbol}|${resolution}|${periodParams.from}|${periodParams.to}|${countBack}`;
+    // TradingView passes from/to in seconds. Guard against millisecond values.
+    const fromSec = periodParams.from > 1e12 ? Math.floor(periodParams.from / 1000) : (periodParams.from || 0);
+    const toSec = periodParams.to > 1e12 ? Math.floor(periodParams.to / 1000) : (periodParams.to || Math.floor(Date.now() / 1000) + 86400);
+    const key = `${symbol}|${resolution}|${fromSec}|${toSec}|${countBack}`;
+    // Every candle (daily, weekly, monthly, intraday) is read from the chart
+    // database through the UDF endpoint. The browser never calls a source API.
     try {
       let pending = this.historyRequests.get(key);
       if (!pending) {
         const params = new URLSearchParams({
           symbol,
           resolution,
-          from: String(periodParams.from || 0),
-          to: String(periodParams.to || Math.floor(Date.now() / 1000) + 86400),
+          from: String(fromSec),
+          to: String(toSec),
           adjust: "adj",
         });
         if (countBack) params.set("countback", String(countBack));
         pending = (async () => {
           const res = await fetch(`${API}/history?${params}`, {
             cache: "no-store",
+            credentials: "include",
             signal: AbortSignal.timeout(25_000),
           });
           if (!res.ok) throw new Error(await readError(res));
@@ -410,6 +418,7 @@ export class NepseDatafeed {
     try {
       const res = await fetch(`${API}/marks?symbol=${encodeURIComponent(symbol)}&from=${from}&to=${to}`, {
         cache: "no-store",
+        credentials: "include",
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) return;
@@ -441,6 +450,7 @@ export class NepseDatafeed {
       });
       const res = await fetch(`${API}/history?${params}`, {
         cache: "no-store",
+        credentials: "include",
         signal: AbortSignal.timeout(20_000),
       });
       if (!res.ok) return;

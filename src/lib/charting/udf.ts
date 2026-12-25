@@ -233,28 +233,14 @@ function validMinute(r: Minute): boolean {
 }
 
 async function realIntraday(symbol: string, indexName: string | null, minutes: number, from: number, to: number, countback?: number): Promise<AggBar[]> {
-  const [stored, source] = await Promise.all([
-    getIntradayCandles(symbol.toUpperCase(), from || undefined, to || undefined, 40000).catch(() => []),
-    indexName ? fetchShareHubIndexCandles(indexName).catch(() => []) : fetchShareHubCompanyTicks(symbol).catch(() => []),
-  ]);
+  // Intraday history comes only from the database: the real 1m candles saved by
+  // the live accumulator (intraday_candles). Live market data is delivered
+  // separately over the websocket feed, so this endpoint never calls a source.
+  const stored = await getIntradayCandles(symbol.toUpperCase(), from || undefined, to || undefined, 40000).catch(() => []);
   const byMinute = new Map<number, Minute>();
   // Old graph-derived rows have no traded volume. They cannot establish OHLC.
   for (const r of stored) {
     if (r.volume != null && r.volume > 0 && validMinute(r)) byMinute.set(Math.floor(r.ts / 60) * 60, r);
-  }
-  if (indexName) {
-    for (const r of source) {
-      if ("open" in r && validMinute(r)) byMinute.set(Math.floor(r.ts / 60) * 60, { ...r, volume: r.volume > 0 ? r.volume : null });
-    }
-  } else {
-    const ticks: Minute[] = [];
-    for (const r of source) {
-      if (!("price" in r) || !Number.isFinite(r.price) || r.price <= 0 || r.qty <= 0 || !isNepseSessionMinute(r.ts)) continue;
-      ticks.push({ ts: r.ts, open: r.price, high: r.price, low: r.price, close: r.price, volume: r.qty });
-    }
-    for (const b of aggregateRealIntraday(ticks, 1)) {
-      byMinute.set(b.t, { ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v });
-    }
   }
   const unknownVolume = new Set([...byMinute.values()].filter((r) => r.volume == null).map((r) => sessionBucketStart(r.ts, minutes)));
   let bars = aggregateRealIntraday([...byMinute.values()], minutes).map((b) =>
@@ -310,15 +296,10 @@ function intradayPayload(bars: AggBar[]): HistoryPayload {
  *  NEPSE wins on any date both sides have. Nothing else is ever drawn. */
 
 async function mergedDaily(symbol: string, isIndex: boolean, countback?: number): Promise<BarRow[]> {
-
-      const storedLimit = countback && countback > 0 ? Math.max(countback * 2, 500) : 8000;
-    const [direct, stored] = await Promise.all([
-
-    (isIndex ? getIndexDailyDirect(symbol) : getStockDailyDirect(symbol)).catch(() => [] as BarRow[]),
-
-    getDailyBars(symbol.toUpperCase(), 0, 0, storedLimit).catch(() => [] as BarRow[]),
-
-  ]);
+  // All daily history comes from the chart database only. No source is called,
+  // so a chart load never waits on a network round trip to NEPSE/ShareHub.
+  const storedLimit = countback && countback > 0 ? Math.max(countback * 2, 500) : 8000;
+  const stored = await getDailyBars(symbol.toUpperCase(), 0, 0, storedLimit).catch(() => [] as BarRow[]);
 
   const byDate = new Map<string, BarRow>();
 
@@ -338,31 +319,7 @@ async function mergedDaily(symbol: string, isIndex: boolean, countback?: number)
 
   for (const r of realDailyRows(stored)) { if (!fakeFlat(r) && canFormDailyCandle(r.tradeDate, nowSec)) byDate.set(r.tradeDate, r); }
 
-  for (const r of realDailyRows(direct)) { if (!fakeFlat(r) && canFormDailyCandle(r.tradeDate, nowSec)) byDate.set(r.tradeDate, r); }
-
   for (const d of [...byDate.keys()]) if (!isNepseTradingDay(d) || !canFormDailyCandle(d, nowSec)) byDate.delete(d);
-
-  // Fallback only: a symbol with no stored bars and nothing from NEPSE is
-
-  // given its real recent daily rows from ShareHub (last ~30 trading days).
-
-  // This stays out of the normal path, so it adds no lag for normal stocks.
-
-  if (byDate.size === 0 && !isIndex) {
-
-    const sh = await fetchShareHubRecentDaily(symbol, 3).catch(() => []);
-
-    for (const r of sh) {
-
-      if (isNepseTradingDay(r.tradeDate)) {
-
-        byDate.set(r.tradeDate, { tradeDate: r.tradeDate, open: r.open, high: r.high, low: r.low, close: r.close, volume: r.volume } as BarRow);
-
-      }
-
-    }
-
-  }
 
   return [...byDate.values()].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate));
 
@@ -489,11 +446,11 @@ export async function buildHistory(
 
     // the archived index history; NEPSE wins on any date both sides have.
 
-    const storedLimit = countback && countback > 0 ? Math.max(countback * 2, 500) : 8000;
+    const storedLimit = fromSec > 0 || !countback || countback <= 0 ? 8000 : Math.max(countback * 2, 500);
 
-    const [directDays, archived, storedDays] = await Promise.all([
-
-      getIndexDailyDirect(info.symbol).catch(() => [] as BarRow[]),
+    // Index history comes from the chart database and the archived index days
+    // only. No source is called; the live feed updates today's bar separately.
+    const [archived, storedDays] = await Promise.all([
 
       getArchivedIndexDays(info.name ?? info.symbol).catch(() => []),
 
@@ -509,59 +466,17 @@ export async function buildHistory(
 
     }
 
-    // The stored archive has decades of index days. It fills what the live
-
-    // endpoint and the small archive file no longer serve.
-
+    // Stored daily bars fill gaps the archive does not have; the archive wins
+    // on any date both sides cover.
     for (const r of storedDays) {
 
-      if (r.close != null && Number(r.close) > 0) byDate.set(r.tradeDate, r);
-
-    }
-
-    for (const r of directDays) {
-
-      byDate.set(r.tradeDate, {
-
-        tradeDate: r.tradeDate,
-
-        open: r.open,
-
-        high: r.high,
-
-        low: r.low,
-
-        close: r.close,
-
-        volume: r.volume,
-
-      });
+      if (r.close != null && Number(r.close) > 0 && !byDate.has(r.tradeDate)) byDate.set(r.tradeDate, r);
 
     }
 
     const nowSec = Math.floor(Date.now() / 1000);
 
     const days = [...byDate.values()].filter((d) => isNepseTradingDay(d.tradeDate) && canFormDailyCandle(d.tradeDate, nowSec)).sort((a, b) => a.tradeDate.localeCompare(b.tradeDate));
-
-    // Append a live today candle from the NEPSE index API so the chart
-    // reflects the current session even before NEPSE publishes today's OHLC.
-    const todayKey = nptDayKey(Math.floor(Date.now() / 1000));
-    if (isNepseTradingDay(todayKey) && canFormDailyCandle(todayKey, Math.floor(Date.now() / 1000)) && !days.some((d) => d.tradeDate === todayKey)) {
-      try {
-        const idx = await safeNepseCall(() => getNepse().getNepseIndex(), "NEPSE Index");
-        const ni: any = Array.isArray(idx) ? (idx as any[]).find((i) => i?.index === "NEPSE Index") : idx;
-        if (ni) {
-          const high = Number(ni.high ?? ni.highIndex);
-          const low = Number(ni.low ?? ni.lowIndex);
-          const close = Number(ni.currentValue ?? ni.close ?? ni.closingIndex);
-          const open = Number(ni.previousClose ?? ni.open ?? ni.openIndex ?? close);
-          if (Number.isFinite(high) && Number.isFinite(low) && Number.isFinite(close) && high > 0 && low > 0 && close > 0) {
-            days.push({ tradeDate: todayKey, open: open > 0 ? open : close, high, low, close, volume: null } as BarRow);
-            days.sort((a, b) => a.tradeDate.localeCompare(b.tradeDate));
-          }
-        }
-      } catch { /* ignore */ }
-    }
 
     const fromDate = fromSec > 0 ? new Date(fromSec * 1000).toISOString().slice(0, 10) : "0000-01-01";
 
@@ -606,7 +521,13 @@ export async function buildHistory(
 
   const dailyCount = countback ? countback * factor : undefined;
 
-  let rows = await mergedDaily(info.symbol, false, dailyCount);
+  // Fetch the daily rows and corporate actions in parallel: one network
+  // round trip instead of two.
+  const [rowsRaw, actions] = await Promise.all([
+    mergedDaily(info.symbol, false, fromSec > 0 ? undefined : dailyCount),
+    adjust === "adj" ? getCorporateActions(info.symbol).catch(() => []) : Promise.resolve([]),
+  ]);
+  let rows = rowsRaw;
 
   rows = rows.filter((r) => {
 
@@ -658,13 +579,23 @@ export async function buildHistory(
 
         : "No bars for this selection yet.";
 
+      // The chart asked for a window after the last stored bar (a symbol that
+      // stopped trading). Tell it where the data is, so it can move there
+      // instead of showing an empty screen.
+
+      if (newest && fromSec > 0 && fromSec > barTime(newest) + 86_400) {
+
+        payload.nextTime = barTime(newest);
+
+      }
+
     }
 
     return payload;
 
   }
 
-  let bars = aggregateDaily(adjust === "adj" ? applyCorporateFactor(rows, await getCorporateActions(info.symbol).catch(() => [])) : rows, resolution as "1D" | "1W" | "1M");
+  let bars = aggregateDaily(adjust === "adj" ? applyCorporateFactor(rows, actions) : rows, resolution as "1D" | "1W" | "1M");
 
   if (countback && bars.length > countback) bars = bars.slice(-countback);
 

@@ -40,7 +40,14 @@ const nextConfig: NextConfig = {
       // quickly after a library upgrade instead of pinning an old copy.
       {
         source: "/charting_library/bundles/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+          { key: "Access-Control-Allow-Origin", value: "*" },
+        ],
+      },
+      {
+        source: "/charting_library/:path*",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
       },
       {
         source: "/charting_library/charting_library.js",

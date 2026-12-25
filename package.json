@@ -12,7 +12,8 @@
     "backtest:level": "vitest run tests/level-trading && node -e \"console.log('backtest: use GET /api/admin/level-trading/backtest?run=1')\"",
     "backtest:scanner": "vite-node --config vitest.config.ts scripts/validate-scanner-entry.ts",
     "check:scanner": "tsc --noEmit -p tsconfig.scanner.json",
-    "backtest:venus": "vite-node --config vitest.config.ts scripts/validate-venus-indicators.ts"
+    "backtest:venus": "vite-node --config vitest.config.ts scripts/validate-venus-indicators.ts",
+    "sync:chart-history": "node scripts/sync-chart-history.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.104.1",

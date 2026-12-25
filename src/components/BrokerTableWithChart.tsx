@@ -307,8 +307,8 @@ export function BrokerTableWithChart({ data, date, range }: BrokerTableWithChart
       </div>
 
       {/* Footer */}
-      <div className="text-xs text-muted text-center py-2 border-t border-border">
-        <div>Showing {processedData.length} brokers • Last updated: {new Date().toLocaleString("en-IN")}</div>
+      <div className="text-xs text-muted text-center py-2 border-t border-border" suppressHydrationWarning>
+        <div suppressHydrationWarning>Showing {processedData.length} brokers • Last updated: {new Date().toLocaleString("en-IN")}</div>
         <div className="mt-1 flex items-center justify-center gap-4">
           <span className="flex items-center gap-1">
             <div className="h-2 w-2 rounded bg-profit"></div>

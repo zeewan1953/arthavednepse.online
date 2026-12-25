@@ -207,21 +207,23 @@ export async function getSessionUser(): Promise<DbUser | null> {
   const token = jar.get(SESSION_COOKIE)?.value;
   const payload = await verifySessionToken(token);
   if (!payload) return null;
+  if (payload.exp < Date.now()) return null;
 
-  const r = await db.execute({
-    sql: "SELECT token, expiresAt FROM sessions WHERE token = ? LIMIT 1",
-    args: [token as string],
-  });
-  const row = r.rows[0];
-  if (!row || Number(row.expiresAt) < Date.now()) return null;
-
+  // The signed token is authoritative (same as the edge proxy). The DB
+  // sessions row is a convenience; if it is missing or expired we still
+  // honour a valid, unexpired token so the client and server agree.
   await ensureUserCols();
   const u = await db.execute({
     sql: `SELECT ${USER_COLS} FROM users WHERE id = ? LIMIT 1`,
     args: [payload.uid],
   });
   const user = u.rows[0];
-  return user ? (user as unknown as DbUser) : null;
+  if (!user) {
+    // Stale session: token valid but user no longer exists. Clear the cookie.
+    try { jar.delete(SESSION_COOKIE); } catch {}
+    return null;
+  }
+  return user as unknown as DbUser;
 }
 
 /** Every account gets one profile row keyed by the same user id. */

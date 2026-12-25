@@ -90,7 +90,7 @@ async function fetchTop(url: string, signal: AbortSignal): Promise<Resp> {
 export default function AccumulationPanel() {
   const [direction, setDirection] = useState<"ACCUMULATION" | "DISTRIBUTION">("ACCUMULATION");
   const [period, setPeriod] = useState<AdPeriodKey>("7d");
-  const [data, setData] = useState<Resp | null>(() => (typeof window === "undefined" ? null : readLs("ACCUMULATION|7d")));
+  const [data, setData] = useState<Resp | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);

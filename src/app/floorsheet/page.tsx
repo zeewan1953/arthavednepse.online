@@ -42,8 +42,13 @@ type BrokerAnalysis = {
 
 /* ─── Market Clock ─── */
 function useNepseClock() {
-  const [now, setNow] = useState(new Date());
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  if (!now) return { timeStr: "", open: false, countdown: "" };
   const h = now.getHours(), m = now.getMinutes();
   const mins = h * 60 + m;
   const open = mins >= 600 && mins < 915;

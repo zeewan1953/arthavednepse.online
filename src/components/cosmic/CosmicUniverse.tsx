@@ -64,11 +64,12 @@ export default function CosmicUniverse({ movers }: { initialStats?: UniverseStat
     }, 350);
   }, [router]);
   const [selected, setSelected] = useState<PlanetKey | null>(null);
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
   // 3D motion is permanently off: the cosmic scene is a static presentation.
   const motion = false;
 
   useEffect(() => {
+    setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 30000);
     return () => {
       clearInterval(t);
@@ -110,8 +111,12 @@ export default function CosmicUniverse({ movers }: { initialStats?: UniverseStat
           <div><span className={styles.eyebrow}>ARTHAVED NEPSE</span><h2 className={styles.title}>Nepal Stock Exchange</h2></div>
         </div>
         <div className="text-right text-xs text-slate-300">
-          <div>{now.toLocaleDateString("en-GB", { timeZone: "Asia/Kathmandu", day: "2-digit", month: "short", year: "numeric" })}</div>
-          <div className="tabular-nums">{now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit" })} NPT</div>
+          {now && (
+            <>
+              <div>{now.toLocaleDateString("en-GB", { timeZone: "Asia/Kathmandu", day: "2-digit", month: "short", year: "numeric" })}</div>
+              <div className="tabular-nums">{now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit" })} NPT</div>
+            </>
+          )}
         </div>
 
       </header>

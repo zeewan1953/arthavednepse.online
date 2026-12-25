@@ -7,7 +7,6 @@ import PushSubscriber from "@/components/PushSubscriber";
 import MobileBottomNav from "@/components/mobile/MobileBottomNav";
 import CosmicRouteTheme from "@/components/cosmic/CosmicRouteTheme";
 
-// Permanently disable pinch / double-tap / Ctrl+wheel zoom on every page except /chart.
 function useDisableZoom(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
@@ -40,7 +39,6 @@ function useDisableZoom(enabled: boolean) {
   }, [enabled]);
 }
 
-/** Public auth pages show no sidebar/header; /chart keeps its full-screen licensed Advanced Chart untouched. */
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
   useDisableZoom(pathname !== "/chart");
@@ -50,7 +48,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const bare = pathname === "/login" || pathname === "/signup";
 
-  if (pathname === "/chart") return <>{children}</>;
+  if (pathname === "/chart" || pathname.startsWith("/new-ui")) return <>{children}</>;
 
   if (bare) {
     return (

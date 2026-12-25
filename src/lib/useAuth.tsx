@@ -58,7 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   /* The server session is the source of truth. */
   useEffect(() => {
     let alive = true;
-    fetch("/api/auth/session", { cache: "no-store" })
+    fetch("/api/auth/session", { cache: "no-store", credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (!alive) return;

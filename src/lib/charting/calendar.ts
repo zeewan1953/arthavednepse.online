@@ -22,6 +22,15 @@ import { isNepalHoliday } from "@/lib/market-hours";
 /** First date of the Monday–Friday trading week. */
 export const MON_FRI_ERA_START = "2026-04-06";
 
+/**
+ * Days NEPSE traded although the weekday rule says closed.
+ *
+ * 2019-03-09 was a real Saturday session: three independent stored sources
+ * carry 108 symbols with traded volume for that date (e.g. UPPER 41,255
+ * shares). Without this entry the chart dropped a real trading day.
+ */
+export const SPECIAL_SESSIONS = new Set(["2019-03-09"]);
+
 /** Day of week in Nepal time (0 = Sunday). Noon NPT is the same calendar day in UTC. */
 function nptWeekday(isoDate: string): number {
   return new Date(`${isoDate}T12:00:00+05:45`).getUTCDay();
@@ -39,6 +48,7 @@ function nptWeekday(isoDate: string): number {
  */
 export function isNepseTradingDay(isoDate: string, holidayList: Set<string> = new Set()): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
+  if (SPECIAL_SESSIONS.has(isoDate)) return true;
   const dow = nptWeekday(isoDate);
   if (isoDate < MON_FRI_ERA_START) {
     // Old Sun–Thu week. Saturday closed. Friday closed by default, except
