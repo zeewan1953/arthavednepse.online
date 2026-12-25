@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
@@ -80,11 +79,6 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} h-full antialiased`}
     >
       <head>
-        <Script
-          id="dari-sir-theme-init"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('dari-sir-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}" }}
-        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossOrigin="anonymous" />

@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext } from "react";
 
 type ThemeContextType = {
   dark: boolean;
@@ -9,31 +9,14 @@ type ThemeContextType = {
 const ThemeContext = createContext<ThemeContextType>({ dark: false, toggle: () => {} });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [dark, setDark] = useState(false);
+  // Force the canonical light (navy/blue/white) theme everywhere. Dark mode is
+  // disabled so the app never renders the black screen on any device.
+  if (typeof document !== "undefined") {
+    document.documentElement.classList.remove("dark");
+    try { localStorage.removeItem("dari-sir-theme"); } catch { /* ignore */ }
+  }
 
-  useEffect(() => {
-    let isDark = false;
-    try {
-      isDark = localStorage.getItem("dari-sir-theme") === "dark";
-    } catch {
-      isDark = false;
-    }
-    setDark(isDark);
-    if (isDark) document.documentElement.classList.add("dark");
-    else document.documentElement.classList.remove("dark");
-  }, []);
-
-  const toggle = () => {
-    setDark((prev) => {
-      const next = !prev;
-      if (next) document.documentElement.classList.add("dark");
-      else document.documentElement.classList.remove("dark");
-      try { localStorage.setItem("dari-sir-theme", next ? "dark" : "light"); } catch { /* ignore */ }
-      return next;
-    });
-  };
-
-  return <ThemeContext.Provider value={{ dark, toggle }}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={{ dark: false, toggle: () => {} }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {
