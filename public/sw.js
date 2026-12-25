@@ -14,7 +14,7 @@
 //
 // A new VERSION deletes every older cache in `activate`, so a deployment can
 // never run with assets from an older build.
-const VERSION = "v3-2026-12-24";
+const VERSION = "v4-2026-12-25";
 const STATIC_CACHE = `arthaved-static-${VERSION}`;
 const IMAGE_CACHE = `arthaved-images-${VERSION}`;
 const SHELL_CACHE = `arthaved-shell-${VERSION}`;

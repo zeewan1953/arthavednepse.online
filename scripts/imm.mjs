@@ -1,0 +1,11 @@
+import { chromium } from "playwright";
+const cookie = "v1.eyJ1aWQiOiJjaGFydC10ZXN0LXVzZXIiLCJleHAiOjE4MDA3NTI4OTUwNjN9.Rcl2gqYBruySPLs2eqzjTFjyMWqNyI-IOy3mceIQuMM";
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+await context.addCookies([{ name: "an_session", value: cookie, domain: "127.0.0.1", path: "/" }]);
+const page = await context.newPage();
+await page.goto("http://127.0.0.1:3121/dashboard", { waitUntil: "domcontentloaded", timeout: 30000 });
+await page.waitForTimeout(300);
+await page.screenshot({ path: "C:/Users/Think/AppData/Local/Temp/imm.png", fullPage: false });
+console.log("saved");
+await browser.close();
