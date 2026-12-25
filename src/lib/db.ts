@@ -528,7 +528,17 @@ async function migrateSchema(): Promise<void> {
       debt_equity NUMERIC,
       fifty_two_week_range TEXT,
       last_updated DATE NOT NULL,
-      source TEXT NOT NULL
+      source TEXT NOT NULL,
+      bonus_pct NUMERIC,
+      right_share_pct NUMERIC,
+      avg_30day_volume NUMERIC,
+      last_traded_on TEXT,
+      market_price NUMERIC,
+      change_pct NUMERIC,
+      year_yield NUMERIC,
+      avg_120day NUMERIC,
+      eps_fy TEXT,
+      eps_quarter NUMERIC
     )
   `);
   // Stock → Sector mapping (NEPSE official classification)

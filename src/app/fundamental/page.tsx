@@ -52,17 +52,26 @@ type CompanyNews = {
 type SortKey =
   | "symbol" | "company_name" | "sector" | "eps" | "pe_ratio"
   | "paid_up_capital" | "book_value" | "dividend_pct" | "market_cap"
-  | "last_updated";
+  | "last_updated" | "bonus_pct" | "right_share_pct" | "avg_30day_volume"
+  | "market_price" | "change_pct" | "year_yield" | "avg_120day"
+  | "eps_fy" | "eps_quarter" | "shares_outstanding" | "pbv";
 
 const SORTABLE: SortKey[] = [
   "symbol", "company_name", "sector", "eps", "pe_ratio",
   "paid_up_capital", "book_value", "dividend_pct", "market_cap",
+  "bonus_pct", "right_share_pct", "avg_30day_volume", "market_price",
+  "change_pct", "year_yield", "avg_120day", "eps_fy", "eps_quarter",
+  "shares_outstanding", "pbv", "last_updated",
 ];
 
 const SORT_LABELS: Record<string, string> = {
   symbol: "Symbol", company_name: "Name", sector: "Sector",
   eps: "EPS", pe_ratio: "P/E", paid_up_capital: "Paid-Up Cap",
   book_value: "Book Value", dividend_pct: "Div%", market_cap: "Mkt Cap",
+  bonus_pct: "Bonus%", right_share_pct: "Right%", avg_30day_volume: "30D Vol",
+  market_price: "Price", change_pct: "Chg%", year_yield: "1Y Yield",
+  avg_120day: "120D Avg", eps_fy: "EPS FY", eps_quarter: "EPS Q",
+  shares_outstanding: "Shares", pbv: "P/BV", last_updated: "Updated",
 };
 
 function fmt(n: number | null | undefined): string {
@@ -611,10 +620,22 @@ function TableView({ searchQuery }: { searchQuery?: string }) {
                   <td className="px-3 py-2.5 text-right text-[#10264B]">{r.book_value !== null ? r.book_value.toFixed(2) : "\u2014"}</td>
                   <td className="px-3 py-2.5 text-right text-[#10264B]">{r.dividend_pct !== null ? `${r.dividend_pct}%` : "\u2014"}</td>
                   <td className="px-3 py-2.5 text-right font-semibold text-[#10264B]">{r.market_cap !== null ? fmt(r.market_cap) : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.bonus_pct !== null ? `${r.bonus_pct}%` : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.right_share_pct !== null ? `${r.right_share_pct}%` : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.avg_30day_volume !== null ? Number(r.avg_30day_volume).toLocaleString("en-IN") : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.market_price !== null ? r.market_price.toFixed(2) : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.change_pct !== null ? `${r.change_pct.toFixed(2)}%` : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.year_yield !== null ? `${r.year_yield.toFixed(2)}%` : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.avg_120day !== null ? r.avg_120day.toFixed(2) : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.eps_fy || "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.eps_quarter !== null ? `Q${r.eps_quarter}` : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.shares_outstanding !== null ? fmt(r.shares_outstanding) : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#10264B]">{r.pbv !== null ? r.pbv.toFixed(2) : "\u2014"}</td>
+                  <td className="px-3 py-2.5 text-right text-[#7C8BA3]">{r.last_updated || "\u2014"}</td>
                 </tr>
               ))}
               {filtered.length === 0 && !loading && (
-                <tr><td colSpan={9} className="py-12 text-center text-sm text-[#7C8BA3]">No companies found.</td></tr>
+                <tr><td colSpan={21} className="py-12 text-center text-sm text-[#7C8BA3]">No companies found.</td></tr>
               )}
             </tbody>
           </table>

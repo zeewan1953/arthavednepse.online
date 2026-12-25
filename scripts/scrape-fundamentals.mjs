@@ -25,7 +25,8 @@ function extractField(html, label) {
   );
   const m = html.match(re);
   if (m?.[1]) {
-    return m[1].replace(/<[^>]+>/g, "").trim().split(/[\r\n]+/)[0].trim();
+    const lines = m[1].replace(/<[^>]+>/g, "").trim().split(/[\r\n]+/);
+    return (lines[0] || "").trim();
   }
   return "";
 }
@@ -160,14 +161,19 @@ async function main() {
     console.log(`[${i + batch.length}/${symbols.length}] ${successInBatch} scraped (${results.length} total)`);
   }
 
-  // Write to seed file
+  // Merge with existing seed (preserve companies not scraped today)
   const fs = await import("node:fs");
   const path = await import("node:path");
   const seedDir = path.join(process.cwd(), "seed");
   if (!fs.existsSync(seedDir)) fs.mkdirSync(seedDir, { recursive: true });
   const dest = path.join(seedDir, "company_fundamentals.json");
-  fs.writeFileSync(dest, JSON.stringify(results, null, 2));
-  console.log(`\nWrote ${results.length} companies to ${dest}`);
+  let existing = [];
+  try { existing = JSON.parse(fs.readFileSync(dest, "utf-8")); } catch {}
+  const bySym = new Map(existing.map((r) => [r.symbol, r]));
+  for (const r of results) bySym.set(r.symbol, r);
+  const merged = [...bySym.values()].sort((a, b) => String(a.symbol).localeCompare(String(b.symbol)));
+  fs.writeFileSync(dest, JSON.stringify(merged, null, 2));
+  console.log(`\nWrote ${merged.length} companies (${results.length} refreshed) to ${dest}`);
 }
 
 main().catch(console.error);

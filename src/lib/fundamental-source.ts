@@ -1,4 +1,5 @@
 import { db } from "./db";
+import _seedJson from "../../seed/company_fundamentals.json";
 
 // ============ Scraped types ============
 
@@ -329,6 +330,12 @@ let _seedData: CompanyFundamental[] | null = null;
 function loadSeed(): CompanyFundamental[] {
   if (_seedData) return _seedData;
   try {
+    if (Array.isArray(_seedJson)) {
+      _seedData = _seedJson as CompanyFundamental[];
+      return _seedData;
+    }
+  } catch {}
+  try {
     const fs = require("node:fs") as typeof import("node:fs");
     const path = require("node:path") as typeof import("node:path");
     const seedPath = path.join(process.cwd(), "seed", "company_fundamentals.json");
@@ -362,7 +369,7 @@ export function getFromSeed(symbol: string): CompanyFundamental | null {
 
 export function listFromSeed(sort?: string, dir?: string, page = 1): { rows: CompanyFundamental[]; total: number } {
   const data = loadSeed();
-  const allowedSort = ["symbol", "company_name", "sector", "eps", "pe_ratio", "paid_up_capital", "book_value", "dividend_pct", "market_cap", "last_updated"];
+  const allowedSort = ["symbol", "company_name", "sector", "eps", "pe_ratio", "paid_up_capital", "book_value", "dividend_pct", "market_cap", "last_updated", "bonus_pct", "right_share_pct", "avg_30day_volume", "market_price", "change_pct", "year_yield", "avg_120day", "eps_fy", "eps_quarter", "shares_outstanding", "pbv"];
   const col = allowedSort.includes(sort || "") ? sort! : "symbol";
   const d = dir === "desc" ? -1 : 1;
   const limit = 100;
