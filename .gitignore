@@ -104,3 +104,11 @@ __pycache__/
 # TMS automation persistent browser profile (local only)
 .tms-profile/
 tms-automate*.png
+
+# OpenNext
+.open-next
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
