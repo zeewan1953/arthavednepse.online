@@ -159,7 +159,7 @@ function IndexTrendChart({
 
   return (
     <div className="w-full overflow-hidden">
-      <svg viewBox={`0 0 ${w} ${h}`} className="h-[185px] w-full sm:h-[235px]" preserveAspectRatio="none">
+      <svg viewBox={`0 0 ${w} ${h}`} className="h-[185px] w-full" preserveAspectRatio="none">
         {ticks.map((tv, i) => {
           const y = yOf(tv);
           return (
@@ -214,23 +214,23 @@ function MetricSummaryCard({
   sparkFill: string;
 }) {
   return (
-    <div className="ref-card flex items-start gap-2.5 p-3 sm:items-center sm:gap-3 sm:p-4">
+    <div className="ref-card flex items-start gap-2.5 p-3">
       <div
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-[8px] sm:h-11 sm:w-11 sm:rounded-[10px]"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-[8px]"
         style={{ background: iconBg, color: iconColor }}
       >
-        <svg className="h-4 w-4 sm:h-[22px] sm:w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d={iconPath} />
         </svg>
       </div>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[11px] font-medium text-[#526581] sm:text-[12.5px]">{label}</div>
-        <div className="mt-0.5 truncate text-[16px] font-extrabold leading-tight tabular-nums text-[#10264B] sm:text-[21px] xl:text-[23px]">
+        <div className="truncate text-[11px] font-medium text-[#526581]">{label}</div>
+        <div className="mt-0.5 truncate text-[16px] font-extrabold leading-tight tabular-nums text-[#10264B]">
           {value}
         </div>
         {subText ? (
           <div
-            className="mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-semibold tabular-nums sm:mt-1 sm:text-[12px]"
+            className="mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-semibold tabular-nums"
             style={{
               color:
                 subPositive === true
@@ -247,7 +247,7 @@ function MetricSummaryCard({
         ) : null}
       </div>
       {sparkValues && sparkValues.length >= 2 && (
-        <div className="hidden 2xl:block">
+        <div className="hidden">
           <AreaSparkline values={sparkValues} stroke={sparkStroke} fill={sparkFill} />
         </div>
       )}
@@ -393,11 +393,11 @@ function DashboardContent({
   }, [moverTab]);
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-3 sm:space-y-4">
+    <div className="mx-auto w-full max-w-[1600px] space-y-3">
       <TermsBanner />
 
       {/* Row 1: 4 Compact Market Summary Cards (2×2 on mobile, 4-col on desktop) */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5">
         <MetricSummaryCard
           label="NEPSE Index"
           value={liveNepseValue > 0 ? fmt(liveNepseValue) : "—"}
@@ -463,7 +463,7 @@ function DashboardContent({
         const flatW = (summary.flatCount / total) * 100;
         const downW = (summary.downCount / total) * 100;
         return (
-          <section className="ref-card flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-5">
+          <section className="ref-card flex flex-col gap-2 px-4 py-3">
             <div className="shrink-0 text-[12px] font-bold text-[#10264B]">Market Breadth</div>
             <div className="flex h-2.5 flex-1 overflow-hidden rounded-full bg-[#EAF2FF]" role="img" aria-label={`Advances ${summary.upCount}, Unchanged ${summary.flatCount}, Declines ${summary.downCount}`}>
               <div style={{ width: `${upW}%`, background: "var(--positive)" }} />
@@ -489,21 +489,21 @@ function DashboardContent({
       })()}
 
       {/* Row 2: NEPSE Index Chart (left 8 cols) + Top Movers Table (right 4 cols) */}
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
-        <section className="ref-card p-3 sm:p-4 lg:col-span-8">
+      <div className="grid grid-cols-1 gap-3">
+        <section className="ref-card p-3">
           <div className="ref-card-header flex-wrap gap-2">
-            <h2 className="ref-card-title text-[14.5px] sm:text-[16px]">
+            <h2 className="ref-card-title text-[14.5px]">
               <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M4 19V9m5 10V5m5 14v-7m5 7V7" />
               </svg>
               NEPSE Index Chart
             </h2>
-            <div className="ref-tabs-scroll flex max-w-full items-center gap-1 pb-0.5 sm:gap-1.5">
+            <div className="ref-tabs-scroll flex max-w-full items-center gap-1 pb-0.5">
               {["1D", "1W", "1M", "3M", "6M", "1Y"].map((tf) => (
                 <Link
                   key={tf}
                   href={`/chart?symbol=NEPSE&interval=${tf}`}
-                  className="shrink-0 rounded-[6px] px-2.5 py-1 text-[11px] font-semibold transition-colors sm:text-[11.5px]"
+                  className="shrink-0 rounded-[6px] px-2.5 py-1 text-[11px] font-semibold transition-colors"
                   style={
                     tf === "1D"
                       ? { background: "#0866E8", color: "#FFFFFF" }
@@ -532,7 +532,7 @@ function DashboardContent({
           </div>
         </section>
 
-        <section className="ref-card flex flex-col p-3 sm:p-4 lg:col-span-4">
+        <section className="ref-card flex flex-col p-3">
           <div className="ref-card-header flex-wrap">
             <h2 className="ref-card-title">
               <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -617,8 +617,8 @@ function DashboardContent({
       </div>
 
       {/* Row 3: Market Summary Table (left 7 cols) + Latest News (right 5 cols) */}
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
-        <section className="ref-card p-3 sm:p-4 lg:col-span-7">
+      <div className="grid grid-cols-1 gap-3">
+        <section className="ref-card p-3">
           <div className="ref-card-header">
             <h2 className="ref-card-title">
               <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -681,7 +681,7 @@ function DashboardContent({
           </div>
         </section>
 
-        <section className="ref-card p-3 sm:p-4 lg:col-span-5">
+        <section className="ref-card p-3">
           <div className="ref-card-header">
             <h2 className="ref-card-title">
               <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#0866E8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

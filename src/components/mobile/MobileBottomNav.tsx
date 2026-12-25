@@ -31,7 +31,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile"
-      className="fixed bottom-0 left-0 right-0 z-50 flex flex-row items-center justify-around border-t bg-white shadow-lg md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-50 flex flex-row items-center justify-around border-t bg-white shadow-lg"
       style={{ borderColor: "var(--border)", paddingBottom: "env(safe-area-inset-bottom, 0px)", minHeight: "58px" }}
     >
       {NAV_ITEMS.map((item) => {

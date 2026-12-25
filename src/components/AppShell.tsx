@@ -7,6 +7,7 @@ import PushSubscriber from "@/components/PushSubscriber";
 import MobileBottomNav from "@/components/mobile/MobileBottomNav";
 import CosmicRouteTheme from "@/components/cosmic/CosmicRouteTheme";
 
+// Permanently disable pinch / double-tap / Ctrl+wheel zoom on every page except /chart.
 function useDisableZoom(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
@@ -39,16 +40,16 @@ function useDisableZoom(enabled: boolean) {
   }, [enabled]);
 }
 
+/** Public auth pages show no sidebar/header; /chart keeps its full-screen licensed Advanced Chart untouched. */
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
   useDisableZoom(pathname !== "/chart");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const clock = useMarketClock();
 
   const bare = pathname === "/login" || pathname === "/signup";
 
-  if (pathname === "/chart" || pathname.startsWith("/new-ui")) return <>{children}</>;
+  if (pathname === "/chart") return <>{children}</>;
 
   if (bare) {
     return (
@@ -68,7 +69,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <PushSubscriber />
 
       <AppSidebar
-        collapsed={sidebarCollapsed}
+        collapsed={false}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
         marketSession={clock.session}
@@ -78,10 +79,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
         <AppHeader
           clock={clock}
-          onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
         />
-        <main className="w-full min-w-0 flex-1 px-2.5 py-3 pb-24 sm:px-5 sm:py-4 md:pb-6">
+        <main className="w-full min-w-0 flex-1 px-2.5 py-3 pb-24">
           {children}
         </main>
       </div>

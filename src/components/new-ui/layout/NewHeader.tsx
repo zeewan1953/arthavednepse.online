@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { usePoll } from "@/lib/useLive";
 import type { MarketStatus } from "@/lib/types";
 
-type NewHeaderProps = { onMenuToggle?: () => void };
-
-export default function NewHeader({ onMenuToggle }: NewHeaderProps = {}) {
+export default function NewHeader() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const status = usePoll<MarketStatus>("/api/market-status", 30_000);
   const open = status.data?.isOpen?.toUpperCase() === "OPEN";
 
@@ -13,9 +13,10 @@ export default function NewHeader({ onMenuToggle }: NewHeaderProps = {}) {
     <header className="border-b border-[#1a2536] bg-[#0f172a]/80 backdrop-blur-md sticky top-0 z-40">
       <div className="mx-auto max-w-[1400px] px-4 sm:px-6 py-2.5">
         <div className="flex items-center justify-between gap-3">
+          {/* Left: Logo + Mobile Menu */}
           <div className="flex items-center gap-2">
             <button
-              onClick={() => onMenuToggle?.()}
+              onClick={() => setSidebarOpen(!sidebarOpen)}
               className="md:hidden p-2 rounded-lg border border-[#222a3a] bg-[#0f172a] text-[#64748b] hover:text-text-inverse hover:border-[#00ff87]"
             >
               ☰
@@ -32,6 +33,7 @@ export default function NewHeader({ onMenuToggle }: NewHeaderProps = {}) {
             </Link>
           </div>
 
+          {/* Center: Search */}
           <div className="flex-1 max-w-md">
             <div className="relative">
               <input
@@ -45,6 +47,7 @@ export default function NewHeader({ onMenuToggle }: NewHeaderProps = {}) {
             </div>
           </div>
 
+          {/* Right: Status + Actions */}
           <div className="flex items-center gap-2">
             <span className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#00ff87]/10 text-[#00ff87] text-[10px] font-semibold border border-[#00ff87]/20">
               ● {open ? "Live Market" : "Market Closed"}

@@ -263,33 +263,9 @@ export function AppSidebar({
 
   return (
     <>
-      {/* Desktop persistent navy sidebar */}
-      <aside
-        className="sticky top-0 z-40 hidden h-screen shrink-0 flex-col transition-[width] duration-200 md:flex"
-        style={{
-          width: collapsed ? 68 : 208,
-          background: "var(--navy-950)",
-        }}
-      >
-        <div
-          className="flex h-[70px] shrink-0 items-center justify-center border-b px-3"
-          style={{ borderColor: "rgba(255,255,255,0.1)" }}
-        >
-          <Link href="/dashboard" className="flex items-center justify-center overflow-hidden">
-            {collapsed ? (
-              <Logo variant="icon" size={34} />
-            ) : (
-              <Logo variant="full" size={36} />
-            )}
-          </Link>
-        </div>
-        {renderLinks(false)}
-        {statusCard(!collapsed)}
-      </aside>
-
-      {/* Mobile overlay drawer */}
+      {/* Mobile overlay drawer (shown on all screen sizes) */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-[70] flex md:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+        <div className="fixed inset-0 z-[70] flex" role="dialog" aria-modal="true" aria-label="Navigation menu">
           <div className="fixed inset-0 bg-[#002863]/50 backdrop-blur-[1px]" onClick={onCloseMobile} />
           <aside
             className="relative z-10 flex h-full w-[256px] flex-col shadow-2xl"
@@ -355,23 +331,12 @@ export default function AppHeader({
         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
       >
         <div className="flex min-h-[42px] items-center gap-2 sm:min-h-[50px] sm:gap-3">
-          {/* Desktop collapse toggle */}
-          <button
-            type="button"
-            onClick={onToggleSidebar}
-            aria-label="Toggle sidebar"
-            className="hidden h-9 w-9 shrink-0 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF] focus-visible:outline-2 focus-visible:outline-[#0866E8] md:grid"
-            style={{ borderColor: "var(--border)", color: "var(--text-primary)", background: "var(--blue-050)" }}
-          >
-            <SvgIcon name="menu" size={19} />
-          </button>
-
           {/* Mobile drawer toggle */}
           <button
             type="button"
             onClick={onOpenMobileSidebar}
             aria-label="Open menu"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF] md:hidden"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF]"
             style={{ borderColor: "var(--border)", color: "var(--text-primary)", background: "var(--blue-050)" }}
           >
             <SvgIcon name="menu" size={18} />
@@ -379,8 +344,7 @@ export default function AppHeader({
 
           {/* Single full project logo (wordmark + mark) — zero duplicates on mobile */}
           <Link href="/dashboard" className="flex min-w-0 shrink items-center">
-            <Logo variant="full" size={32} className="inline-flex sm:hidden" />
-            <Logo variant="full" size={40} className="hidden sm:inline-flex" />
+            <Logo variant="full" size={32} className="inline-flex" />
           </Link>
 
           {/* Subtle live NEPSE ticker readout on wide screens */}
