@@ -156,7 +156,7 @@ export default function ProbabilityPage() {
 
               Probability <span className="text-[#3bdd9a]">Watchlist</span>
 
-              <span className="ml-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9bb0]">
+              <span className="ml-2 hidden text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9bb0]">
 
                 Next-session upside chances, from real data
 

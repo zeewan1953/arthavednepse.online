@@ -1103,7 +1103,7 @@ function BrokerAnalysisContent() {
             <p className="mt-0.5 text-[11px] text-muted">{TAB_DEFS.find((t) => t.key === tab)?.desc ?? ""}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <span className="text-[10px] text-muted">Last saved{coverage?.lastDate ? `: ${coverage.lastDate}` : ""}</span>
+            <span className="hidden text-[10px] text-muted">Last saved{coverage?.lastDate ? `: ${coverage.lastDate}` : ""}</span>
           </div>
         </div>
 
@@ -1147,7 +1147,7 @@ function BrokerAnalysisContent() {
             </div>
           </div>
 
-          <span className="ml-auto text-[10px] text-muted">
+          <span className="ml-auto hidden text-[10px] text-muted">
             Daily snapshot · updates 3:10 PM NPT · range uses stored trading days
           </span>
           </>

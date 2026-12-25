@@ -345,7 +345,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     <div className="mx-auto w-full max-w-5xl px-1 py-2">
       <div className="grid overflow-hidden rounded-3xl border border-border bg-surface shadow-xl">
         {/* Brand panel (desktop) */}
-        <div className="relative flex-col justify-between bg-gradient-to-br from-[#0b3d24] via-[#0f6b2f] to-[#0b2f5e] p-10 text-white">
+        <div className="relative hidden flex-col justify-between bg-gradient-to-br from-[#0b3d24] via-[#0f6b2f] to-[#0b2f5e] p-10 text-white">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/arthaved-nepse-mark.webp" alt="" height={44} style={{ height: 44, width: "auto" }} />

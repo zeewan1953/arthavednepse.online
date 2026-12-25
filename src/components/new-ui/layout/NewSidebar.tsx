@@ -18,7 +18,7 @@ const NAV = [
 
 export default function NewSidebar() {
   return (
-    <aside className="w-64 flex-none shrink-0 border-r border-[#1a2536] bg-[#0a0e1a]">
+    <aside className="hidden w-64 flex-none shrink-0 border-r border-[#1a2536] bg-[#0a0e1a]">
       <nav className="space-y-0.5 px-2 py-4">
         {NAV.map((item) => (
           <Link

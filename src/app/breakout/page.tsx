@@ -368,7 +368,7 @@ export default function BreakoutPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-black tracking-tight">
                 BREAKOUT<span className="text-[#3bdd9a]">0</span>
-                <span className="ml-2 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500">Trading Terminal</span>
+                <span className="ml-2 hidden text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500">Trading Terminal</span>
               </h1>
               <span
                 className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${

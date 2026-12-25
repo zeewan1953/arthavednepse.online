@@ -272,7 +272,7 @@ export default function DemoPage() {
                           className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-warning/10">
                           <span className="flex items-center gap-1.5">
                             <span className="font-bold text-primary">{s.symbol}</span>
-                            <span className="text-[10px] text-muted">{s.securityName?.slice(0, 18)}</span>
+                            <span className="text-[10px] text-muted hidden">{s.securityName?.slice(0, 18)}</span>
                           </span>
                           <span className="flex items-center gap-2 tabular-nums">
                             <span className="text-xs font-semibold text-foreground">Rs {npr(ltp)}</span>

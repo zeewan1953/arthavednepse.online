@@ -7114,7 +7114,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
           <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${marketOpen ? "bg-[#087A50] text-white" : "bg-surface-2 text-muted"}`}>{marketOpen ? "LIVE DATA" : "LAST DATA"}</span>
 
-          <span className="ml-auto text-[10px] text-muted">NEPSE terminal · real stored data</span>
+          <span className="ml-auto hidden text-[10px] text-muted">NEPSE terminal · real stored data</span>
 
         </div>
 
@@ -7184,9 +7184,9 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
         </div>
 
-        <span className="mx-1 h-4 w-px bg-border" />
+        <span className="mx-1 hidden h-4 w-px bg-border" />
 
-        <span className="mx-0.5 items-center gap-0.5" role="group" aria-label="Visible range">
+        <span className="mx-0.5 hidden items-center gap-0.5" role="group" aria-label="Visible range">
 
           {RANGE_KEYS.map((k) => (
 
@@ -7196,7 +7196,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
         </span>
 
-        <span className="mx-1 h-4 w-px bg-border" />
+        <span className="mx-1 hidden h-4 w-px bg-border" />
 
         <button onClick={() => setOpenMenu(openMenu === "type" ? null : "type")} className={btn()} title={chartTypeName(chartType)} aria-label={`Chart type: ${chartTypeName(chartType)}`}>
 
@@ -8132,7 +8132,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
             {!leftToolsOpen && !isMobileView && (
 
-        <button type="button" onClick={() => setLeftToolsOpen(true)} aria-label="Show drawing tools panel" title="Show tools panel" className="absolute left-1 top-[104px] z-20 h-9 w-6 place-items-center rounded-r-md border border-[#E9EDF2] border-l-0 bg-white/90 text-[12px] font-bold text-muted shadow-sm backdrop-blur-sm hover:text-foreground">›</button>
+        <button type="button" onClick={() => setLeftToolsOpen(true)} aria-label="Show drawing tools panel" title="Show tools panel" className="absolute left-1 top-[104px] z-20 hidden h-9 w-6 place-items-center rounded-r-md border border-[#E9EDF2] border-l-0 bg-white/90 text-[12px] font-bold text-muted shadow-sm backdrop-blur-sm hover:text-foreground">›</button>
 
       )}
 

@@ -292,7 +292,7 @@ export default function CandlePatternScreener() {
           </ul>
 
           {/* ── Tablets and up: table ── */}
-          <div className="overflow-x-auto">
+          <div className="hidden overflow-x-auto">
             <table className="w-full min-w-[560px] border-collapse">
               <thead>
                 <tr className="border-b border-border bg-surface-2/40">

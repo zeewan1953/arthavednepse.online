@@ -89,7 +89,7 @@ function SummaryBar() {
         <div className="ml-auto flex items-center gap-1 text-[10px] text-muted">
           <span className="text-up">▲ {agg.up}</span>
           <span className="text-down">▼ {agg.down}</span>
-          <span className="">— {agg.flat}</span>
+          <span className="hidden">— {agg.flat}</span>
           <span className="ml-2" aria-live="polite">{statusLabel}</span>
         </div>
       </div>

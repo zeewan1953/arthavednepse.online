@@ -350,7 +350,7 @@ export default function AppHeader({
           {/* Subtle live NEPSE ticker readout on wide screens */}
           {nepseVal > 0 ? (
             <div
-              className="ml-3 items-center gap-2 rounded-[8px] border px-3 py-1.5"
+              className="ml-3 hidden items-center gap-2 rounded-[8px] border px-3 py-1.5"
               style={{ borderColor: "var(--border)", background: "var(--blue-050)" }}
             >
               <span className="text-[11px] font-semibold" style={{ color: "var(--text-secondary)" }}>NEPSE</span>
@@ -376,7 +376,7 @@ export default function AppHeader({
           {/* Right status & actions */}
           <div className="flex shrink-0 items-center gap-2">
             <div
-              className="items-center gap-2 text-[12.5px] font-semibold"
+              className="hidden items-center gap-2 text-[12.5px] font-semibold"
               style={{ color: "var(--text-secondary)" }}
             >
               <span
@@ -416,7 +416,7 @@ export default function AppHeader({
                   else document.exitFullscreen?.();
                 } catch { /* ignore */ }
               }}
-              className="h-9 w-9 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF]"
+              className="hidden h-9 w-9 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF]"
               style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}
             >
               <SvgIcon name="fullscreen" size={16} />
@@ -439,7 +439,7 @@ export default function AppHeader({
                   onClick={() => void auth.logout()}
                   title="Sign out"
                   aria-label="Sign out"
-                  className="h-9 w-9 place-items-center rounded-[8px] border transition-colors hover:bg-[#FFF0F1] hover:text-[#E53945]"
+                  className="hidden h-9 w-9 place-items-center rounded-[8px] border transition-colors hover:bg-[#FFF0F1] hover:text-[#E53945]"
                   style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}
                 >
                   <SvgIcon name="logout" size={16} />
@@ -453,7 +453,7 @@ export default function AppHeader({
                 aria-label="Sign in"
               >
                 <SvgIcon name="user" size={15} />
-                <span className="">Sign In</span>
+                <span className="hidden">Sign In</span>
               </Link>
             )}
           </div>

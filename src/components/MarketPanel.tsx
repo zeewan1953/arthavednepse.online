@@ -177,7 +177,7 @@ export default function MarketPanel({
             {mounted ? `${rows.length} shown / ${stats.universe} listed` : "..."}
           </span>
           {mounted && stats.universe > 0 && (
-            <span className="items-center gap-1.5 text-[10px] font-semibold">
+            <span className="hidden items-center gap-1.5 text-[10px] font-semibold">
               <span className="inline-flex items-center gap-1 rounded-full bg-up-bg px-2 py-0.5 text-up">
                 <span className="h-1.5 w-1.5 rounded-full bg-up" /> {stats.live} live today
               </span>
@@ -208,7 +208,7 @@ export default function MarketPanel({
             ))}
           </div>
 
-          <div className="items-center gap-0.5 rounded-lg bg-surface-2 p-0.5 text-[11px] font-semibold">
+          <div className="hidden items-center gap-0.5 rounded-lg bg-surface-2 p-0.5 text-[11px] font-semibold">
             {(
               [
                 ["ALL", "All"],
@@ -270,7 +270,7 @@ export default function MarketPanel({
             Advancing <b className="text-up tabular-nums">{upCount}</b> · Declining{" "}
             <b className="text-down tabular-nums">{downCount}</b>
           </span>
-          <span className="ml-auto text-[10px] text-muted">
+          <span className="ml-auto hidden text-[10px] text-muted">
             No-value rows are hidden. A row appears as soon as a real value arrives.
           </span>
         </div>

@@ -266,7 +266,7 @@ function AiAnalysisInner() {
                       >
                         <span className="w-20 shrink-0 font-extrabold tabular-nums text-foreground">{s.symbol}</span>
                         <span className="min-w-0 flex-1 truncate text-muted">{s.name}</span>
-                        {s.sector ? <span className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[9px] font-bold text-muted">{s.sector}</span> : null}
+                        {s.sector ? <span className="hidden shrink-0 rounded border border-border px-1.5 py-0.5 text-[9px] font-bold text-muted">{s.sector}</span> : null}
                         <span className={`shrink-0 tabular-nums font-bold ${chgCls(s.changePct)}`}>{s.price ? fmt(s.price) : "—"}</span>
                         <span className={`w-14 shrink-0 text-right tabular-nums ${chgCls(s.changePct)}`}>{s.changePct !== null && s.changePct !== undefined ? `${s.changePct > 0 ? "+" : ""}${s.changePct.toFixed(1)}%` : "—"}</span>
                       </button>
@@ -314,7 +314,7 @@ function AiAnalysisInner() {
                           <button onClick={() => runAnalysis(s.symbol)} className="flex w-full items-center gap-2 rounded-md px-2 py-2.5 text-left text-sm min-h-[44px] hover:bg-surface-2">
                             <span className="w-20 shrink-0 font-extrabold tabular-nums text-foreground">{s.symbol}</span>
                             <span className="min-w-0 flex-1 truncate text-muted">{s.name}</span>
-                            {s.sector ? <span className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[9px] font-bold text-muted">{s.sector}</span> : null}
+                            {s.sector ? <span className="hidden shrink-0 rounded border border-border px-1.5 py-0.5 text-[9px] font-bold text-muted">{s.sector}</span> : null}
                           </button>
                         </li>
                       ))}

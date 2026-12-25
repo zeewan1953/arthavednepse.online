@@ -654,7 +654,7 @@ export default function TradingViewAdvancedChart({
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {headerBadge}
           <span
-            className="items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+            className="hidden items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
             style={
               live.active
                 ? { background: "var(--positive-soft)", color: "var(--positive)" }
@@ -678,7 +678,7 @@ export default function TradingViewAdvancedChart({
                 else document.exitFullscreen?.();
               } catch { /* ignore */ }
             }}
-            className="h-7 w-7 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"
+            className="hidden h-7 w-7 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"
           >
             <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3" />
