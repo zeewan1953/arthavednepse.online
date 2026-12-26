@@ -52,17 +52,9 @@ export function AdvancedBrokerChart({ brokerCode, brokerName, date }: BrokerChar
         timestamp: new Date().toISOString(),
       }));
 
-      // Log source info to console (developer visibility only)
       const sourceMeta = result.sourceBreakdown || { [result.source]: stocks.length };
-      console.group("📊 Broker Analysis Data Sources");
-      console.log(`Broker: ${brokerName} (${brokerCode})`);
-      console.log(`Date: ${date}`);
-      console.table(sourceMeta);
-      console.log("Note: Sources tracked for quality assurance - not shown to users");
-      console.groupEnd();
-
-      setData(stocks);
       setSourceBreakdown(sourceMeta);
+      setData(stocks);
     } catch (error) {
       console.error("Failed to fetch broker data:", error);
     } finally {

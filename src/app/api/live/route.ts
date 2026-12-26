@@ -206,11 +206,11 @@ async function loadAll(): Promise<{ rows: LiveMarketData[]; source: string }> {
 export async function GET(req: Request) {
   try {
     const { rows, source } = await cached("live", 1_000, loadAll);
-    // 177 KB uncompressed: gzip cuts it to about a tenth in dev and on hosts
-    // that do not compress API routes. Market data is never cached.
-    return jsonCompressed(
+    // Market data is never cached. Plain JSON avoids gzip decompression
+    // issues in some clients.
+    return Response.json(
       { data: rows, count: rows.length, source },
-      { acceptEncoding: req.headers.get("accept-encoding"), headers: { "cache-control": "no-store" } },
+      { headers: { "cache-control": "no-store" } },
     );
   } catch (e) {
     return Response.json(

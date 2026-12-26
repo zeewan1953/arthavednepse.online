@@ -8,6 +8,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * It is used when the TradingView library cannot start (for example a browser
  * that blocks the library's `blob:` iframe). The data is the same: every bar
  * comes from `/api/chart/udf/history`, which reads the chart database.
+ *
+ * The first request is small (latest 150 bars) so candles appear fast. The
+ * complete stored history is then loaded in the background and stays
+ * reachable with wheel zoom and horizontal drag.
  */
 
 type Bar = { t: number; o: number; h: number; l: number; c: number; v: number };
@@ -19,6 +23,8 @@ type Props = {
 };
 
 const INTERVALS = ["1", "5", "15", "60", "1D", "1W", "1M"];
+const INITIAL_BARS = 150;
+const MIN_BARS = 30;
 const LABEL: Record<string, string> = {
   "1": "1m",
   "5": "5m",
@@ -32,56 +38,122 @@ const LABEL: Record<string, string> = {
 const NPT_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" });
 const NPT_TIME = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit" });
 
-function dayLabel(sec: number): string {
+function dayLabel(sec: number, longRange: boolean): string {
   const d = new Date(sec * 1000);
   const intraday = d.getUTCHours() !== 0 || d.getUTCMinutes() !== 0;
-  return intraday ? NPT_TIME.format(d) : NPT_DAY.format(d).slice(5);
+  if (intraday) return NPT_TIME.format(d);
+  const day = NPT_DAY.format(d);
+  return longRange ? day.slice(0, 7) : day.slice(5);
+}
+
+async function readHistory(symbol: string, interval: string, countback: number | null, signal: AbortSignal): Promise<Bar[]> {
+  const params = new URLSearchParams({ symbol, resolution: interval, adjust: "adj" });
+  if (countback != null) params.set("countback", String(countback));
+  const res = await fetch(`/api/chart/udf/history?${params}`, { cache: "no-store", signal });
+  const data = (await res.json()) as { s?: string; t?: number[]; o?: number[]; h?: number[]; l?: number[]; c?: number[]; v?: number[] };
+  const t = data.t ?? [];
+  const rows: Bar[] = [];
+  for (let i = 0; i < t.length; i++) {
+    const o = Number(data.o?.[i]);
+    const h = Number(data.h?.[i]);
+    const l = Number(data.l?.[i]);
+    const c = Number(data.c?.[i]);
+    if (![o, h, l, c].every((n) => Number.isFinite(n) && n > 0)) continue;
+    rows.push({ t: Number(t[i]), o, h, l, c, v: Number(data.v?.[i]) || 0 });
+  }
+  return rows;
 }
 
 export default function FallbackCandles({ symbol, interval, onIntervalChange }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ x: number; end: number } | null>(null);
   const [bars, setBars] = useState<Bar[]>([]);
   const [name, setName] = useState("");
   const [state, setState] = useState<"loading" | "ready" | "empty" | "error">("loading");
+  const [viewCount, setViewCount] = useState(INITIAL_BARS);
+  const [viewEnd, setViewEnd] = useState(0);
 
   useEffect(() => {
     let alive = true;
     const controller = new AbortController();
+    const token = Symbol("history");
     setState("loading");
+    setBars([]);
+    setName(symbol);
+    setViewCount(INITIAL_BARS);
+    setViewEnd(0);
+
     (async () => {
       try {
-        const info = await fetch(`/api/chart/udf/symbols?symbol=${encodeURIComponent(symbol)}`, {
-          cache: "no-store",
-          signal: controller.signal,
-        }).then((r) => (r.ok ? r.json() : null));
-        const params = new URLSearchParams({ symbol, resolution: interval, countback: "400", adjust: "adj" });
-        const res = await fetch(`/api/chart/udf/history?${params}`, { cache: "no-store", signal: controller.signal });
-        const data = (await res.json()) as { s?: string; t?: number[]; o?: number[]; h?: number[]; l?: number[]; c?: number[]; v?: number[] };
+        const first = await readHistory(symbol, interval, INITIAL_BARS, controller.signal);
         if (!alive) return;
-        setName(String(info?.description ?? info?.name ?? symbol));
-        const t = data.t ?? [];
-        const rows: Bar[] = [];
-        for (let i = 0; i < t.length; i++) {
-          const o = Number(data.o?.[i]);
-          const h = Number(data.h?.[i]);
-          const l = Number(data.l?.[i]);
-          const c = Number(data.c?.[i]);
-          if (![o, h, l, c].every((n) => Number.isFinite(n) && n > 0)) continue;
-          rows.push({ t: Number(t[i]), o, h, l, c, v: Number(data.v?.[i]) || 0 });
+        setBars(first);
+        setViewCount(Math.max(MIN_BARS, Math.min(INITIAL_BARS, first.length)));
+        setViewEnd(first.length);
+        setState(first.length ? "ready" : "empty");
+        if (first.length < INITIAL_BARS) return;
+
+        // Background pass: make the full stored history reachable without
+        // blocking the first visible candle.
+        const full = await readHistory(symbol, interval, null, controller.signal);
+        if (!alive) return;
+        if (full.length > first.length) {
+          setBars(full);
+          setViewEnd(full.length);
         }
-        setBars(rows);
-        setState(rows.length ? "ready" : "empty");
       } catch (e) {
         if (!alive || (e as Error).name === "AbortError") return;
-        setState("error");
+        setState((prev) => (prev === "ready" ? prev : "error"));
       }
     })();
+
     return () => {
+      void token;
       alive = false;
       controller.abort();
     };
   }, [symbol, interval]);
+
+  // Wheel zoom keeps the right edge fixed, so the newest candle stays in view.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || !bars.length) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setViewCount((prev) => {
+        const factor = e.deltaY > 0 ? 1.08 : 0.93;
+        return Math.max(MIN_BARS, Math.min(bars.length, Math.round(prev * factor)));
+      });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [bars.length]);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    dragRef.current = { x: e.clientX, end: viewEnd || bars.length };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current;
+    const wrap = wrapRef.current;
+    if (!drag || !wrap || !bars.length) return;
+    const plotW = Math.max(40, wrap.clientWidth - 62);
+    const step = plotW / Math.max(1, viewCount);
+    const shift = Math.round((e.clientX - drag.x) / step);
+    const next = Math.max(viewCount, Math.min(bars.length, drag.end - shift));
+    setViewEnd(next);
+  };
+
+  const onPointerUp = () => {
+    dragRef.current = null;
+  };
+
+  const resetView = () => {
+    setViewCount(Math.max(MIN_BARS, Math.min(INITIAL_BARS, bars.length)));
+    setViewEnd(bars.length);
+  };
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -89,7 +161,10 @@ export default function FallbackCandles({ symbol, interval, onIntervalChange }: 
     if (!canvas || !wrap || !bars.length) return;
     const width = wrap.clientWidth;
     const height = wrap.clientHeight;
-    if (width < 40 || height < 60) return;
+    if (width < 40 || height < 60) {
+      requestAnimationFrame(() => draw());
+      return;
+    }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
@@ -106,7 +181,10 @@ export default function FallbackCandles({ symbol, interval, onIntervalChange }: 
     const priceH = height - padBottom - volH - 6;
     const plotW = width - padRight;
 
-    const visible = bars.slice(-Math.max(20, Math.floor(plotW / 7)));
+    const end = viewEnd > 0 ? Math.min(viewEnd, bars.length) : bars.length;
+    const start = Math.max(0, end - Math.max(MIN_BARS, viewCount));
+    const visible = bars.slice(start, end);
+    if (!visible.length) return;
     const lows = visible.map((b) => b.l);
     const highs = visible.map((b) => b.h);
     let min = Math.min(...lows);
@@ -150,10 +228,10 @@ export default function FallbackCandles({ symbol, interval, onIntervalChange }: 
       ctx.moveTo(x, y(b.h));
       ctx.lineTo(x, y(b.l));
       ctx.stroke();
-      const top = y(Math.max(b.o, b.c));
-      const bottom = y(Math.min(b.o, b.c));
-      const h = Math.max(1, bottom - top);
-      ctx.fillRect(x - bodyW / 2, top, bodyW, h);
+      const bodyTop = y(Math.max(b.o, b.c));
+      const bodyBottom = y(Math.min(b.o, b.c));
+      const h = Math.max(1, bodyBottom - bodyTop);
+      ctx.fillRect(x - bodyW / 2, bodyTop, bodyW, h);
     });
 
     // Volume
@@ -171,9 +249,11 @@ export default function FallbackCandles({ symbol, interval, onIntervalChange }: 
     ctx.fillStyle = "#64748b";
     ctx.textBaseline = "top";
     const every = Math.max(1, Math.round(visible.length / Math.max(3, Math.floor(plotW / 76))));
+    const spanDays = visible.length > 1 ? (visible[visible.length - 1].t - visible[0].t) / 86_400 : 0;
+    const longRange = spanDays > 400;
     visible.forEach((b, i) => {
       if (i % every !== 0) return;
-      ctx.fillText(dayLabel(b.t), i * step, height - padBottom + 5);
+      ctx.fillText(dayLabel(b.t, longRange), i * step, height - padBottom + 5);
     });
 
     // Last price tag
@@ -191,7 +271,7 @@ export default function FallbackCandles({ symbol, interval, onIntervalChange }: 
     ctx.fillStyle = "#fff";
     ctx.textBaseline = "middle";
     ctx.fillText(last.c.toFixed(2), plotW + 6, lastY);
-  }, [bars]);
+  }, [bars, viewCount, viewEnd]);
 
   useEffect(() => {
     draw();
@@ -208,7 +288,7 @@ export default function FallbackCandles({ symbol, interval, onIntervalChange }: 
   const changePct = last && prev ? (change / prev.c) * 100 : 0;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-white">
+    <div className="flex h-full min-h-0 flex-col bg-white">
       <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 px-2 py-1">
         <span className="truncate text-xs font-bold text-slate-800">{name || symbol}</span>
         {last && (
@@ -233,7 +313,16 @@ export default function FallbackCandles({ symbol, interval, onIntervalChange }: 
       </div>
 
       <div ref={wrapRef} className="relative min-h-0 flex-1">
-        <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" aria-label={`${symbol} candle chart`} />
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 h-full w-full cursor-grab touch-none active:cursor-grabbing"
+          aria-label={`${symbol} candle chart`}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onDoubleClick={resetView}
+        />
         {state !== "ready" && (
           <div className="absolute inset-0 grid place-items-center bg-white/90 px-4 text-center">
             <p className="text-xs text-slate-600">

@@ -11,10 +11,14 @@ type NavMenu = "modes" | "scanners" | "signals";
 const NAV: Record<NavMenu, Array<{ label: string; href: string }>> = {
   modes: [
     { label: "Main chart", href: "/chart" },
-    { label: "Compare symbols", href: "/compare" },
+    { label: "Advanced Chart", href: "/chart" },
+    { label: "Level Trading", href: "/level-trading" },
+    { label: "Probability Watchlist", href: "/probability" },
     { label: "Relative strength", href: "/relative-strength" },
+    { label: "Order Flow", href: "/orderflow" },
+    { label: "Trade Strategy", href: "/trade-plan" },
+    { label: "Compare symbols", href: "/compare" },
     { label: "Market breadth", href: "/market" },
-    { label: "Order flow", href: "/orderflow" },
     { label: "Floorsheet", href: "/floorsheet" },
     { label: "Paper trading", href: "/paper-trading" },
   ],

@@ -112,3 +112,6 @@ tms-automate*.png
 .wrangler
 .dev.vars*
 !.dev.vars.example
+/freebuff-sites-build/
+/.open-next/
+/.wrangler/

@@ -16,7 +16,24 @@ export default function ServiceWorkerRegister() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!("serviceWorker" in navigator)) return;
-    if (process.env.NODE_ENV !== "production") return;
+    // One-time cache bust for stale deployments: unregister any old worker
+    // and clear old caches, then reload once.
+    const BUST_KEY = "nepse-about-stock-20261226";
+    try {
+      if (!localStorage.getItem(BUST_KEY)) {
+        localStorage.setItem(BUST_KEY, "1");
+        (async () => {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister()));
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+          window.location.reload();
+        })();
+        return;
+      }
+    } catch {
+      /* ignore */
+    }
 
     navigator.serviceWorker
       .register("/sw.js", { updateViaCache: "none" })

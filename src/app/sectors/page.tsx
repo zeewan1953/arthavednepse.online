@@ -75,7 +75,7 @@ export default function SectorsPage() {
   const loading = heatmap.loading && sectors.length === 0;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4">
+    <div className="w-full space-y-4 px-2 sm:px-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold font-space"># Sector Heatmap</h1>
         {date && (
@@ -141,11 +141,11 @@ export default function SectorsPage() {
               Stock Heatmap
               {selectedSector ? ` · ${selectedSector}` : " · All Sectors"}
             </div>
-            <div className="grid grid-cols-2 gap-1 sm:grid-cols-4 max-h-[60vh] overflow-y-auto pr-1">
+            <div className="flex flex-wrap gap-1 max-h-[70vh] overflow-y-auto pr-1 w-full">
               {filteredStocks.map((r) => (
                 <div
                   key={r.symbol}
-                  className="flex h-[40px] w-[40px] flex-col items-center justify-center rounded-[4px] text-white"
+                  className="flex h-[40px] w-[40px] shrink-0 flex-col items-center justify-center rounded-[4px] text-white"
                   style={{ background: stockColor(r.changePct) }}
                   title={`${r.symbol} ${r.changePct > 0 ? "+" : ""}${r.changePct}%`}
                 >

@@ -29,6 +29,7 @@ type TvChart = {
   onSymbolChanged(): TvSubscription;
   onIntervalChanged(): TvSubscription;
   setVisibleRange(range: { from: number; to: number }): void;
+  setBarSpacing?(spacing: number): void;
   watermark?(): {
     tickerVisibility(): { setValue(value: boolean): void };
     intervalVisibility(): { setValue(value: boolean): void };
@@ -400,6 +401,8 @@ export default function TradingViewAdvancedChart({
   const [fallbackInterval, setFallbackInterval] = useState(initialInterval);
   const [sparseBars, setSparseBars] = useState(false);
   const [rebuildKey, setRebuildKey] = useState(0);
+  const [adjustMode, setAdjustMode] = useState<"adj" | "unadj">("adj");
+  const [showAdjustmentBottom, setShowAdjustmentBottom] = useState(true);
   const [srDraft, setSrDraft] = useState<SrSettings>({ lookback: 240, sensitivity: 3 });
   const autoSrRef = useRef(true);
 
@@ -428,6 +431,7 @@ export default function TradingViewAdvancedChart({
     const id = window.setInterval(update, 5_000);
     return () => window.clearInterval(id);
   }, [stream.connected, stream.lastMessageAt, stream.transport]);
+
 
   useEffect(() => {
     const host = hostRef.current;
@@ -466,7 +470,7 @@ export default function TradingViewAdvancedChart({
       } catch {
         /* not ready yet */
       }
-    }, 9_000);
+    }, 4_000);
     setStatus("loading");
     setError(null);
     chartRef.current = null;
@@ -481,7 +485,10 @@ export default function TradingViewAdvancedChart({
 
     void (async () => {
       try {
-        if (!(await blobIframeWorks())) {
+        // `?engine=tv` forces the licensed engine, so it can be tested in a
+        // browser that blocks the probe iframe. Normal visits keep the probe.
+        const forceTv = new URLSearchParams(window.location.search).get("engine") === "tv";
+        if (!forceTv && !(await blobIframeWorks())) {
           if (disposed) return;
           window.clearTimeout(timeout);
           setUseFallback(true);
@@ -492,7 +499,7 @@ export default function TradingViewAdvancedChart({
         mark("tv:library-loaded");
         if (disposed || !window.TradingView) return;
 
-        const datafeed = new NepseDatafeed();
+        const datafeed = new NepseDatafeed(adjustMode);
         // A phone screen is not wide enough for the drawing toolbar: it takes a
         // third of the width and leaves too few candles.
         const narrow = window.matchMedia("(max-width: 767px)").matches;
@@ -507,6 +514,17 @@ export default function TradingViewAdvancedChart({
           theme: "light",
           autosize: true,
           withdateranges: true,
+          // A moderate first view: fewer bars, so each candle and the volume
+          // histogram stay clearly visible. Wheel zoom keeps TradingView's
+          // normal 2D behaviour and its own min/max limits.
+          volumePaneSize: "large",
+          studies: ["Volume@tv-basicstudies"],
+          timeScale: {
+            rightOffset: 5,
+            barSpacing: 12,
+            minBarSpacing: 0.5,
+            maxBarSpacing: 80,
+          },
           // This library build reads hide_left_toolbar; the older name is kept
           // for other builds.
           hide_left_toolbar: false,
@@ -552,6 +570,13 @@ export default function TradingViewAdvancedChart({
             return;
           }
           setStatus("ready");
+          try {
+            chart.setBarSpacing?.(12);
+          } catch {
+            /* spacing is cosmetic */
+          }
+          // Ensure volume is shown in its own pane (separate from price candles).
+          try { chart.createStudy("Volume", false, false, {}).catch(() => undefined); } catch { /* ignore */ }
           const refreshNote = () => {
             try {
               setActiveSym(normalizeSymbol(chart.symbol()));
@@ -602,7 +627,7 @@ export default function TradingViewAdvancedChart({
         /* already removed */
       }
     };
-  }, [initialSymbol, initialInterval, rebuildKey]);
+  }, [initialSymbol, initialInterval, rebuildKey, adjustMode]);
 
 
   if (useFallback) {
@@ -616,13 +641,7 @@ export default function TradingViewAdvancedChart({
           <span className="rounded bg-[#EAF2FF] px-2 py-0.5 text-[11px] font-bold text-[#0757C8]">{activeSym}</span>
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {headerBadge}
-            <button
-              type="button"
-              onClick={() => { setUseFallback(false); setRebuildKey((k) => k + 1); }}
-              className="rounded-[6px] bg-[#0866E8] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0757C8]"
-            >
-              Try Advanced Chart
-            </button>
+  
           </div>
         </header>
         <div className="relative min-h-0 flex-1">
@@ -654,7 +673,7 @@ export default function TradingViewAdvancedChart({
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {headerBadge}
           <span
-            className="hidden items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+            className="flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
             style={
               live.active
                 ? { background: "var(--positive-soft)", color: "var(--positive)" }
@@ -670,6 +689,15 @@ export default function TradingViewAdvancedChart({
           </span>
           <button
             type="button"
+            title="On Adjustment Bottom"
+            aria-pressed={adjustMode === "adj"}
+            onClick={() => setAdjustMode((m) => (m === "adj" ? "unadj" : "adj"))}
+            className={`grid h-7 px-2 place-items-center rounded-[6px] border text-[10.5px] font-bold ${adjustMode === "adj" ? "border-[#0866E8] bg-[#0866E8] text-white" : "border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"}`}
+          >
+            On Adjustment Bottom
+          </button>
+          <button
+            type="button"
             title="Fullscreen"
             aria-label="Toggle fullscreen"
             onClick={() => {
@@ -678,7 +706,7 @@ export default function TradingViewAdvancedChart({
                 else document.exitFullscreen?.();
               } catch { /* ignore */ }
             }}
-            className="hidden h-7 w-7 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"
+            className="grid h-7 w-7 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"
           >
             <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3" />
@@ -688,7 +716,7 @@ export default function TradingViewAdvancedChart({
       </header>
 
       <div className="relative min-h-0 flex-1">
-        <div ref={hostRef} className="absolute inset-0 [&_iframe]:!h-full [&_iframe]:!w-full" aria-label={`${CHART_NAME} — ${SECTION_NAME}`} />
+        <div ref={hostRef} className="absolute inset-0 [&_iframe]:!h-full [&_iframe]:!w-full" style={{ transition: "none" }} aria-label={`${CHART_NAME} — ${SECTION_NAME}`} />
 
         {status === "loading" && (
           <div className="absolute inset-0 z-20 grid place-items-center bg-white">
@@ -722,11 +750,18 @@ export default function TradingViewAdvancedChart({
           </div>
         )}
 
-        {dataNote && status === "ready" && (
-          <div className="pointer-events-none absolute bottom-2 left-2 z-20 max-w-[85%] rounded-[6px] border border-[#DCE6F5] bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#526581] shadow-sm">
-            {dataNote}
-          </div>
-        )}
+        <button
+          type="button"
+          title="Refresh chart"
+          aria-label="Refresh chart"
+          onClick={() => setRebuildKey((k) => k + 1)}
+          className="absolute bottom-4 left-1/2 z-30 grid h-9 w-9 -translate-x-1/2 place-items-center rounded-full border border-[#DCE6F5] bg-white text-[#0866E8] shadow-md hover:bg-[#F4F8FF]"
+        >
+          <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+        </button>
       </div>
     </div>
   );

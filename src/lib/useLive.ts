@@ -159,7 +159,7 @@ async function load(entry: PollEntry): Promise<void> {
   entry.ctrl = ctrl;
   const run = (async () => {
     try {
-      const res = await fetch(entry.url, { cache: "no-store", keepalive: true, signal: ctrl.signal });
+      const res = await fetch(entry.url, { cache: "no-store", keepalive: true, signal: ctrl.signal, credentials: "include" });
       const json = await res.json().catch(() => null);
       if (gen !== entry.generation) return;
       if (!res.ok) {
@@ -182,6 +182,7 @@ async function load(entry: PollEntry): Promise<void> {
       }
     } catch (e) {
       // A cancelled request is not a failure: keep the data we already show.
+      entry.inFlight = null;
       if (ctrl.signal.aborted || (e as Error)?.name === "AbortError") return;
       if (gen !== entry.generation) return;
       entry.state = { ...entry.state, error: (e as Error).message, loading: false };
@@ -258,8 +259,8 @@ function acquire<T>(url: string, intervalMs: number, listener: (state: State<T>)
         clearTimeout(cur.timer);
         cur.timer = null;
       }
-      // No consumer left: cancel the request it asked for.
-      cur.ctrl?.abort();
+      // Keep the request running: aborting on StrictMode unmount cancels the
+      // fetch and leaves stale cached data on screen.
     }
   };
 }

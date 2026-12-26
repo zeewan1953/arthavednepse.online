@@ -174,7 +174,7 @@ export default function MarketPanel({
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-bold text-foreground">Live Market</h2>
           <span className="text-[10px] text-muted font-medium">
-            {mounted ? `${rows.length} shown / ${stats.universe} listed` : "..."}
+            {!mounted ? "..." : (allData == null && liveData == null) ? "Loading..." : `${rows.length} shown / ${stats.universe} listed`}
           </span>
           {mounted && stats.universe > 0 && (
             <span className="hidden items-center gap-1.5 text-[10px] font-semibold">
@@ -326,7 +326,10 @@ export default function MarketPanel({
             {mounted && bottomSpacer > 0 && (
               <tr aria-hidden="true"><td colSpan={11} className="p-0 border-0" style={{ height: bottomSpacer }} /></tr>
             )}
-            {mounted && displayed.length === 0 && (
+            {mounted && displayed.length === 0 && allData == null && liveData == null && (
+              <tr><td colSpan={11} className="px-4 py-10 text-center text-sm text-muted">Loading market data...</td></tr>
+            )}
+            {mounted && displayed.length === 0 && (allData != null || liveData != null) && (
               <tr><td colSpan={11} className="px-4 py-10 text-center text-sm text-muted">No data found</td></tr>
             )}
           </tbody>

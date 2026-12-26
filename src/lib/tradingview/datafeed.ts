@@ -44,6 +44,7 @@ export type TvSymbolInfo = {
   supported_resolutions: string[];
   intraday_multipliers: string[];
   volume_precision: number;
+  has_no_volume?: boolean;
 };
 
 export type TvMark = {
@@ -140,6 +141,7 @@ type Sub = {
 };
 
 export class NepseDatafeed {
+  constructor(public adjustMode: "adj" | "unadj" = "adj") {}
   private subs = new Map<string, Sub>();
   private detach: (() => void) | null = null;
   private historyRequests = new Map<string, Promise<{ bars: TvBar[]; nextTime?: number }>>();
@@ -256,6 +258,7 @@ export class NepseDatafeed {
         format: "price",
         pricescale: Number(j.pricescale ?? 100),
         minmov: Number(j.minmov ?? 1),
+        has_no_volume: false,
         has_intraday: true,
         has_daily: true,
         has_weekly_and_monthly: true,
@@ -282,7 +285,15 @@ export class NepseDatafeed {
     onError: ErrorCallback,
   ): Promise<void> {
     const symbol = normalizeSymbol(symbolInfo.ticker || symbolInfo.name);
-    const countBack = periodParams.countBack > 0 ? periodParams.countBack : 0;
+    // The first screen needs only the newest candles. Older bars load when the
+    // user scrolls, through the from/to range request below.
+    const countBack = periodParams.firstDataRequest
+      ? Math.min(periodParams.countBack > 0 ? periodParams.countBack : 150, 150)
+      : periodParams.countBack > 0
+        // A tiny countBack means the library is filling one edge bar. Return a
+        // full screen of bars so the chart never collapses to a single candle.
+        ? Math.max(periodParams.countBack, 150)
+        : 0;
     // TradingView passes from/to in seconds. Guard against millisecond values.
     const fromSec = periodParams.from > 1e12 ? Math.floor(periodParams.from / 1000) : (periodParams.from || 0);
     const toSec = periodParams.to > 1e12 ? Math.floor(periodParams.to / 1000) : (periodParams.to || Math.floor(Date.now() / 1000) + 86400);
@@ -297,7 +308,7 @@ export class NepseDatafeed {
           resolution,
           from: String(fromSec),
           to: String(toSec),
-          adjust: "adj",
+          adjust: this.adjustMode,
         });
         if (countBack) params.set("countback", String(countBack));
         pending = (async () => {
@@ -331,14 +342,14 @@ export class NepseDatafeed {
             if (open <= 0 || high <= 0 || low <= 0 || close <= 0) continue;
             if (seen.has(time)) continue;
             seen.add(time);
-            const vol = v ? Number(v[i]) : NaN;
+            const vol = v ? Number(v[i]) : 0;
             bars.push({
               time,
               open,
               high,
               low,
               close,
-              ...(Number.isFinite(vol) && vol > 0 ? { volume: vol } : {}),
+              volume: Number.isFinite(vol) && vol > 0 ? vol : 0,
             });
           }
           bars.sort((a, b) => a.time - b.time);
@@ -446,7 +457,7 @@ export class NepseDatafeed {
         resolution: sub.resolution,
         to: String(Math.floor(Date.now() / 1000) + 86400),
         countback: "2",
-        adjust: "adj",
+        adjust: this.adjustMode,
       });
       const res = await fetch(`${API}/history?${params}`, {
         cache: "no-store",
@@ -463,9 +474,7 @@ export class NepseDatafeed {
         high: Number((j.h as number[])[i]),
         low: Number((j.l as number[])[i]),
         close: Number((j.c as number[])[i]),
-        ...(Array.isArray(j.v) && Number((j.v as number[])[i]) > 0
-          ? { volume: Number((j.v as number[])[i]) }
-          : {}),
+        volume: Array.isArray(j.v) ? Number((j.v as number[])[i]) || 0 : 0,
       };
       if (!Number.isFinite(bar.open) || bar.open <= 0) return;
       sub.lastBar = bar;

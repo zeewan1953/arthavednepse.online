@@ -1,5 +1,6 @@
 import { cached } from "@/lib/nepse";
 import { getOhlcMap, getAllStocks } from "@/lib/db";
+import { fetchMeroLaganiSummary, calcMeroPercent } from "@/lib/merolagani";
 import { getDailyBars, listChartSymbols } from "@/lib/charting/store";
 import { classifyInstrument, isOrdinaryShare } from "@/lib/instrument-filter";
 import { jsonCompressed } from "@/lib/http/json";
@@ -55,6 +56,7 @@ type LiveRow = {
   openPrice: number;
   highPrice: number;
   lowPrice: number;
+  turnover: number | null;
 };
 
 async function rowsFromDb(): Promise<LiveRow[]> {
@@ -71,6 +73,7 @@ async function rowsFromDb(): Promise<LiveRow[]> {
         openPrice: o?.openPrice ?? 0,
         highPrice: o?.highPrice ?? 0,
         lowPrice: o?.lowPrice ?? 0,
+        turnover: s.totalTradeQuantity * s.lastTradedPrice,
       };
     });
   } catch {
@@ -87,10 +90,68 @@ async function load(): Promise<{
   universeTotal: number;
   total: number;
 }> {
-  const [liveRows, listed] = await Promise.all([
-    rowsFromDb().catch(() => []),
-    listChartSymbols(5000).catch(() => []),
-  ]);
+  const listed = await listChartSymbols(5000).catch(() => []);
+  let liveRows = await rowsFromDb().catch(() => []);
+
+  // Always fetch MeroLagani so we have real OHLC + turnover for every live row.
+  // DB rows only carry price/quantity; turnover and intraday OHLC come from here.
+  let meroTurnoverMap = new Map<string, { op?: number; h?: number; l?: number; t?: number; lp?: number }>();
+  let meroRows: { symbol: string; name: string; lastTradedPrice: number; percentageChange: number; totalTradeQuantity: number; openPrice: number; highPrice: number; lowPrice: number; turnover: number | null }[] | null = null;
+  try {
+    const mero = await fetchMeroLaganiSummary();
+    if (mero?.stock?.detail?.length) {
+      const tm = new Map<string, typeof mero.turnover.detail[0]>();
+      if (mero.turnover?.detail) for (const t of mero.turnover.detail) tm.set(t.s, t);
+      meroTurnoverMap = tm as unknown as Map<string, { op?: number; h?: number; l?: number; t?: number; lp?: number }>;
+      meroRows = mero.stock.detail.map((s) => {
+        const t = tm.get(s.s);
+        const pc = calcMeroPercent(s);
+        return {
+          symbol: s.s,
+          name: s.s,
+          lastTradedPrice: s.lp,
+          percentageChange: pc,
+          totalTradeQuantity: s.q,
+          openPrice: t?.op ?? 0,
+          highPrice: t?.h ?? 0,
+          lowPrice: t?.l ?? 0,
+          turnover: t?.t ?? (s.lp * s.q),
+        };
+      });
+      // Persist in background so next poll is fast.
+      void import("@/lib/db").then(({ saveStocks, syncMeroOhlcv }) => {
+        void saveStocks(mero.stock.detail.map((s) => ({
+          symbol: s.s, name: s.s,
+          lastTradedPrice: s.lp,
+          percentageChange: calcMeroPercent(s),
+          totalTradeQuantity: s.q,
+        }))).catch(() => {});
+        if (mero.turnover?.detail?.length && mero.turnover.date) {
+          const td = mero.turnover.date.split(" ")[0].replace(/\//g, "-");
+          if (/^\d{4}-\d{2}-\d{2}$/.test(td)) void syncMeroOhlcv(td, mero.turnover.detail).catch(() => {});
+        }
+      }).catch(() => {});
+    }
+  } catch { /* keep empty */ }
+
+  // DB cold/empty: fall back to MeroLagani rows so the panel never stays empty.
+  if (liveRows.length < 50 && meroRows) {
+    liveRows = meroRows as unknown as typeof liveRows;
+  } else if (meroRows) {
+    // Patch real turnover + OHLC onto DB rows where MeroLagani has them.
+    const bySym = new Map(meroRows.map((r) => [r.symbol, r]));
+    liveRows = liveRows.map((r) => {
+      const m = bySym.get(String(r.symbol).toUpperCase());
+      if (!m) return r;
+      return {
+        ...r,
+        openPrice: r.openPrice > 0 ? r.openPrice : m.openPrice,
+        highPrice: r.highPrice > 0 ? r.highPrice : m.highPrice,
+        lowPrice: r.lowPrice > 0 ? r.lowPrice : m.lowPrice,
+        turnover: m.turnover,
+      };
+    });
+  }
 
   const liveBySym = new Map<string, (typeof liveRows)[number]>();
   for (const r of liveRows) {
@@ -143,7 +204,7 @@ async function load(): Promise<{
       closeDate: null,
       changePct: r.percentageChange ?? null,
       volume: r.totalTradeQuantity ?? null,
-      turnover: null,
+      turnover: r.turnover ?? null,
       open: r.openPrice ?? null,
       high: r.highPrice ?? null,
       low: r.lowPrice ?? null,
@@ -209,7 +270,7 @@ async function load(): Promise<{
       closeDate: bar?.tradeDate ?? null,
       changePct,
       volume: bar?.volume ?? null,
-      turnover: null,
+      turnover: close != null && bar?.volume != null ? close * bar.volume : null,
       open: bar?.open ?? null,
       high: bar?.high ?? null,
       low: bar?.low ?? null,
@@ -232,10 +293,9 @@ async function load(): Promise<{
 export async function GET(req: Request) {
   try {
     const payload = await cached("market-all", 30_000, load);
-    // ~77 KB: gzip keeps the stock table download small on every host.
-    return jsonCompressed(
+    return Response.json(
       { ...payload, source: "live+chartdb" },
-      { acceptEncoding: req.headers.get("accept-encoding"), headers: { "cache-control": "no-store" } },
+      { headers: { "cache-control": "no-store" } },
     );
   } catch (e) {
     return Response.json(

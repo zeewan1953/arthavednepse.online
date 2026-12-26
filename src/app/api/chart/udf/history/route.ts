@@ -22,10 +22,25 @@ export async function GET(req: Request) {
     const key = `hist:v3:${symbol.toUpperCase()}:${resolution}:${from}:${to}:${countback ?? 0}:${adjust}`;
     const payload = await cachedJson(key, isIntraday(resolution) ? 5_000 : 30_000,
       () => buildHistory(symbol, resolution, from, to, countback, adjust));
+    // Backward-compatible metadata: old clients read s/t/o/h/l/c/v and ignore
+    // these fields. New clients can show range, count and freshness.
+    const t = Array.isArray(payload.t) ? payload.t : [];
+    const enriched = {
+      ...payload,
+      symbol: symbol.toUpperCase(),
+      resolution,
+      from,
+      to,
+      count: t.length,
+      firstDate: t.length ? t[0] : null,
+      lastDate: t.length ? t[t.length - 1] : null,
+      lastVerified: new Date().toISOString(),
+      complete: payload.s === "ok",
+    };
     const cacheControl = isIntraday(resolution)
       ? "public, max-age=15, s-maxage=15, stale-while-revalidate=30"
       : "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
-    return Response.json(payload, {
+    return Response.json(enriched, {
       status: payload.s === "error" ? 400 : 200,
       headers: { "Cache-Control": payload.s === "error" ? "no-store" : cacheControl },
     });

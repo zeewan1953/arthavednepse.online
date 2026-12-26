@@ -186,7 +186,13 @@ export function aggregateDaily(rows: BarRow[], resolution: "1D" | "1W" | "1M"): 
 
       cur.c = bar.c;
 
-      cur.v = cur.v == null || bar.v == null ? null : cur.v + bar.v;
+      // Sum volume only from bars that actually have it. A bar without volume
+      // must not nullify the whole week/month (otherwise the middle of a
+      // weekly/monthly chart loses its volume). If no bar in the group has
+      // volume, cur.v stays null and the chart reports no_volume.
+      if (bar.v != null && Number(bar.v) > 0) {
+        cur.v = (cur.v != null && Number(cur.v) > 0 ? Number(cur.v) : 0) + Number(bar.v);
+      }
 
     }
 
@@ -263,11 +269,12 @@ function intradayPayload(bars: AggBar[]): HistoryPayload {
 
   if (bars.length === 0) return { s: "no_data", errmsg: "No intraday trading data for this symbol and timeframe. Switch to 1D for the daily chart." };
 
-  // Report volume only when every bar has a known positive volume. A missing
+  // Always report the volume array (0 where the source has none) so the
+  // histogram stays active on every chunk the chart loads. A chunk that
+  // happens to contain no volume bars must not drop the whole series —
+  // otherwise the middle of the chart loses its volume bars.
 
-  // volume is not zero, and the chart must not draw a zero-volume candle.
-
-  const hasVolume = bars.length > 0 && bars.every((b) => b.v != null && b.v > 0);
+  const hasVolume = true;
 
   return {
 
@@ -283,7 +290,7 @@ function intradayPayload(bars: AggBar[]): HistoryPayload {
 
     c: bars.map((b) => b.c),
 
-    ...(hasVolume ? { v: bars.map((b) => b.v as number) } : { no_volume: true }),
+    v: bars.map((b) => (b.v != null && Number(b.v) > 0 ? Number(b.v) : 0)),
 
   };
 
@@ -295,11 +302,14 @@ function intradayPayload(bars: AggBar[]): HistoryPayload {
 
  *  NEPSE wins on any date both sides have. Nothing else is ever drawn. */
 
-async function mergedDaily(symbol: string, isIndex: boolean, countback?: number): Promise<BarRow[]> {
+async function mergedDaily(symbol: string, isIndex: boolean, fromSec: number = 0, toSec: number = 0, countback?: number): Promise<BarRow[]> {
   // All daily history comes from the chart database only. No source is called,
   // so a chart load never waits on a network round trip to NEPSE/ShareHub.
-  const storedLimit = countback && countback > 0 ? Math.max(countback * 2, 500) : 8000;
-  const stored = await getDailyBars(symbol.toUpperCase(), 0, 0, storedLimit).catch(() => [] as BarRow[]);
+  const stored = countback && countback > 0
+    ? await getDailyBars(symbol.toUpperCase(), 0, toSec, Math.max(countback + 50, 300)).catch(() => [] as BarRow[])
+    : fromSec > 0
+      ? await getDailyBars(symbol.toUpperCase(), fromSec, toSec, undefined).catch(() => [] as BarRow[])
+      : await getDailyBars(symbol.toUpperCase(), 0, 0, 2000).catch(() => [] as BarRow[]);
 
   const byDate = new Map<string, BarRow>();
 
@@ -446,15 +456,20 @@ export async function buildHistory(
 
     // the archived index history; NEPSE wins on any date both sides have.
 
-    const storedLimit = fromSec > 0 || !countback || countback <= 0 ? 8000 : Math.max(countback * 2, 500);
+    // A small first screen must not read the whole archive. Range requests
+    // still read the requested window through the full limit.
+    const small = countback != null && countback <= 200;
+    const storedLimit = small ? Math.max(countback + 50, 300) : 10000;
+    const archiveLimit = small ? Math.max(countback + 200, 400) : 2000;
+    const useCountback = countback != null && countback > 0;
 
     // Index history comes from the chart database and the archived index days
     // only. No source is called; the live feed updates today's bar separately.
     const [archived, storedDays] = await Promise.all([
 
-      getArchivedIndexDays(info.name ?? info.symbol).catch(() => []),
+      getArchivedIndexDays(info.name ?? info.symbol, archiveLimit).catch(() => []),
 
-      getDailyBars(info.symbol, 0, 0, storedLimit).catch(() => [] as BarRow[]),
+      getDailyBars(info.symbol, 0, useCountback ? toSec : 0, storedLimit).catch(() => [] as BarRow[]),
 
     ]);
 
@@ -484,7 +499,7 @@ export async function buildHistory(
 
     const rows: BarRow[] = days
 
-      .filter((d) => d.tradeDate >= fromDate && d.tradeDate <= toDate);
+      .filter((d) => (useCountback ? true : d.tradeDate >= fromDate) && d.tradeDate <= toDate);
 
     if (rows.length === 0) return { s: "no_data", errmsg: "No index trading data (NEPSE + archive both empty for this window)." };
 
@@ -507,7 +522,7 @@ export async function buildHistory(
 
       c: bars.map((b) => b.c),
 
-      ...(bars.length > 0 && bars.every((b) => b.v != null && b.v > 0) ? { v: bars.map((b) => b.v ?? 0) } : { no_volume: true }),
+      ...{ v: bars.map((b) => (b.v != null && Number(b.v) > 0 ? Number(b.v) : 0)) },
 
     };
 
@@ -524,7 +539,7 @@ export async function buildHistory(
   // Fetch the daily rows and corporate actions in parallel: one network
   // round trip instead of two.
   const [rowsRaw, actions] = await Promise.all([
-    mergedDaily(info.symbol, false, fromSec > 0 ? undefined : dailyCount),
+    mergedDaily(info.symbol, false, fromSec, toSec, dailyCount),
     adjust === "adj" ? getCorporateActions(info.symbol).catch(() => []) : Promise.resolve([]),
   ]);
   let rows = rowsRaw;
@@ -533,7 +548,9 @@ export async function buildHistory(
 
     const t = barTime(r.tradeDate);
 
-    return (fromSec <= 0 || t + 86400 > fromSec) && (toSec <= 0 || t <= toSec);
+    const afterFrom = countback && countback > 0 ? true : fromSec <= 0 || t + 86400 > fromSec;
+
+    return afterFrom && (toSec <= 0 || t <= toSec);
 
   });
 
@@ -600,7 +617,7 @@ export async function buildHistory(
   if (countback && bars.length > countback) bars = bars.slice(-countback);
 
   if (!bars.length) return { s: "no_data", errmsg: "No valid candles for this window." };
-  const hasVolume = bars.length > 0 && bars.every((b) => b.v != null && b.v > 0);
+  const hasVolume = true;
 
   return {
 
@@ -616,7 +633,7 @@ export async function buildHistory(
 
     c: bars.map((b) => b.c),
 
-    ...(hasVolume ? { v: bars.map((b) => b.v ?? 0) } : { no_volume: true }),
+    v: bars.map((b) => (b.v != null && Number(b.v) > 0 ? Number(b.v) : 0)),
 
     adjust,
 

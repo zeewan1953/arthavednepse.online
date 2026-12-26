@@ -207,7 +207,7 @@ export function AppSidebar({
                     {item.badge}
                   </span>
                 )}
-                {item.subTabs.length > 0 && !active && (
+                {!active && (
                   <SvgIcon name="chevronRight" size={14} className="text-white/50 group-hover:text-white/80" />
                 )}
               </>
