@@ -15,6 +15,18 @@ const nextConfig: NextConfig = {
   // @rumess/nepse-api loads .wasm and .json data files from disk and must not
   // be bundled by Next — keep it external so it runs as a normal Node module.
   serverExternalPackages: ["@rumess/nepse-api", "@libsql/client", "nodemailer", "better-sqlite3", "pg", "bindings", "file-uri-to-path"],
+  // OpenNext/Cloudflare bundles with the `workerd` export condition, so
+  // @libsql/client resolves to lib-esm/web.js. Next's default tracing only
+  // copies the node entry, which makes the worker build fail to resolve the
+  // package. Force the whole package (and its deps) into the traced output.
+  outputFileTracingIncludes: {
+    "/**/*": [
+      "./node_modules/@libsql/client/**/*",
+      "./node_modules/@libsql/core/**/*",
+      "./node_modules/@libsql/hrana-client/**/*",
+      "./node_modules/@libsql/isomorphic-ws/**/*",
+    ],
+  },
   turbopack: {
     root: import.meta.dirname,
   },
