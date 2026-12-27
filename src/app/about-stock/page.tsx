@@ -363,15 +363,21 @@ export default function AboutStockPage() {
   const [nepseHist, setNepseHist] = useState<Hist | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [adjustMode, setAdjustMode] = useState<"adj" | "unadj">("adj");
 
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (selected) loadStock(selected, adjustMode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adjustMode]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const sp = new URLSearchParams(window.location.search);
     const s = sp.get("symbol");
-    if (s) { setSelected(s.toUpperCase()); setSymbol(s.toUpperCase()); }
-  }, []);
+    if (s) { setSelected(s.toUpperCase()); setSymbol(s.toUpperCase()); loadStock(s.toUpperCase(), adjustMode); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!selected) return;
@@ -403,7 +409,7 @@ export default function AboutStockPage() {
     return () => { if (searchTimer.current) clearTimeout(searchTimer.current); };
   }, [searchQ]);
 
-  const loadStock = useCallback(async (sym: string) => {
+  const loadStock = useCallback(async (sym: string, adjust: "adj" | "unadj" = "adj") => {
     setSelected(sym);
     setSymbol(sym);
     setLoading(true);
@@ -416,7 +422,7 @@ export default function AboutStockPage() {
     try {
       const [sRes, hRes, fRes, flRes, nRes] = await Promise.all([
         fetch(`/api/security/${encodeURIComponent(sym)}`, { cache: "no-store" }),
-        fetch(`/api/chart/udf/history?symbol=${encodeURIComponent(sym)}&resolution=1D&countback=250`, { cache: "no-store" }),
+        fetch(`/api/chart/udf/history?symbol=${encodeURIComponent(sym)}&resolution=1D&countback=250&adjust=${adjust}`, { cache: "no-store" }),
         fetch(`/api/company-detail/${encodeURIComponent(sym)}`, { cache: "no-store" }),
         fetch(`/api/about-stock/floorsheet?symbol=${encodeURIComponent(sym)}&limit=500`, { cache: "no-store" }),
         fetch(`/api/chart/udf/history?symbol=NEPSE&resolution=1D&countback=250`, { cache: "no-store" }),
@@ -630,7 +636,7 @@ export default function AboutStockPage() {
               <button
                 key={s.symbol}
                 type="button"
-                onClick={() => { loadStock(s.symbol); setSearchQ(s.symbol); setShowSug(false); }}
+                onClick={() => { loadStock(s.symbol, adjustMode); setSearchQ(s.symbol); setShowSug(false); }}
                 className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-surface-2"
               >
                 <span className="font-semibold text-foreground">{s.symbol}</span>
@@ -673,7 +679,15 @@ export default function AboutStockPage() {
             </div>
           </div>
 
-          <div className="mb-3 flex flex-wrap gap-1 rounded-lg border border-border bg-surface p-1">
+          <div className="mb-3 flex flex-wrap items-center gap-1 rounded-lg border border-border bg-surface p-1">
+            <button
+              type="button"
+              onClick={() => setAdjustMode((m) => (m === "adj" ? "unadj" : "adj"))}
+              className={`ml-auto rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${adjustMode === "adj" ? "bg-primary text-white" : "bg-surface-2 text-muted hover:text-foreground"}`}
+              title="Toggle adjusted / unadjusted prices"
+            >
+              {adjustMode === "adj" ? "Adjusted" : "Unadjusted"}
+            </button>
             {TABS.map((t) => (
               <button
                 key={t}
@@ -692,12 +706,12 @@ export default function AboutStockPage() {
                 <Info label="Company" value={securityName} />
                 <Info label="Sector" value={sector} />
                 <Info label="LTP" value={ltp ? ltp.toFixed(2) : "—"} />
-                <Info label="RSI 14" value={fmt(rsiArr[lastIdx])} />
-                <Info label="MFI 14" value={fmt(mfiArr[lastIdx])} />
-                <Info label="CMF 20" value={fmt(cmfArr[lastIdx])} />
-                <Info label="MACD Hist" value={fmt(macdObj.hist[lastIdx])} />
-                <Info label="ATR 14" value={fmt(atrArr[lastIdx])} />
-                <Info label="Stoch %K" value={fmt(stoch.k[lastIdx])} />
+                <BarMetric label="RSI 14" value={rsiArr[lastIdx]} min={0} max={100} />
+                <BarMetric label="MFI 14" value={mfiArr[lastIdx]} min={0} max={100} />
+                <BarMetric label="CMF 20" value={cmfArr[lastIdx]} min={-1} max={1} />
+                <BarMetric label="MACD Hist" value={macdObj.hist[lastIdx]} min={-5} max={5} />
+                <BarMetric label="ATR 14" value={atrArr[lastIdx]} min={0} max={Math.max(1, (atrArr[lastIdx] ?? 1) * 2)} />
+                <BarMetric label="Stoch %K" value={stoch.k[lastIdx]} min={0} max={100} />
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 <Info label="Smart Money Signal" value={signal?.label ?? "—"} />
@@ -1150,6 +1164,24 @@ function Info({ label, value }: { label: string; value: string | number | null |
     <div className="flex items-center justify-between rounded-md bg-surface-2/40 px-2 py-1.5 text-[12px]">
       <span className="text-muted">{label}</span>
       <span className="font-semibold tabular-nums text-foreground">{value ?? "—"}</span>
+    </div>
+  );
+}
+
+// Color-coded horizontal bar for numeric indicators (replaces plain text).
+function BarMetric({ label, value, min = 0, max = 100, color }: { label: string; value: number | null | undefined; min?: number; max?: number; color?: string }) {
+  const v = value != null && Number.isFinite(value) ? (value as number) : null;
+  const pct = v == null ? 0 : Math.max(0, Math.min(100, ((v - min) / ((max - min) || 1)) * 100));
+  const c = color ?? (v == null ? "#94a3b8" : v >= 0 ? "#087443" : "#B42332");
+  return (
+    <div className="rounded-md bg-surface-2/40 px-2 py-1.5 text-[12px]">
+      <div className="mb-1 flex items-center justify-between">
+        <span className="text-muted">{label}</span>
+        <span className="font-semibold tabular-nums text-foreground">{v == null ? "—" : v.toFixed(2)}</span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/60">
+        <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: c }} />
+      </div>
     </div>
   );
 }
