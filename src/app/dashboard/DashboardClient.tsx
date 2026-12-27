@@ -6,6 +6,7 @@ import InstallAppPrompt from "@/components/InstallAppPrompt";
 import TermsBanner from "@/components/TermsBanner";
 import CosmicUniverse from "@/components/cosmic/CosmicUniverse";
 import NepseTradingSummary from "@/components/NepseTradingSummary";
+import SectorHeatmapPanel from "@/components/SectorHeatmapPanel";
 import { readCache, writeCache } from "@/lib/clientCache";
 import { subscribeUnifiedStream } from "@/lib/useMarketStream";
 import type { UniverseStats } from "@/components/cosmic/universeStats";
@@ -741,6 +742,10 @@ function DashboardContent({
 
       {/* Preserved existing trading summary panel */}
       <NepseTradingSummary />
+
+      {/* Sector Heatmap (auto-loaded at bottom of dashboard, no nav entry) */}
+      <SectorHeatmapPanel />
+
       <InstallAppPrompt />
     </div>
   );
