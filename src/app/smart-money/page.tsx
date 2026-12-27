@@ -156,6 +156,36 @@ export default function SmartMoneyPage() {
             </div>
           )}
 
+          {/* HD Flow Bar Chart */}
+          <div className="rounded-lg border p-3" style={{ background: CARD, borderColor: BORDER }}>
+            <div className="text-[11px] font-bold mb-2" style={{ color: NAVY }}>Capital Flow Bars · Top 12 by turnover pressure</div>
+            <div className="space-y-1.5">
+              {[...filteredStocks]
+                .sort((a, b) => (b.buyValue + b.sellValue) - (a.buyValue + a.sellValue))
+                .slice(0, 12)
+                .map((r) => {
+                  const total = r.buyValue + r.sellValue || 1;
+                  const buyPct = (r.buyValue / total) * 100;
+                  const sellPct = (r.sellValue / total) * 100;
+                  return (
+                    <div key={r.symbol} className="flex items-center gap-2">
+                      <span className="w-14 text-[10px] font-semibold" style={{ color: NAVY }}>{r.symbol}</span>
+                      <div className="flex-1 min-w-0 flex h-3 rounded overflow-hidden" style={{ background: SOFT }}>
+                        <div className="h-full transition-all duration-700 ease-out" style={{ width: `${buyPct}%`, background: "#0B7A4B" }} />
+                        <div className="h-full transition-all duration-700 ease-out" style={{ width: `${sellPct}%`, background: "#9B1C2A" }} />
+                      </div>
+                      <span className="w-10 text-right text-[9px] tabular-nums" style={{ color: GREEN }}>{buyPct.toFixed(0)}%</span>
+                      <span className="w-10 text-right text-[9px] tabular-nums" style={{ color: RED }}>{sellPct.toFixed(0)}%</span>
+                    </div>
+                  );
+                })}
+            </div>
+            <div className="mt-2 flex items-center gap-3 text-[9px]" style={{ color: MUTED }}>
+              <span className="flex items-center gap-1"><span className="inline-block w-3 h-2 rounded" style={{ background: "#0B7A4B" }} /> Buy (deep green)</span>
+              <span className="flex items-center gap-1"><span className="inline-block w-3 h-2 rounded" style={{ background: "#9B1C2A" }} /> Sell (deep red)</span>
+            </div>
+          </div>
+
           {/* Top 5 Buying / Selling pressure */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             <div className="rounded-lg border p-3" style={{ background: CARD, borderColor: BORDER }}>
