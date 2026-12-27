@@ -6,7 +6,10 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const dRows = (await queryRows(`SELECT MAX(tradeDate) AS d FROM floorsheet_trades`, [])) as any[];
-    const latestDate = dRows?.[0]?.d ? String(dRows[0].d) : null;
+    const fsDate = dRows?.[0]?.d ? String(dRows[0].d) : null;
+    // Single authoritative date: floorsheet is the binding constraint for turnover.
+    // Use the same date for advancing/declining so sections never disagree.
+    const latestDate = fsDate;
     if (!latestDate) {
       return Response.json({ s: "unavailable", sectors: [], asOf: null, note: "No floorsheet trades available." });
     }
@@ -31,8 +34,8 @@ export async function GET() {
     const ohlcvRows = (await queryRows(
       `SELECT sym.sector AS sector, o.close, o.prev_close
        FROM ohlcv_daily o LEFT JOIN symbols sym ON sym.symbol = o.symbol
-       WHERE o.trade_date = (SELECT MAX(trade_date) FROM ohlcv_daily)`,
-      [],
+       WHERE o.trade_date = ?`,
+      [latestDate],
     )) as any[];
 
     const adv = new Map<string, { up: number; down: number; flat: number }>();
