@@ -49,9 +49,21 @@ export function compute(system: string, bars: Bar[]): Result {
       const atrPct = A14 && close ? (A14 / close) * 100 : null;
       const ranges = bars.slice(-7).map(b => (b.high ?? 0) - (b.low ?? 0));
       const nr7 = ranges.length >= 7 && ranges[ranges.length-1] === Math.min(...ranges);
-      const nr4 = ranges.length >= 4 && ranges.slice(-4).every((r,i,arr) => i===0 || r >= arr[0]) === false ? (ranges[ranges.length-1] === Math.min(...ranges.slice(-4))) : false;
+      const nr4 = ranges.length >= 4 && ranges[ranges.length-1] === Math.min(...ranges.slice(-4));
       const comp = atrPct !== null && atrPct < 2 ? "Compressed" : "Normal";
-      return { metrics: { close, atr14: A14, atrPct, nr4: nr4 ? 1 : 0, nr7: nr7 ? 1 : 0, compression: comp }, signal: nr7 ? "NR7" : (nr4 ? "NR4" : comp), score: nr7 ? 80 : (nr4 ? 70 : 50) };
+      // BBW
+      const win = bars.slice(-20).map(b => b.close ?? 0);
+      const mean = win.length ? win.reduce((a,v)=>a+v,0)/win.length : 0;
+      const sd = win.length ? Math.sqrt(win.reduce((a,v)=>a+(v-mean)**2,0)/win.length) : 0;
+      const bbw = mean ? (4*sd/mean)*100 : null;
+      // contraction score 0-100
+      let score = 0;
+      if (atrPct !== null) { if (atrPct < 1.5) score += 40; else if (atrPct < 2.5) score += 20; else if (atrPct < 4) score += 10; }
+      if (nr7) score += 25;
+      if (nr4) score += 15;
+      if (bbw !== null && bbw < 5) score += 20;
+      const signal = nr7 ? "NR7" : (nr4 ? "NR4" : (comp === "Compressed" ? "Compressed" : "Normal"));
+      return { metrics: { close, atr14: A14, atrPct: atrPct ? Math.round(atrPct*100)/100 : null, bbw: bbw ? Math.round(bbw*100)/100 : null, nr4: nr4 ? 1 : 0, nr7: nr7 ? 1 : 0, compression: comp, contractionScore: score }, signal, score };
     }
     case "structure": {
       // swing highs/lows via 5-bar pivot
