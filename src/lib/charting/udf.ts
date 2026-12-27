@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getDailyBars, oldestBarDate, newestBarDate, findSymbol, getCorporateActions, type BarRow } from "@/lib/charting/store";
+import { getDailyBars, oldestBarDate, newestBarDate, findSymbol, getCorporateActions, getMarketDailyVolume, type BarRow } from "@/lib/charting/store";
 
 import { getIntradayCandles } from "@/lib/db";
 
@@ -497,11 +497,26 @@ export async function buildHistory(
 
     const toDate = new Date((toSec || Math.floor(Date.now() / 1000)) * 1000).toISOString().slice(0, 10);
 
-    const rows: BarRow[] = days
+    let rows: BarRow[] = days
 
       .filter((d) => (useCountback ? true : d.tradeDate >= fromDate) && d.tradeDate <= toDate);
 
     if (rows.length === 0) return { s: "no_data", errmsg: "No index trading data (NEPSE + archive both empty for this window)." };
+
+    // NEPSE INDEX has sparse stored volume. Fill missing volumes from the
+    // total market volume (sum of all stocks' daily volume) so the Volume
+    // pane stays populated and aligned with the candles on every chunk.
+    const isNepseIndex = /nepse/i.test(info.name ?? info.symbol) && /index/i.test(info.name ?? info.symbol);
+    if (isNepseIndex && rows.length) {
+      const minD = rows[0].tradeDate;
+      const maxD = rows[rows.length - 1].tradeDate;
+      const volMap = await getMarketDailyVolume(minD, maxD);
+      rows = rows.map((r) => {
+        if (r.volume != null && Number(r.volume) > 0) return r;
+        const v = volMap.get(r.tradeDate);
+        return v && v > 0 ? { ...r, volume: v } : r;
+      });
+    }
 
     let bars = aggregateDaily(rows, resolution as "1D" | "1W" | "1M");
 

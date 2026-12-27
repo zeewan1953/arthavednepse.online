@@ -537,6 +537,18 @@ export async function getDailyBars(
 
 /** All stored corporate actions for one symbol, oldest first. Used for
  *  adjusted chart prices. Returns [] when the table is absent/empty. */
+/** Total market (all stocks) daily volume per trade date. Used to give the
+ *  NEPSE INDEX a real volume series, since its own stored volume is sparse. */
+export async function getMarketDailyVolume(fromDate?: string, toDate?: string): Promise<Map<string, number>> {
+  const rows = (await query(
+    "SELECT trade_date, COALESCE(SUM(volume), 0) AS v FROM ohlcv_daily WHERE symbol NOT LIKE 'NEPSE%' AND trade_date >= ? AND trade_date <= ? GROUP BY trade_date",
+    [fromDate || "0000-01-01", toDate || "9999-12-31"],
+  )) as any[];
+  const m = new Map<string, number>();
+  for (const r of rows) m.set(String(r.trade_date), Number(r.v) || 0);
+  return m;
+}
+
 export async function getCorporateActions(symbol: string): Promise<
   Array<{ exDate: string; action: string; ratioPct: number | null; cashPerShare: number | null; rightPrice: number | null; factor: number }>
 > {
