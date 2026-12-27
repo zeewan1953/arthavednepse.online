@@ -139,8 +139,8 @@ export default function IndicatorDashboard() {
   const sortArrow = (key: SortKey) => (sort.key === key ? (sort.desc ? " ▼" : " ▲") : "");
 
   return (
-    <section id="indicators" aria-label="Indicator Dashboard" className="rounded-xl border border-border bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+    <section id="indicators" aria-label="Indicator Dashboard" className="rounded-2xl border border-border bg-surface shadow-sm overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 bg-gradient-to-r from-[#EAF1FF] to-transparent">
         <h2 className="text-[13px] font-bold text-foreground">Indicator Dashboard</h2>
         <div className="flex items-center gap-1.5 text-[10px] tabular-nums text-muted">
           <span className="rounded border border-border px-1.5 py-0.5">

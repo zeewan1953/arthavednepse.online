@@ -135,9 +135,9 @@ export default function CandlePatternScreener() {
   };
 
   return (
-    <section aria-label="Candlestick Patterns" className="overflow-hidden rounded-xl border border-border bg-surface">
+    <section aria-label="Candlestick Patterns" className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
       {/* ── Head ── */}
-      <div className="border-b border-border px-3 py-2.5">
+      <div className="border-b border-border px-4 py-3 bg-gradient-to-r from-[#EAF1FF] to-transparent">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[13px] font-bold text-foreground">Candlestick Patterns</h2>
           <div className="flex items-center gap-1.5 text-[10px] tabular-nums text-muted">
