@@ -155,12 +155,12 @@ export default function DataAnalysisPage() {
                 const maxT = Math.max(...(sectorData?.sectors ?? []).map((x) => x.turnover), 1);
                 return (
                   <div key={s.sector} className="flex items-center gap-2">
-                    <span className="w-32 text-[10px] truncate" style={{ color: NAVY }}>{s.sector}</span>
-                    <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: "#F3F7FC" }}>
+                    <span className="w-20 sm:w-32 text-[10px] truncate" style={{ color: NAVY }}>{s.sector}</span>
+                    <div className="flex-1 min-w-0 h-2 rounded-full overflow-hidden" style={{ background: "#F3F7FC" }}>
                       <div className="h-full rounded-full" style={{ width: `${(s.turnover / maxT) * 100}%`, background: "#7952C8" }} />
                     </div>
-                    <span className="w-16 text-right text-[9px] tabular-nums" style={{ color: MUTED }}>{s.turnover.toFixed(0)}</span>
-                    <span className="w-14 text-right text-[9px]" style={{ color: MUTED }}>{s.advancing}↑{s.declining}↓</span>
+                    <span className="w-12 sm:w-16 text-right text-[9px] tabular-nums" style={{ color: MUTED }}>{s.turnover.toFixed(0)}</span>
+                    <span className="w-12 sm:w-14 text-right text-[9px]" style={{ color: MUTED }}>{s.advancing}↑{s.declining}↓</span>
                   </div>
                 );
               })}
