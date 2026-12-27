@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
-import FallbackCandles from "@/components/chart/FallbackCandles";
 import { NepseDatafeed, normalizeSymbol } from "@/lib/tradingview/datafeed";
 import { useMarketStream } from "@/lib/useMarketStream";
 import { getMarketSession, getNPTNow } from "@/lib/market-hours";
@@ -326,13 +325,15 @@ async function focusStoredHistory(chart: TvChart): Promise<{ note: string | null
   const age = Date.now() / 1000 - last;
   const date = new Date(last * 1000).toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });
   const count = times.length;
-  if (age < staleAfter) return { note: null, bars: count };
-  const span = Math.max(step * 60, 7 * 86_400);
+  // Always frame the recent bars so the price axis auto-fits the recent range:
+  // otherwise 5000+ years of history compresses every recent candle to a dot.
+  const span = Math.max(step * 90, 7 * 86_400);
   try {
     chart.setVisibleRange({ from: Math.floor(last - span), to: Math.ceil(last + step * 5) });
   } catch {
     /* the widget may reject a range before it has bars */
   }
+  if (age < staleAfter) return { note: null, bars: count };
   const note = count < 5
     ? `${symbol}: only ${count} stored bar${count === 1 ? "" : "s"} (last ${date}).`
     : `${symbol}: latest stored bar is ${date}. Showing history up to that day.`;
@@ -384,7 +385,6 @@ export default function TradingViewAdvancedChart({
   // NepseDatafeed receives live ticks directly without polling.
   const stream = useMarketStream();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [useFallback, setUseFallback] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState<{ label: string; at: string | null; active: boolean }>({
     label: "Connecting",
@@ -398,7 +398,6 @@ export default function TradingViewAdvancedChart({
   const [srCount, setSrCount] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [dataNote, setDataNote] = useState<string | null>(null);
-  const [fallbackInterval, setFallbackInterval] = useState(initialInterval);
   const [sparseBars, setSparseBars] = useState(false);
   const [rebuildKey, setRebuildKey] = useState(0);
   const [adjustMode, setAdjustMode] = useState<"adj" | "unadj">("adj");
@@ -485,24 +484,13 @@ export default function TradingViewAdvancedChart({
 
     void (async () => {
       try {
-        // `?engine=tv` forces the licensed engine, so it can be tested in a
-        // browser that blocks the probe iframe. Normal visits keep the probe.
-        const forceTv = new URLSearchParams(window.location.search).get("engine") === "tv";
-        if (!forceTv && !(await blobIframeWorks())) {
-          if (disposed) return;
-          window.clearTimeout(timeout);
-          setUseFallback(true);
-          setStatus("ready");
-          return;
-        }
+        // Always start the advanced (licensed) TradingView chart, automatically.
+        // There is no lightweight fallback any more.
         await loadLibrary();
         mark("tv:library-loaded");
         if (disposed || !window.TradingView) return;
 
         const datafeed = new NepseDatafeed(adjustMode);
-        // A phone screen is not wide enough for the drawing toolbar: it takes a
-        // third of the width and leaves too few candles.
-        const narrow = window.matchMedia("(max-width: 767px)").matches;
         const options: Record<string, unknown> = {
           container: host,
           library_path: "/charting_library/",
@@ -518,39 +506,33 @@ export default function TradingViewAdvancedChart({
           // histogram stay clearly visible. Wheel zoom keeps TradingView's
           // normal 2D behaviour and its own min/max limits.
           volumePaneSize: "large",
-          studies: ["Volume@tv-basicstudies"],
           timeScale: {
-            rightOffset: 5,
-            barSpacing: 12,
-            minBarSpacing: 0.5,
-            maxBarSpacing: 80,
+            // No empty bars on the right: volume bars span the full width.
+            rightOffset: 0,
+            barSpacing: 14,
+            minBarSpacing: 1,
+            maxBarSpacing: 40,
           },
           // This library build reads hide_left_toolbar; the older name is kept
           // for other builds.
           hide_left_toolbar: false,
-          hide_side_toolbar: narrow,
+          hide_side_toolbar: false,
+          hide_top_toolbar: false,
           allow_symbol_change: true,
           details: true,
           hotlist: false,
           calendar: false,
           auto_save_delay: 1,
           disabled_features: ["show_news_button"],
-          enabled_features: ["side_toolbar_in_fullscreen_mode", "header_in_fullscreen_mode"],
+          enabled_features: [
+            "side_toolbar_in_fullscreen_mode",
+            "header_in_fullscreen_mode",
+            // Load the engine in a same-origin iframe (sameorigin.html) instead
+            // of a blob: iframe. Some browsers/shells block blob iframes, which
+            // left the chart stuck on "Loading".
+            "iframe_loading_same_origin",
+          ],
           loading_screen: { backgroundColor: "#ffffff", foregroundColor: "#0866E8" },
-          overrides: {
-            "paneProperties.background": "#ffffff",
-            "paneProperties.backgroundType": "solid",
-            "paneProperties.vertGridProperties.color": "#E7EDF5",
-            "paneProperties.horzGridProperties.color": "#E7EDF5",
-            "scalesProperties.textColor": "#526581",
-            "scalesProperties.lineColor": "#DCE6F5",
-            "mainSeriesProperties.candleStyle.upColor": "#0AA64F",
-            "mainSeriesProperties.candleStyle.downColor": "#E53945",
-            "mainSeriesProperties.candleStyle.borderUpColor": "#0AA64F",
-            "mainSeriesProperties.candleStyle.borderDownColor": "#E53945",
-            "mainSeriesProperties.candleStyle.wickUpColor": "#0AA64F",
-            "mainSeriesProperties.candleStyle.wickDownColor": "#E53945",
-          },
         };
 
         widget = new window.TradingView.widget(options);
@@ -571,12 +553,14 @@ export default function TradingViewAdvancedChart({
           }
           setStatus("ready");
           try {
-            chart.setBarSpacing?.(12);
+            chart.setBarSpacing?.(14);
           } catch {
             /* spacing is cosmetic */
           }
-          // Ensure volume is shown in its own pane (separate from price candles).
+          // Volume and OBV live only in their own lower panes (never on the
+          // price pane). has_no_volume:true keeps them off the price pane.
           try { chart.createStudy("Volume", false, false, {}).catch(() => undefined); } catch { /* ignore */ }
+          try { chart.createStudy("On Balance Volume", false, false, {}).catch(() => undefined); } catch { /* ignore */ }
           const refreshNote = () => {
             try {
               setActiveSym(normalizeSymbol(chart.symbol()));
@@ -630,31 +614,6 @@ export default function TradingViewAdvancedChart({
   }, [initialSymbol, initialInterval, rebuildKey, adjustMode]);
 
 
-  if (useFallback) {
-    return (
-      <div className="flex h-[100dvh] min-h-0 flex-1 flex-col bg-white text-[#10264B]">
-        <header className="flex h-[46px] shrink-0 items-center gap-2 border-b border-[#DCE6F5] px-2.5">
-          <a href="/dashboard" className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-sm font-bold text-[#10264B] hover:bg-[#EAF2FF]" aria-label="Back to dashboard">
-            ←
-          </a>
-          <Logo size={24} />
-          <span className="rounded bg-[#EAF2FF] px-2 py-0.5 text-[11px] font-bold text-[#0757C8]">{activeSym}</span>
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            {headerBadge}
-  
-          </div>
-        </header>
-        <div className="relative min-h-0 flex-1">
-          <FallbackCandles
-            symbol={activeSym}
-            interval={fallbackInterval}
-            onIntervalChange={setFallbackInterval}
-          />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex h-[100dvh] min-h-0 flex-1 flex-col bg-white text-[#10264B]">
       <header className="chart-toolbar flex h-[44px] shrink-0 items-center gap-2 border-b border-[#DCE6F5] bg-white px-2">
@@ -689,12 +648,12 @@ export default function TradingViewAdvancedChart({
           </span>
           <button
             type="button"
-            title="On Adjustment Bottom"
+            title="Toggle adjusted / unadjusted prices"
             aria-pressed={adjustMode === "adj"}
             onClick={() => setAdjustMode((m) => (m === "adj" ? "unadj" : "adj"))}
-            className={`grid h-7 px-2 place-items-center rounded-[6px] border text-[10.5px] font-bold ${adjustMode === "adj" ? "border-[#0866E8] bg-[#0866E8] text-white" : "border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"}`}
+            className={`grid h-7 min-w-[96px] place-items-center rounded-[6px] border text-[10.5px] font-bold ${adjustMode === "adj" ? "border-[#0866E8] bg-[#0866E8] text-white" : "border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"}`}
           >
-            On Adjustment Bottom
+            {adjustMode === "adj" ? "Adjusted" : "Unadjusted"}
           </button>
           <button
             type="button"
@@ -738,13 +697,6 @@ export default function TradingViewAdvancedChart({
                 className="rounded-[8px] bg-[#0866E8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0757C8]"
               >
                 Retry Chart
-              </button>
-              <button
-                type="button"
-                onClick={() => setUseFallback(true)}
-                className="rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] px-4 py-2 text-xs font-semibold text-[#10264B] hover:bg-[#EAF2FF]"
-              >
-                Open Lightweight Fallback
               </button>
             </div>
           </div>

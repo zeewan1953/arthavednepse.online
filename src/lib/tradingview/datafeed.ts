@@ -45,6 +45,7 @@ export type TvSymbolInfo = {
   intraday_multipliers: string[];
   volume_precision: number;
   has_no_volume?: boolean;
+  visible_plots_set?: string[];
 };
 
 export type TvMark = {
@@ -258,7 +259,10 @@ export class NepseDatafeed {
         format: "price",
         pricescale: Number(j.pricescale ?? 100),
         minmov: Number(j.minmov ?? 1),
-        has_no_volume: false,
+        // Keep volume data available, but do not draw the built-in volume on
+        // the price pane. Volume is shown only in its own lower pane (the
+        // "Volume" study), so it never mixes with the candles.
+        has_no_volume: true,
         has_intraday: true,
         has_daily: true,
         has_weekly_and_monthly: true,
