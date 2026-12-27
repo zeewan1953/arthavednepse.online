@@ -369,6 +369,14 @@ export const MAIN_NAV: MainNavDef[] = [
     subTabs: [],
   },
   {
+    id: "data-analysis",
+    label: "Data Analysis",
+    href: "/data-analysis",
+    icon: "activity",
+    matchPaths: ["/data-analysis"],
+    subTabs: [],
+  },
+  {
     id: "floorsheet-live",
     label: "Floorsheet Live Today",
     href: "/floorsheet-live",
