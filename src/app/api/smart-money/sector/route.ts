@@ -8,37 +8,67 @@ export async function GET() {
     const dRows = (await queryRows(`SELECT MAX(tradeDate) AS d FROM floorsheet_trades`, [])) as any[];
     const latestDate = dRows?.[0]?.d ? String(dRows[0].d) : null;
     if (!latestDate) {
-      return Response.json({ s: "unavailable", sectors: [], asOf: null });
+      return Response.json({ s: "unavailable", sectors: [], asOf: null, note: "No floorsheet trades available." });
     }
 
+    // Sector turnover = sum of contractAmount per sector (actual traded value).
+    // NOTE: floorsheet_trades records each trade once (stockSymbol, buyerMemberId,
+    // sellerMemberId, contractAmount). We CANNOT attribute a trade to "source sector"
+    // vs "destination sector" because both sides trade the same stock (same sector).
+    // Therefore sector-to-sector capital transfers are NOT computable from this data.
+    // We report sector turnover + advancing/declining counts instead.
     const rows = (await queryRows(
       `SELECT s.sector AS sector,
-         SUM(CASE WHEN f.buyerMemberId IS NOT NULL THEN f.contractAmount ELSE 0 END) AS buyV,
-         SUM(CASE WHEN f.sellerMemberId IS NOT NULL THEN f.contractAmount ELSE 0 END) AS sellV,
+         COALESCE(SUM(f.contractAmount),0) AS turnover,
          COUNT(DISTINCT f.stockSymbol) AS stocks,
-         COUNT(DISTINCT f.buyerMemberId) AS buyBrokers,
-         COUNT(DISTINCT f.sellerMemberId) AS sellBrokers
+         COUNT(*) AS trades
        FROM floorsheet_trades f LEFT JOIN symbols s ON s.symbol = f.stockSymbol
        WHERE f.tradeDate = ? GROUP BY s.sector`,
       [latestDate],
     )) as any[];
 
-    const sectors = rows.map((r) => {
-      const buyV = Number(r.buyV ?? 0);
-      const sellV = Number(r.sellV ?? 0);
-      return {
-        sector: r.sector ? String(r.sector) : "Unknown",
-        buyValue: Number(buyV.toFixed(2)),
-        sellValue: Number(sellV.toFixed(2)),
-        netActivity: Number((buyV - sellV).toFixed(2)),
-        turnover: Number(buyV.toFixed(2)),
-        stocks: Number(r.stocks ?? 0),
-        buyBrokers: Number(r.buyBrokers ?? 0),
-        sellBrokers: Number(r.sellBrokers ?? 0),
-      };
-    }).sort((a, b) => Math.abs(b.netActivity) - Math.abs(a.netActivity));
+    // Advancing/declining per sector from ohlcv_daily on latest date
+    const ohlcvRows = (await queryRows(
+      `SELECT sym.sector AS sector, o.close, o.prev_close
+       FROM ohlcv_daily o LEFT JOIN symbols sym ON sym.symbol = o.symbol
+       WHERE o.trade_date = (SELECT MAX(trade_date) FROM ohlcv_daily)`,
+      [],
+    )) as any[];
 
-    return Response.json({ s: "ok", asOf: latestDate, sectors });
+    const adv = new Map<string, { up: number; down: number; flat: number }>();
+    for (const r of ohlcvRows) {
+      const sec = r.sector ? String(r.sector) : "Unknown";
+      const cur = adv.get(sec) ?? { up: 0, down: 0, flat: 0 };
+      const c = Number(r.close ?? 0); const p = Number(r.prev_close ?? 0);
+      if (c > p) cur.up++; else if (c < p) cur.down++; else cur.flat++;
+      adv.set(sec, cur);
+    }
+
+    const sectors = rows.map((r) => {
+      const sec = r.sector ? String(r.sector) : "Unknown";
+      const a = adv.get(sec) ?? { up: 0, down: 0, flat: 0 };
+      return {
+        sector: sec,
+        turnover: Number(Number(r.turnover ?? 0).toFixed(2)),
+        stocks: Number(r.stocks ?? 0),
+        trades: Number(r.trades ?? 0),
+        advancing: a.up,
+        declining: a.down,
+        unchanged: a.flat,
+        // Estimated pressure: not computed here; labeled separately in UI.
+        netActivity: null,
+        buyValue: null,
+        sellValue: null,
+      };
+    }).sort((a, b) => b.turnover - a.turnover);
+
+    return Response.json({
+      s: "ok",
+      asOf: latestDate,
+      sectors,
+      note: "Sector turnover only. Sector-to-sector capital transfers are not computable from available NEPSE data (no buyer/seller sector attribution).",
+      sectorTransferAvailable: false,
+    });
   } catch (e) {
     return Response.json({ s: "error", error: (e as Error)?.message ?? "Failed" }, { status: 502 });
   }
