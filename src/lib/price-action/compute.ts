@@ -28,7 +28,7 @@ export function compute(system: string, bars: Bar[]): Result {
   const e20 = ema(ib, 20); const e50 = ema(ib, 50); const e200 = ema(ib, 200);
   const r14 = rsi(ib, 14); const a14 = atr(ib, 14); const m = macd(ib);
   const ad = adx(ib, 14); const rc = roc(ib, 12);
-  const lv = last;
+  const lv = (a: any[]) => { const x = last(a); return (x && typeof x === "object" && "value" in x) ? x.value : x; };
 
   const E20 = num(lv(e20)); const E50 = num(lv(e50)); const E200 = num(lv(e200));
   const R14 = num(lv(r14)); const A14 = num(lv(a14));
@@ -118,7 +118,7 @@ export function compute(system: string, bars: Bar[]): Result {
     }
     case "volume-flow": {
       const obvArr = obv(ib); const mfiArr = mfi(ib, 14); const cmfArr = cmf(ib, 20);
-      const OBV = num(last(obvArr)); const MFI = num(last(mfiArr)); const CMF = num(last(cmfArr));
+      const OBV = num(lv(obvArr)); const MFI = num(lv(mfiArr)); const CMF = num(lv(cmfArr));
       const avgVol = vols.slice(-20).reduce((a,b)=>a+b,0)/20;
       const rvol = avgVol ? (vols[n-1] / avgVol) : null;
       const spike = rvol !== null && rvol > 2;
