@@ -5,10 +5,6 @@ import PriceActionChart from "@/components/price-action/PriceActionChart";
 
 const ENGINES = [
   { id: "volatility", name: "Volatility & Contraction", color: "#2878C7" },
-  { id: "orderbook", name: "Order Book Depth", color: "#087B60" },
-  { id: "moneyflow", name: "Money Flow & Rotation", color: "#7952C8" },
-  { id: "volume", name: "Volume Dynamics", color: "#13A6C2" },
-  { id: "breadth", name: "Market Breadth", color: "#E69A35" },
 ];
 
 const TIMEFRAMES = ["Daily", "Weekly", "Monthly"];
@@ -138,71 +134,7 @@ export default function DataAnalysisPage() {
           </div>
         )}
 
-        {engine === "orderbook" && (
-          <div className="rounded-lg border p-6 text-center" style={{ background: CARD, borderColor: BORDER }}>
-            <div className="text-[14px] font-bold mb-2" style={{ color: NAVY }}>Order Book Depth</div>
-            <div className="text-[11px]" style={{ color: MUTED }}>
-              Order-book snapshots are not available in the current NEPSE data source. Bid/ask depth, cumulative liquidity, and spread cannot be shown. To enable this engine, connect an order-book data feed.
-            </div>
-          </div>
-        )}
 
-        {engine === "moneyflow" && (
-          <div className="rounded-lg border p-3" style={{ background: CARD, borderColor: BORDER }}>
-            <div className="text-[12px] font-bold mb-2" style={{ color: NAVY }}>Money Flow & Rotation — Sector Turnover</div>
-            <div className="space-y-1.5">
-              {(sectorData?.sectors ?? []).map((s) => {
-                const maxT = Math.max(...(sectorData?.sectors ?? []).map((x) => x.turnover), 1);
-                return (
-                  <div key={s.sector} className="flex items-center gap-2">
-                    <span className="w-20 sm:w-32 text-[10px] truncate" style={{ color: NAVY }}>{s.sector}</span>
-                    <div className="flex-1 min-w-0 h-2 rounded-full overflow-hidden" style={{ background: "#F3F7FC" }}>
-                      <div className="h-full rounded-full" style={{ width: `${(s.turnover / maxT) * 100}%`, background: "#7952C8" }} />
-                    </div>
-                    <span className="w-12 sm:w-16 text-right text-[9px] tabular-nums" style={{ color: MUTED }}>{s.turnover.toFixed(0)}</span>
-                    <span className="w-12 sm:w-14 text-right text-[9px]" style={{ color: MUTED }}>{s.advancing}↑{s.declining}↓</span>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-2 text-[10px]" style={{ color: MUTED }}>
-              Sector-to-sector capital transfers are not computable from available NEPSE data. Turnover shown only.
-            </div>
-          </div>
-        )}
-
-        {engine === "volume" && (
-          <div className="rounded-lg border p-3" style={{ background: CARD, borderColor: BORDER }}>
-            <div className="text-[12px] font-bold mb-2" style={{ color: NAVY }}>Volume Dynamics — {symbol}</div>
-            <PriceActionChart symbol={symbol} tf={tf} height={360} system="volume-flow" />
-            <div className="mt-2 text-[10px]" style={{ color: MUTED }}>
-              Relative volume, volume spikes, and price-volume relationship from actual OHLCV data.
-            </div>
-          </div>
-        )}
-
-        {engine === "breadth" && (
-          <div className="rounded-lg border p-3" style={{ background: CARD, borderColor: BORDER }}>
-            <div className="text-[12px] font-bold mb-2" style={{ color: NAVY }}>Market Breadth</div>
-            <div className="grid grid-cols-3 gap-2 mb-3">
-              <div className="rounded p-2 text-center" style={{ background: "#E4F6EC" }}>
-                <div className="text-[9px]" style={{ color: MUTED }}>Advancing</div>
-                <div className="text-[16px] font-bold" style={{ color: GREEN }}>{advancing}</div>
-              </div>
-              <div className="rounded p-2 text-center" style={{ background: "#FCEAEC" }}>
-                <div className="text-[9px]" style={{ color: MUTED }}>Declining</div>
-                <div className="text-[16px] font-bold" style={{ color: RED }}>{declining}</div>
-              </div>
-              <div className="rounded p-2 text-center" style={{ background: "#F3F7FC" }}>
-                <div className="text-[9px]" style={{ color: MUTED }}>Unchanged</div>
-                <div className="text-[16px] font-bold" style={{ color: MUTED }}>{(breadth?.rows?.length ?? 0) - advancing - declining}</div>
-              </div>
-            </div>
-            <div className="text-[10px]" style={{ color: MUTED }}>
-              Breadth computed from {breadth?.rows?.length ?? 0} eligible stocks on the latest scan.
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
