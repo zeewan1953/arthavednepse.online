@@ -557,10 +557,12 @@ export default function TradingViewAdvancedChart({
           } catch {
             /* spacing is cosmetic */
           }
-          // Volume and OBV live only in their own lower panes (never on the
-          // price pane). has_no_volume:true keeps them off the price pane.
+          // Volume lives only in its own lower pane (never on the price pane).
+          // has_no_volume:true keeps it off the price pane. (OBV removed per
+          // request; an EMA on the volume pane needs pane targeting that this
+          // library build does not expose, so it is left to be added via the
+          // Indicators dialog if needed.)
           try { chart.createStudy("Volume", false, false, {}).catch(() => undefined); } catch { /* ignore */ }
-          try { chart.createStudy("On Balance Volume", false, false, {}).catch(() => undefined); } catch { /* ignore */ }
           const refreshNote = () => {
             try {
               setActiveSym(normalizeSymbol(chart.symbol()));
