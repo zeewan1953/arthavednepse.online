@@ -4,30 +4,31 @@ import Link from "next/link";
 import PriceActionChart from "@/components/price-action/PriceActionChart";
 
 const SYSTEMS = [
-  { id: "overview", name: "Overview", color: "#245BD1" },
-  { id: "structure", name: "Structure", color: "#078D78" },
-  { id: "smart-money", name: "Smart Money", color: "#7946C5" },
-  { id: "candles", name: "Candles", color: "#C47712" },
-  { id: "zones", name: "Zones", color: "#C02F75" },
-  { id: "volume-flow", name: "Volume & Flow", color: "#087EAF" },
-  { id: "fibonacci", name: "Fibonacci", color: "#5155C6" },
-  { id: "mtf-scanner", name: "MTF & Scanner", color: "#48576D" },
-  { id: "trend-momentum", name: "Trend & Momentum", color: "#087F75" },
-  { id: "breakout-retest", name: "Breakout & Retest", color: "#245BD1" },
-  { id: "chart-patterns", name: "Chart Patterns", color: "#A34C9C" },
-  { id: "wyckoff", name: "Wyckoff", color: "#B46B20" },
-  { id: "market-profile", name: "Market Profile", color: "#1479A7" },
-  { id: "volatility-range", name: "Volatility & Range", color: "#7650B8" },
-  { id: "risk-trade-plan", name: "Risk & Trade Plan", color: "#B43F4C" },
+  { id: "overview", name: "Overview", group: "Structure" },
+  { id: "structure", name: "Market Structure", group: "Structure" },
+  { id: "smart-money", name: "Smart Money", group: "Smart Money" },
+  { id: "candles", name: "Candlestick Patterns", group: "Candlestick & Patterns" },
+  { id: "chart-patterns", name: "Chart Patterns", group: "Candlestick & Patterns" },
+  { id: "breakout-retest", name: "Breakout & Retest", group: "Candlestick & Patterns" },
+  { id: "zones", name: "Support / Resistance", group: "Price Levels & Risk" },
+  { id: "fibonacci", name: "Fibonacci", group: "Price Levels & Risk" },
+  { id: "volatility-range", name: "Volatility", group: "Price Levels & Risk" },
+  { id: "risk-trade-plan", name: "Risk / Reward", group: "Price Levels & Risk" },
+  { id: "volume-flow", name: "Volume Analysis", group: "Volume & Market Profile" },
+  { id: "market-profile", name: "Volume Profile", group: "Volume & Market Profile" },
+  { id: "wyckoff", name: "Wyckoff", group: "Volume & Market Profile" },
+  { id: "trend-momentum", name: "Trend & Momentum", group: "Trend & Momentum" },
+  { id: "mtf-scanner", name: "Multi-Timeframe", group: "Trend & Momentum" },
 ];
 
+const GROUPS = ["Structure", "Smart Money", "Candlestick & Patterns", "Volume & Market Profile", "Trend & Momentum", "Price Levels & Risk"];
 const TIMEFRAMES = ["Daily", "Weekly", "Monthly"];
+const BG = "#F5F7FB", CARD = "#FFFFFF", BLUE = "#3478F6", SOFT = "#EAF1FF", BUY = "#16A477", SELL = "#E45B65", NEUT = "#E5A52B", TEXT = "#182438", MUTED = "#8491A5", BORDER = "#E9EDF4";
 
 type ScanRow = { symbol: string; signal: string; score: number; close?: number; [k: string]: any };
 
 export default function PriceActionPage() {
   const [tf, setTf] = useState("Daily");
-  const [selectedSystem, setSelectedSystem] = useState<string | null>(null);
   const [selectedSymbol, setSelectedSymbol] = useState<string>("NABIL");
   const [search, setSearch] = useState("");
   const [suggestions, setSuggestions] = useState<any[]>([]);
@@ -36,29 +37,23 @@ export default function PriceActionPage() {
   const [scanSystem, setScanSystem] = useState<string>("overview");
   const [matrix, setMatrix] = useState<{ system: string; signal: string; score: number; reason?: string }[]>([]);
   const [matrixLoading, setMatrixLoading] = useState(false);
-  const [tab, setTab] = useState<"discover" | "analysis" | "signals" | "watchlist">("discover");
-  const [watchlist, setWatchlist] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem("pa-watchlist") || "[]"); } catch { return []; }
-  });
+  const [tab, setTab] = useState<"dashboard" | "scanner" | "analysis" | "signals" | "watchlist">("dashboard");
+  const [watchlist, setWatchlist] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("pa-watchlist") || "[]"); } catch { return []; } });
+  const [sigFilter, setSigFilter] = useState("all");
 
-  // stock search autocomplete
   useEffect(() => {
     if (!search.trim()) { setSuggestions([]); return; }
     const ctrl = new AbortController();
     fetch(`/api/stocks?q=${encodeURIComponent(search)}`, { signal: ctrl.signal, credentials: "include" })
-      .then((r) => r.json())
-      .then((j) => setSuggestions((j.data ?? []).slice(0, 8)))
-      .catch(() => {});
+      .then((r) => r.json()).then((j) => setSuggestions((j.data ?? []).slice(0, 8))).catch(() => {});
     return () => ctrl.abort();
   }, [search]);
 
   const runScan = useCallback(async (system: string) => {
-    setScanLoading(true);
-    setScanSystem(system);
+    setScanLoading(true); setScanSystem(system);
     try {
-      const r = await fetch(`/api/price-action/scan?system=${encodeURIComponent(system)}&tf=${encodeURIComponent(tf)}&limit=40`, { credentials: "include" });
-      const j = await r.json();
-      setScanRows(j.rows ?? []);
+      const r = await fetch(`/api/price-action/scan?system=${encodeURIComponent(system)}&tf=${encodeURIComponent(tf)}&limit=60`, { credentials: "include" });
+      const j = await r.json(); setScanRows(j.rows ?? []);
     } catch { setScanRows([]); }
     setScanLoading(false);
   }, [tf]);
@@ -76,8 +71,7 @@ export default function PriceActionPage() {
         if (row) results.push({ system: s.name, signal: row.signal ?? "Neutral", score: row.score ?? 0, reason: row.status ?? row.trend ?? row.pattern ?? undefined });
       } catch {}
     }));
-    setMatrix(results);
-    setMatrixLoading(false);
+    setMatrix(results); setMatrixLoading(false);
   }, [tf]);
 
   useEffect(() => { loadMatrix(selectedSymbol); }, [selectedSymbol, tf, loadMatrix]);
@@ -85,6 +79,13 @@ export default function PriceActionPage() {
   const buyCount = scanRows.filter((r) => /buy|bull/i.test(r.signal)).length;
   const sellCount = scanRows.filter((r) => /sell|bear/i.test(r.signal)).length;
   const neutralCount = scanRows.length - buyCount - sellCount;
+
+  const filteredRows = useMemo(() => {
+    if (sigFilter === "all") return scanRows;
+    if (sigFilter === "buy") return scanRows.filter((r) => /buy|bull/i.test(r.signal));
+    if (sigFilter === "sell") return scanRows.filter((r) => /sell|bear/i.test(r.signal));
+    return scanRows.filter((r) => /neutral/i.test(r.signal));
+  }, [scanRows, sigFilter]);
 
   const toggleWatch = (sym: string) => {
     setWatchlist((prev) => {
@@ -94,236 +95,257 @@ export default function PriceActionPage() {
     });
   };
 
+  const card = "rounded-xl border bg-white p-4 shadow-sm";
+  const kpi = "rounded-xl border bg-white p-3 shadow-sm";
+
   return (
-    <div className="mx-auto max-w-[1400px] px-3 py-4 space-y-3">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-[18px] font-bold text-foreground">Price Action Terminal</h1>
-          <p className="text-[11px] text-muted">Unified NEPSE Price Action · 15 systems · actual data</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-lg border border-border bg-surface p-0.5">
-            {TIMEFRAMES.map((t) => (
-              <button key={t} onClick={() => setTf(t)} className={`rounded-md px-3 py-1 text-[11px] font-semibold ${tf === t ? "bg-primary text-white" : "text-muted hover:text-foreground"}`}>{t}</button>
-            ))}
+    <div className="min-h-screen" style={{ background: BG }}>
+      <div className="mx-auto max-w-[1500px] px-3 py-4 space-y-3">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className="text-[20px] font-bold" style={{ color: TEXT }}>Price Action Terminal</h1>
+            <p className="text-[11px]" style={{ color: MUTED }}>NEPSE · 15 systems · real data</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 rounded-lg border p-0.5" style={{ borderColor: BORDER, background: CARD }}>
+              {TIMEFRAMES.map((t) => (
+                <button key={t} onClick={() => setTf(t)} className="rounded-md px-3 py-1 text-[11px] font-semibold"
+                  style={{ background: tf === t ? BLUE : "transparent", color: tf === t ? "#fff" : MUTED }}>{t}</button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Market overview strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {[
-          { label: "Scanned", value: scanRows.length },
-          { label: "BUY", value: buyCount },
-          { label: "SELL", value: sellCount },
-          { label: "NEUTRAL", value: neutralCount },
-        ].map((k) => (
-          <div key={k.label} className="rounded-lg border border-border bg-surface px-3 py-2">
-            <div className="text-[9px] font-bold uppercase tracking-wider text-muted">{k.label}</div>
-            <div className="text-[14px] font-bold text-foreground">{k.value}</div>
-          </div>
-        ))}
-      </div>
+        {/* Tabs */}
+        <div className="flex gap-1 border-b" style={{ borderColor: BORDER }}>
+          {(["dashboard", "scanner", "analysis", "signals", "watchlist"] as const).map((t) => (
+            <button key={t} onClick={() => setTab(t)} className="px-3 py-2 text-[12px] font-semibold capitalize"
+              style={{ color: tab === t ? BLUE : MUTED, borderBottom: tab === t ? `2px solid ${BLUE}` : "2px solid transparent" }}>{t}</button>
+          ))}
+        </div>
 
-      {/* Search */}
-      <div className="relative">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search stock by symbol or company name…"
-          className="w-full px-3 py-2 text-[12px] rounded-lg border border-border bg-surface text-fg"
-        />
-        {suggestions.length > 0 && (
-          <div className="absolute z-10 mt-1 w-full rounded-lg border border-border bg-surface shadow-lg max-h-48 overflow-y-auto">
-            {suggestions.map((s: any) => (
-              <button
-                key={s.symbol}
-                onClick={() => { setSelectedSymbol(s.symbol); setSearch(""); setSuggestions([]); }}
-                className="w-full text-left px-3 py-1.5 text-[12px] hover:bg-surface2 flex justify-between"
-              >
-                <span className="font-semibold">{s.symbol}</span>
-                <span className="text-muted truncate ml-2">{s.name}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+        {/* Dashboard */}
+        {tab === "dashboard" && (
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {[
+                { label: "Scanned", value: scanRows.length, color: TEXT },
+                { label: "Buy", value: buyCount, color: BUY },
+                { label: "Sell", value: sellCount, color: SELL },
+                { label: "Neutral", value: neutralCount, color: NEUT },
+                { label: "Systems", value: 15, color: BLUE },
+              ].map((k) => (
+                <div key={k.label} className={kpi} style={{ borderColor: BORDER }}>
+                  <div className="text-[9px] font-bold uppercase tracking-wider" style={{ color: MUTED }}>{k.label}</div>
+                  <div className="text-[18px] font-bold" style={{ color: k.color }}>{k.value}</div>
+                </div>
+              ))}
+            </div>
 
-      {/* Bottom nav tabs */}
-      <div className="flex gap-1 border-b border-border">
-        {(["discover", "analysis", "signals", "watchlist"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`px-3 py-1.5 text-[12px] font-semibold capitalize rounded-t ${tab === t ? "bg-surface text-fg border-b-2 border-primary" : "text-muted hover:text-fg"}`}>{t}</button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        {/* Left: strategy panel + scan results */}
-        <div className="lg:col-span-2 space-y-3">
-          {tab === "discover" && (
-            <>
-              <div className="rounded-lg border border-border bg-surface p-3">
-                <div className="text-[11px] font-bold text-muted mb-2">Strategies (click to scan)</div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {SYSTEMS.map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => { setSelectedSystem(s.id); setScanSystem(s.id); }}
-                      className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-[11px] text-left ${scanSystem === s.id ? "border-primary bg-primary/10" : "border-border hover:border-primary/40"}`}
-                    >
-                      <span className="h-2 w-2 rounded-full shrink-0" style={{ background: s.color }} />
-                      <span className="font-semibold truncate">{s.name}</span>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <div className={card} style={{ borderColor: BORDER }}>
+                <div className="text-[12px] font-bold mb-2" style={{ color: TEXT }}>Top Bullish</div>
+                <div className="space-y-1">
+                  {scanRows.filter((r) => /buy|bull/i.test(r.signal)).slice(0, 6).map((r) => (
+                    <button key={r.symbol} onClick={() => { setSelectedSymbol(r.symbol); setTab("analysis"); }}
+                      className="w-full flex justify-between px-2 py-1.5 rounded-lg text-[11px] hover:bg-[#F5F7FB]">
+                      <span className="font-semibold" style={{ color: TEXT }}>{r.symbol}</span>
+                      <span className="font-bold" style={{ color: BUY }}>{r.score}</span>
                     </button>
                   ))}
+                  {buyCount === 0 && <div className="py-4 text-center text-[11px]" style={{ color: MUTED }}>No data</div>}
                 </div>
               </div>
-
-              <div className="rounded-lg border border-border bg-surface p-3">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="text-[11px] font-bold text-muted">
-                    Scan results · {SYSTEMS.find((s) => s.id === scanSystem)?.name} · {scanRows.length} rows
-                  </div>
-                  <button onClick={() => runScan(scanSystem)} className="text-[11px] px-2 py-1 rounded border border-border hover:bg-surface2">Refresh</button>
+              <div className={card} style={{ borderColor: BORDER }}>
+                <div className="text-[12px] font-bold mb-2" style={{ color: TEXT }}>Top Bearish</div>
+                <div className="space-y-1">
+                  {scanRows.filter((r) => /sell|bear/i.test(r.signal)).slice(0, 6).map((r) => (
+                    <button key={r.symbol} onClick={() => { setSelectedSymbol(r.symbol); setTab("analysis"); }}
+                      className="w-full flex justify-between px-2 py-1.5 rounded-lg text-[11px] hover:bg-[#F5F7FB]">
+                      <span className="font-semibold" style={{ color: TEXT }}>{r.symbol}</span>
+                      <span className="font-bold" style={{ color: SELL }}>{r.score}</span>
+                    </button>
+                  ))}
+                  {sellCount === 0 && <div className="py-4 text-center text-[11px]" style={{ color: MUTED }}>No data</div>}
                 </div>
-                {scanLoading && <div className="py-6 text-center text-[12px] text-muted">Scanning…</div>}
-                {!scanLoading && (
-                  <div className="overflow-x-auto rounded border border-border max-h-80">
-                    <table className="w-full text-[11px]">
-                      <thead className="bg-surface2 sticky top-0">
-                        <tr>
-                          <th className="px-2 py-1.5 text-left">Symbol</th>
-                          <th className="px-2 py-1.5 text-left">Signal</th>
-                          <th className="px-2 py-1.5 text-right">Score</th>
-                          <th className="px-2 py-1.5 text-right">Close</th>
-                          <th className="px-2 py-1.5 text-center">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {scanRows.map((r, i) => (
-                          <tr key={i} className="border-t border-border hover:bg-surface2">
-                            <td className="px-2 py-1.5 font-semibold">{r.symbol}</td>
-                            <td className="px-2 py-1.5">
-                              <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${/buy|bull/i.test(r.signal) ? "bg-green-100 text-green-700" : /sell|bear/i.test(r.signal) ? "bg-red-100 text-red-700" : "bg-gray-100 text-gray-600"}`}>{r.signal}</span>
-                            </td>
-                            <td className="px-2 py-1.5 text-right">{r.score}</td>
-                            <td className="px-2 py-1.5 text-right">{r.close ?? "—"}</td>
-                            <td className="px-2 py-1.5 text-center">
-                              <button onClick={() => setSelectedSymbol(r.symbol)} className="text-[10px] px-2 py-0.5 rounded border border-border hover:bg-surface2">Analyze</button>
-                            </td>
-                          </tr>
-                        ))}
-                        {scanRows.length === 0 && <tr><td colSpan={5} className="px-2 py-6 text-center text-muted">No data</td></tr>}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
               </div>
-            </>
-          )}
+            </div>
 
-          {tab === "analysis" && (
-            <div className="rounded-lg border border-border bg-surface p-3 space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="text-[12px] font-bold text-foreground">{selectedSymbol}</span>
-                <button onClick={() => toggleWatch(selectedSymbol)} className="text-[10px] px-2 py-0.5 rounded border border-border hover:bg-surface2">
-                  {watchlist.includes(selectedSymbol) ? "★ Watched" : "☆ Watch"}
-                </button>
+            <div className={card} style={{ borderColor: BORDER }}>
+              <div className="text-[12px] font-bold mb-2" style={{ color: TEXT }}>Analysis Systems</div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                {SYSTEMS.map((s) => (
+                  <button key={s.id} onClick={() => { setScanSystem(s.id); setTab("scanner"); }}
+                    className="flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] text-left hover:bg-[#F5F7FB]"
+                    style={{ borderColor: BORDER }}>
+                    <span className="font-semibold" style={{ color: TEXT }}>{s.name}</span>
+                  </button>
+                ))}
               </div>
-              <PriceActionChart symbol={selectedSymbol} tf={tf} height={360} system={selectedSystem ?? undefined} />
-              <div className="text-[11px] font-bold text-muted">Strategy matrix (all systems)</div>
-              {matrixLoading && <div className="py-4 text-center text-[12px] text-muted">Loading matrix…</div>}
+            </div>
+          </>
+        )}
+
+        {/* Scanner */}
+        {tab === "scanner" && (
+          <div className={card} style={{ borderColor: BORDER }}>
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <select value={scanSystem} onChange={(e) => setScanSystem(e.target.value)}
+                className="h-8 rounded-lg border px-2 text-[11px]" style={{ borderColor: BORDER, background: CARD, color: TEXT }}>
+                {SYSTEMS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+              <div className="flex gap-1 rounded-lg border p-0.5" style={{ borderColor: BORDER, background: "#F5F7FB" }}>
+                {["all", "buy", "sell", "neutral"].map((f) => (
+                  <button key={f} onClick={() => setSigFilter(f)} className="px-2 py-1 text-[10px] font-semibold rounded capitalize"
+                    style={{ background: sigFilter === f ? BLUE : "transparent", color: sigFilter === f ? "#fff" : MUTED }}>{f}</button>
+                ))}
+              </div>
+              <button onClick={() => runScan(scanSystem)} className="ml-auto h-8 px-3 text-[11px] font-semibold rounded-lg text-white" style={{ background: BLUE }}>Refresh</button>
+            </div>
+            {scanLoading && <div className="py-6 text-center text-[12px]" style={{ color: MUTED }}>Scanning…</div>}
+            {!scanLoading && (
+              <div className="overflow-x-auto rounded-lg border" style={{ borderColor: BORDER }}>
+                <table className="w-full text-[11px]">
+                  <thead style={{ background: "#F5F7FB" }}>
+                    <tr>
+                      <th className="px-2 py-2 text-left" style={{ color: MUTED }}>Symbol</th>
+                      <th className="px-2 py-2 text-left" style={{ color: MUTED }}>Signal</th>
+                      <th className="px-2 py-2 text-right" style={{ color: MUTED }}>Score</th>
+                      <th className="px-2 py-2 text-right" style={{ color: MUTED }}>Close</th>
+                      <th className="px-2 py-2 text-center" style={{ color: MUTED }}>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredRows.map((r, i) => (
+                      <tr key={i} style={{ borderBottom: `1px solid ${BORDER}` }}>
+                        <td className="px-2 py-1.5 font-semibold" style={{ color: TEXT }}>{r.symbol}</td>
+                        <td className="px-2 py-1.5">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                            style={{ background: /buy|bull/i.test(r.signal) ? "#E4F6EC" : /sell|bear/i.test(r.signal) ? "#FCEAEC" : "#FFF4E0",
+                              color: /buy|bull/i.test(r.signal) ? BUY : /sell|bear/i.test(r.signal) ? SELL : NEUT }}>{r.signal}</span>
+                        </td>
+                        <td className="px-2 py-1.5 text-right font-bold" style={{ color: TEXT }}>{r.score}</td>
+                        <td className="px-2 py-1.5 text-right" style={{ color: MUTED }}>{r.close ?? "—"}</td>
+                        <td className="px-2 py-1.5 text-center">
+                          <button onClick={() => { setSelectedSymbol(r.symbol); setTab("analysis"); }}
+                            className="text-[10px] px-2 py-0.5 rounded-lg font-semibold text-white" style={{ background: BLUE }}>Analyze</button>
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredRows.length === 0 && <tr><td colSpan={5} className="px-2 py-6 text-center" style={{ color: MUTED }}>No data</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Analysis */}
+        {tab === "analysis" && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="text-[14px] font-bold" style={{ color: TEXT }}>{selectedSymbol}</span>
+              <button onClick={() => toggleWatch(selectedSymbol)} className="text-[10px] px-2 py-1 rounded-lg border font-semibold"
+                style={{ borderColor: BORDER, color: MUTED }}>{watchlist.includes(selectedSymbol) ? "★ Watched" : "☆ Watch"}</button>
+            </div>
+            <div className={card} style={{ borderColor: BORDER }}>
+              <PriceActionChart symbol={selectedSymbol} tf={tf} height={380} system={scanSystem} />
+            </div>
+            <div className={card} style={{ borderColor: BORDER }}>
+              <div className="text-[12px] font-bold mb-2" style={{ color: TEXT }}>Strategy Matrix</div>
+              {matrixLoading && <div className="py-4 text-center text-[12px]" style={{ color: MUTED }}>Loading…</div>}
               {!matrixLoading && (
-                <div className="overflow-x-auto rounded border border-border">
+                <div className="overflow-x-auto rounded-lg border" style={{ borderColor: BORDER }}>
                   <table className="w-full text-[11px]">
-                    <thead className="bg-surface2">
+                    <thead style={{ background: "#F5F7FB" }}>
                       <tr>
-                        <th className="px-2 py-1.5 text-left">Strategy</th>
-                        <th className="px-2 py-1.5 text-left">Signal</th>
-                        <th className="px-2 py-1.5 text-right">Score</th>
-                        <th className="px-2 py-1.5 text-left">Detail</th>
+                        <th className="px-2 py-2 text-left" style={{ color: MUTED }}>Strategy</th>
+                        <th className="px-2 py-2 text-left" style={{ color: MUTED }}>Signal</th>
+                        <th className="px-2 py-2 text-right" style={{ color: MUTED }}>Score</th>
+                        <th className="px-2 py-2 text-left" style={{ color: MUTED }}>Detail</th>
                       </tr>
                     </thead>
                     <tbody>
                       {matrix.map((m, i) => (
-                        <tr key={i} className="border-t border-border">
-                          <td className="px-2 py-1.5 font-semibold">{m.system}</td>
+                        <tr key={i} style={{ borderBottom: `1px solid ${BORDER}` }}>
+                          <td className="px-2 py-1.5 font-semibold" style={{ color: TEXT }}>{m.system}</td>
                           <td className="px-2 py-1.5">
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${/buy|bull/i.test(m.signal) ? "bg-green-100 text-green-700" : /sell|bear/i.test(m.signal) ? "bg-red-100 text-red-700" : "bg-gray-100 text-gray-600"}`}>{m.signal}</span>
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                              style={{ background: /buy|bull/i.test(m.signal) ? "#E4F6EC" : /sell|bear/i.test(m.signal) ? "#FCEAEC" : "#FFF4E0",
+                                color: /buy|bull/i.test(m.signal) ? BUY : /sell|bear/i.test(m.signal) ? SELL : NEUT }}>{m.signal}</span>
                           </td>
-                          <td className="px-2 py-1.5 text-right">{m.score}</td>
-                          <td className="px-2 py-1.5 text-muted truncate max-w-[200px]">{m.reason ?? "—"}</td>
+                          <td className="px-2 py-1.5 text-right font-bold" style={{ color: TEXT }}>{m.score}</td>
+                          <td className="px-2 py-1.5 truncate max-w-[200px]" style={{ color: MUTED }}>{m.reason ?? "—"}</td>
                         </tr>
                       ))}
-                      {matrix.length === 0 && <tr><td colSpan={4} className="px-2 py-6 text-center text-muted">No data</td></tr>}
+                      {matrix.length === 0 && <tr><td colSpan={4} className="px-2 py-6 text-center" style={{ color: MUTED }}>No data</td></tr>}
                     </tbody>
                   </table>
                 </div>
               )}
             </div>
-          )}
+          </div>
+        )}
 
-          {tab === "signals" && (
-            <div className="rounded-lg border border-border bg-surface p-3">
-              <div className="text-[11px] font-bold text-muted mb-2">BUY/SELL signals from current scan</div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <div className="text-[10px] font-bold text-green-700 mb-1">BUY ({buyCount})</div>
-                  <div className="space-y-1 max-h-60 overflow-y-auto">
-                    {scanRows.filter((r) => /buy|bull/i.test(r.signal)).map((r) => (
-                      <button key={r.symbol} onClick={() => setSelectedSymbol(r.symbol)} className="w-full text-left px-2 py-1 rounded border border-border hover:bg-surface2 text-[11px] flex justify-between">
-                        <span className="font-semibold">{r.symbol}</span><span className="text-muted">{r.score}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[10px] font-bold text-red-700 mb-1">SELL ({sellCount})</div>
-                  <div className="space-y-1 max-h-60 overflow-y-auto">
-                    {scanRows.filter((r) => /sell|bear/i.test(r.signal)).map((r) => (
-                      <button key={r.symbol} onClick={() => setSelectedSymbol(r.symbol)} className="w-full text-left px-2 py-1 rounded border border-border hover:bg-surface2 text-[11px] flex justify-between">
-                        <span className="font-semibold">{r.symbol}</span><span className="text-muted">{r.score}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {tab === "watchlist" && (
-            <div className="rounded-lg border border-border bg-surface p-3">
-              <div className="text-[11px] font-bold text-muted mb-2">Watchlist ({watchlist.length})</div>
-              {watchlist.length === 0 && <div className="py-6 text-center text-[12px] text-muted">No stocks in watchlist</div>}
-              <div className="space-y-1">
-                {watchlist.map((sym) => (
-                  <div key={sym} className="flex items-center justify-between px-2 py-1 rounded border border-border">
-                    <button onClick={() => setSelectedSymbol(sym)} className="font-semibold text-[12px]">{sym}</button>
-                    <button onClick={() => toggleWatch(sym)} className="text-[10px] text-muted hover:text-red-600">Remove</button>
-                  </div>
+        {/* Signals */}
+        {tab === "signals" && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className={card} style={{ borderColor: BORDER }}>
+              <div className="text-[12px] font-bold mb-2" style={{ color: BUY }}>BUY ({buyCount})</div>
+              <div className="space-y-1 max-h-72 overflow-y-auto">
+                {scanRows.filter((r) => /buy|bull/i.test(r.signal)).map((r) => (
+                  <button key={r.symbol} onClick={() => { setSelectedSymbol(r.symbol); setTab("analysis"); }}
+                    className="w-full flex justify-between px-2 py-1.5 rounded-lg text-[11px] hover:bg-[#F5F7FB]">
+                    <span className="font-semibold" style={{ color: TEXT }}>{r.symbol}</span>
+                    <span className="font-bold" style={{ color: BUY }}>{r.score}</span>
+                  </button>
                 ))}
               </div>
             </div>
-          )}
-        </div>
+            <div className={card} style={{ borderColor: BORDER }}>
+              <div className="text-[12px] font-bold mb-2" style={{ color: SELL }}>SELL ({sellCount})</div>
+              <div className="space-y-1 max-h-72 overflow-y-auto">
+                {scanRows.filter((r) => /sell|bear/i.test(r.signal)).map((r) => (
+                  <button key={r.symbol} onClick={() => { setSelectedSymbol(r.symbol); setTab("analysis"); }}
+                    className="w-full flex justify-between px-2 py-1.5 rounded-lg text-[11px] hover:bg-[#F5F7FB]">
+                    <span className="font-semibold" style={{ color: TEXT }}>{r.symbol}</span>
+                    <span className="font-bold" style={{ color: SELL }}>{r.score}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
-        {/* Right: system links + selected stock quick */}
-        <div className="space-y-3">
-          <div className="rounded-lg border border-border bg-surface p-3">
-            <div className="text-[11px] font-bold text-muted mb-2">All systems</div>
-            <div className="grid grid-cols-1 gap-1 max-h-72 overflow-y-auto">
-              {SYSTEMS.map((s) => (
-                <Link key={s.id} href={`/price-action/${s.id}`} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface2 text-[11px]">
-                  <span className="h-2 w-2 rounded-full shrink-0" style={{ background: s.color }} />
-                  <span className="font-semibold">{s.name}</span>
-                </Link>
+        {/* Watchlist */}
+        {tab === "watchlist" && (
+          <div className={card} style={{ borderColor: BORDER }}>
+            <div className="text-[12px] font-bold mb-2" style={{ color: TEXT }}>Watchlist ({watchlist.length})</div>
+            {watchlist.length === 0 && <div className="py-6 text-center text-[12px]" style={{ color: MUTED }}>No stocks in watchlist</div>}
+            <div className="space-y-1">
+              {watchlist.map((sym) => (
+                <div key={sym} className="flex items-center justify-between px-2 py-1.5 rounded-lg" style={{ borderBottom: `1px solid ${BORDER}` }}>
+                  <button onClick={() => { setSelectedSymbol(sym); setTab("analysis"); }} className="font-semibold text-[12px]" style={{ color: BLUE }}>{sym}</button>
+                  <button onClick={() => toggleWatch(sym)} className="text-[10px]" style={{ color: MUTED }}>Remove</button>
+                </div>
               ))}
             </div>
           </div>
-          <div className="rounded-lg border border-border bg-surface p-3">
-            <div className="text-[11px] font-bold text-muted mb-2">Selected: {selectedSymbol}</div>
-            <div className="text-[10px] text-muted">Switch tabs to Analysis for full chart & matrix.</div>
+        )}
+
+        {/* Search suggestions dropdown (global) */}
+        {search.trim() && suggestions.length > 0 && (
+          <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-80 rounded-xl border shadow-lg overflow-y-auto max-h-60" style={{ background: CARD, borderColor: BORDER }}>
+            {suggestions.map((s: any) => (
+              <button key={s.symbol} onClick={() => { setSelectedSymbol(s.symbol); setSearch(""); setSuggestions([]); setTab("analysis"); }}
+                className="w-full text-left px-3 py-2 text-[12px] hover:bg-[#F5F7FB] flex justify-between">
+                <span className="font-semibold" style={{ color: TEXT }}>{s.symbol}</span>
+                <span style={{ color: MUTED }} className="truncate ml-2">{s.name}</span>
+              </button>
+            ))}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
