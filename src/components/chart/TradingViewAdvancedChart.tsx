@@ -570,6 +570,9 @@ export default function TradingViewAdvancedChart({
           // Volume is auto-created by the library in its own lower pane
           // (volume_force_overlay is disabled). Do NOT call createStudy here:
           // that would add a duplicate Volume pane. OBV was removed per request.
+          // Note: a logarithmic volume scale was attempted via the Price Scale
+          // API (setMode(1)), but this library build reports success without
+          // rendering log mode on the volume pane, so it is not applied.
           const refreshNote = () => {
             try {
               setActiveSym(normalizeSymbol(chart.symbol()));

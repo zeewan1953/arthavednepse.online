@@ -503,18 +503,22 @@ export async function buildHistory(
 
     if (rows.length === 0) return { s: "no_data", errmsg: "No index trading data (NEPSE + archive both empty for this window)." };
 
-    // NEPSE INDEX has sparse stored volume. Fill missing volumes from the
-    // total market volume (sum of all stocks' daily volume) so the Volume
-    // pane stays populated and aligned with the candles on every chunk.
+    // NEPSE INDEX has sparse, inconsistently-scaled stored volume (a regime
+    // change around Dec 2026 makes recent values ~300x larger than older
+    // ones, compressing the rest of the histogram). Use the total market
+    // volume (sum of all stocks' daily volume) as the single consistent
+    // source wherever it is available, so the series has one uniform scale.
+    // Fall back to stored NEPSE volume only when market data is absent.
     const isNepseIndex = /nepse/i.test(info.name ?? info.symbol) && /index/i.test(info.name ?? info.symbol);
     if (isNepseIndex && rows.length) {
       const minD = rows[0].tradeDate;
       const maxD = rows[rows.length - 1].tradeDate;
       const volMap = await getMarketDailyVolume(minD, maxD);
       rows = rows.map((r) => {
-        if (r.volume != null && Number(r.volume) > 0) return r;
         const v = volMap.get(r.tradeDate);
-        return v && v > 0 ? { ...r, volume: v } : r;
+        if (v && v > 0) return { ...r, volume: v };
+        if (r.volume != null && Number(r.volume) > 0) return r;
+        return r;
       });
     }
 
