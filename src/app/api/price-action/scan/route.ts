@@ -35,7 +35,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const system = url.searchParams.get("system") ?? "overview";
   const tf = url.searchParams.get("tf") ?? "Daily";
-  const limit = Math.min(parseInt(url.searchParams.get("limit") ?? "40", 10) || 40, 80);
+  const limit = Math.min(parseInt(url.searchParams.get("limit") ?? "40", 10) || 40, 700);
   const countback = tf === "Monthly" ? 780 : tf === "Weekly" ? 260 : 120;
   const search = (url.searchParams.get("q") ?? "").toUpperCase();
 
