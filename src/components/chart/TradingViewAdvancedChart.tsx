@@ -523,10 +523,20 @@ export default function TradingViewAdvancedChart({
           hotlist: false,
           calendar: false,
           auto_save_delay: 1,
-          disabled_features: ["show_news_button"],
+          disabled_features: [
+            "show_news_button",
+            // Move the Volume indicator off the price pane and into its own
+            // lower pane. With this disabled, the auto-created Volume indicator
+            // is placed on a separate pane instead of overlaying the candles.
+            "volume_force_overlay",
+          ],
           enabled_features: [
             "side_toolbar_in_fullscreen_mode",
             "header_in_fullscreen_mode",
+            // Make sure the library auto-creates the Volume indicator on chart
+            // init and on symbol/resolution change.
+            "create_volume_indicator_by_default",
+            "create_volume_indicator_by_default_once",
             // Load the engine in a same-origin iframe (sameorigin.html) instead
             // of a blob: iframe. Some browsers/shells block blob iframes, which
             // left the chart stuck on "Loading".
@@ -557,12 +567,9 @@ export default function TradingViewAdvancedChart({
           } catch {
             /* spacing is cosmetic */
           }
-          // Volume lives only in its own lower pane (never on the price pane).
-          // has_no_volume:true keeps it off the price pane. (OBV removed per
-          // request; an EMA on the volume pane needs pane targeting that this
-          // library build does not expose, so it is left to be added via the
-          // Indicators dialog if needed.)
-          try { chart.createStudy("Volume", false, false, {}).catch(() => undefined); } catch { /* ignore */ }
+          // Volume is auto-created by the library in its own lower pane
+          // (volume_force_overlay is disabled). Do NOT call createStudy here:
+          // that would add a duplicate Volume pane. OBV was removed per request.
           const refreshNote = () => {
             try {
               setActiveSym(normalizeSymbol(chart.symbol()));

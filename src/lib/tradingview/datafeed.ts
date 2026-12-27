@@ -259,10 +259,13 @@ export class NepseDatafeed {
         format: "price",
         pricescale: Number(j.pricescale ?? 100),
         minmov: Number(j.minmov ?? 1),
-        // Keep volume data available, but do not draw the built-in volume on
-        // the price pane. Volume is shown only in its own lower pane (the
-        // "Volume" study), so it never mixes with the candles.
-        has_no_volume: true,
+        // Volume data is available and the Volume indicator is created by
+        // default. volume_force_overlay is disabled in the widget, so the
+        // Volume indicator lands in its own lower pane instead of overlaying
+        // the candles. has_no_volume must be false, otherwise the library
+        // treats the symbol as having no volume at all and never draws the
+        // Volume bars.
+        has_no_volume: false,
         has_intraday: true,
         has_daily: true,
         has_weekly_and_monthly: true,
