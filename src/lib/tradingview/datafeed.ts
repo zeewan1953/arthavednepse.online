@@ -294,12 +294,16 @@ export class NepseDatafeed {
     const symbol = normalizeSymbol(symbolInfo.ticker || symbolInfo.name);
     // The first screen needs only the newest candles. Older bars load when the
     // user scrolls, through the from/to range request below.
+    // Load the whole available history into the active buffer on the first
+    // request (no lazy loading / viewport slicing): this keeps price and
+    // volume geometry aligned when the user pans or scrolls, because the
+    // chart no longer fetches and merges partial chunks on the fly.
     const countBack = periodParams.firstDataRequest
-      ? Math.min(periodParams.countBack > 0 ? periodParams.countBack : 150, 150)
+      ? 10000
       : periodParams.countBack > 0
-        // A tiny countBack means the library is filling one edge bar. Return a
-        // full screen of bars so the chart never collapses to a single candle.
-        ? Math.max(periodParams.countBack, 150)
+        // Keep a generous buffer on edge fills so a chunk never collapses to
+        // a single bar (which desyncs the volume pane).
+        ? Math.max(periodParams.countBack, 500)
         : 0;
     // TradingView passes from/to in seconds. Guard against millisecond values.
     const fromSec = periodParams.from > 1e12 ? Math.floor(periodParams.from / 1000) : (periodParams.from || 0);
