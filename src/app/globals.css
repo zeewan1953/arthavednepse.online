@@ -4,7 +4,7 @@
 @source "../components/chart";
 
 /* ============================================================
-   AXION — NEPSE Trading App Color System
+   ARTHAVED NEPSE — Trading App Color System
    Core palette: Blue (trust), Green (growth), Red (danger), Gold (highlight)
    60% Neutral · 30% Primary · 10% Accent
    WCAG AA compliant (4.5:1 min for text)
@@ -26,7 +26,7 @@ input, select, textarea { font-size: 16px; }
   html, body { touch-action: pan-x pan-y; }
 }
 
-/* ── OFFICIAL ACTION NEPSE DESIGN TOKENS (Master Prompt) ──
+/* ── OFFICIAL ARTHAVED NEPSE DESIGN TOKENS (Master Prompt) ──
    Deep Navy + Royal Blue foundation, Emerald profit, Red loss,
    controlled Violet for AI. Existing semantic names (--bg, --surface,
    --fg, --border, --primary, --up, --down ...) are kept and simply
@@ -179,7 +179,7 @@ input, select, textarea { font-size: 16px; }
 }
 
 /* ============================================================
-   DARK MODE — Official ACTION NEPSE tokens (§3)
+   DARK MODE — Official ARTHAVED NEPSE tokens (§3)
    ============================================================ */
 .dark {
   --background: #0B1220;
@@ -320,7 +320,7 @@ input, select, textarea { font-size: 16px; }
   --color-gold: var(--gold);
   --color-gold-bg: var(--gold-bg);
 
-  /* Official ACTION NEPSE tokens (§3/§4) */
+  /* Official ARTHAVED NEPSE tokens (§3/§4) */
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-hover: var(--surface-hover);
   --color-surface-input: var(--surface-input);

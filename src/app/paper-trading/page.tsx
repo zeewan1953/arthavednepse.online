@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { npr, num, pct, compact } from "@/lib/format";
 import { usePoll } from "@/lib/useLive";
+import { getUserId } from "@/lib/user-id";
 import type { LiveMarketData } from "@/lib/types";
 import { Logo } from "@/components/Logo";
 import { VirtualTradeHistory } from "@/components/paper/VirtualTradeHistory";
@@ -79,11 +80,13 @@ function ManualPaperTradingPage() {
 
   const fetchAll = useCallback(async () => {
     try {
+      const uid = getUserId();
+      const hdrs = { "x-user-id": uid };
       const [oRes, pRes, hRes, perfRes] = await Promise.all([
-        fetch("/api/paper-trading/orders?status=PENDING"),
-        fetch("/api/paper-trading/portfolio"),
-        fetch("/api/paper-trading/history"),
-        fetch("/api/paper-trading/performance"),
+        fetch("/api/paper-trading/orders?status=PENDING", { headers: hdrs }),
+        fetch("/api/paper-trading/portfolio", { headers: hdrs }),
+        fetch("/api/paper-trading/history", { headers: hdrs }),
+        fetch("/api/paper-trading/performance", { headers: hdrs }),
       ]);
       if (oRes.ok) setOrders((await oRes.json()).orders ?? []);
       if (pRes.ok) setPortfolio(await pRes.json());
@@ -232,7 +235,7 @@ function ManualPaperTradingPage() {
     if (!qty || qty <= 0 || !Number.isInteger(qty)) { setPlErr("Quantity must be a positive integer"); return; }
     const res = await fetch("/api/paper-trading/orders", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-user-id": getUserId() },
       body: JSON.stringify({ symbol: plSym.toUpperCase(), side: plSide, limitPrice: price, quantity: qty }),
     });
     if (!res.ok) { const err = await res.json(); setPlErr(err.error ?? "Failed"); showToast(err.error ?? "Failed", "err"); return; }
@@ -243,7 +246,7 @@ function ManualPaperTradingPage() {
 
   const handleReset = async () => {
     setResetMsg("");
-    const res = await fetch("/api/paper-trading/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirmation: true }) });
+    const res = await fetch("/api/paper-trading/reset", { method: "POST", headers: { "Content-Type": "application/json", "x-user-id": getUserId() }, body: JSON.stringify({ confirmation: true }) });
     if (!res.ok) { const err = await res.json(); setResetMsg(err.error ?? "Reset failed"); showToast(err.error ?? "Reset failed", "err"); }
     else { setResetMsg("Account reset successfully!"); setResetConfirm(false); showToast("Account reset"); fetchAll(); }
   };

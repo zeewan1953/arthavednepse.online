@@ -17,13 +17,13 @@ const HORIZONS = [1, 3, 5, 10, 20];
 
 function getBaseUrl(): string {
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3002";
+  return process.env.NEXT_PUBLIC_BASE_URL || `http://127.0.0.1:${process.env.PORT || 3000}`;
 }
 
 // ─── Daily Snapshot ─────────────────────────────────────────────────────────
 
-export async function captureDailySnapshot(): Promise<{ inserted: number; date: string }> {
-  const dateStr = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kathmandu" }))
+export async function captureDailySnapshot(dateOverride?: string): Promise<{ inserted: number; date: string }> {
+  const dateStr = dateOverride || new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kathmandu" }))
     .toISOString().slice(0, 10);
   const now = Date.now();
   let inserted = 0;

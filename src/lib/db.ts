@@ -32,8 +32,47 @@ function getDbUrl(): string {
 // Set TURSO_DATABASE_URL (libsql://...) + TURSO_AUTH_TOKEN to use a shared
 // remote DB that BOTH Vercel and GitHub Actions can read/write. Without them,
 // fall back to the local SQLite file (dev / current behavior).
+const PROD_APP_HOST = "nepali-bajar-zeewan1953.aws-ap-south-1.turso.io";
+
+if (process.env.NODE_ENV !== "production" && process.env.TURSO_DATABASE_URL?.includes(PROD_APP_HOST)) {
+  throw new Error(
+    `[DB ISOLATION] TURSO_DATABASE_URL points to the PRODUCTION database in a non-production environment. ` +
+    `Set a separate dev database URL or leave it empty to use local SQLite.`,
+  );
+}
+
 const tursoUrl = process.env.TURSO_DATABASE_URL;
 const tursoToken = process.env.TURSO_AUTH_TOKEN;
+
+// ─── Startup diagnostic (no secrets) ─────────────────────────────────────
+function dbClassification(url: string | undefined): string {
+  if (!url) return "local-sqlite";
+  if (url.includes(PROD_APP_HOST)) return "PRODUCTION";
+  if (url.includes("dev") || url.includes("-dev")) return "development";
+  return "unknown";
+}
+
+const nodeEnv = process.env.NODE_ENV || "development";
+const dbType = tursoUrl ? "turso" : "local-sqlite";
+const classification = dbClassification(tursoUrl);
+console.log(`[DB] env=${nodeEnv} type=${dbType} classification=${classification}`);
+
+// Hard fail: dev/test process must not use production DB
+if (nodeEnv !== "production" && classification === "PRODUCTION") {
+  throw new Error(
+    `[DB ISOLATION] Development process is using PRODUCTION database. ` +
+    `Set TURSO_DATABASE_URL to a dev database or leave empty for local SQLite.`,
+  );
+}
+
+// Clear error when dev credentials are missing in development
+if (nodeEnv !== "production" && !tursoUrl && !process.env.VERCEL) {
+  console.warn(
+    `[DB] No TURSO_DATABASE_URL set — using local SQLite file (data/darisir.db). ` +
+    `This is acceptable for local dev but will not share data with other environments.`,
+  );
+}
+
 export const db = tursoUrl
   ? createClient({ url: tursoUrl, authToken: tursoToken })
   : createClient({ url: getDbUrl() });
@@ -58,6 +97,60 @@ async function migrateSchema(): Promise<void> {
       expiresAt INTEGER NOT NULL,
       createdAt INTEGER NOT NULL DEFAULT 0,
       FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  // Admin tables
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS admin_users (
+      id TEXT PRIMARY KEY,
+      email TEXT UNIQUE NOT NULL,
+      passwordHash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'owner',
+      createdAt INTEGER NOT NULL,
+      lastLogin INTEGER
+    )
+  `);
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      token TEXT PRIMARY KEY,
+      adminId TEXT NOT NULL,
+      expiresAt INTEGER NOT NULL,
+      createdAt INTEGER NOT NULL DEFAULT 0,
+      FOREIGN KEY (adminId) REFERENCES admin_users(id) ON DELETE CASCADE
+    )
+  `);
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS user_permissions (
+      id TEXT PRIMARY KEY,
+      userId TEXT NOT NULL,
+      featureKey TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      updatedAt INTEGER NOT NULL,
+      UNIQUE(userId, featureKey)
+    )
+  `);
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id TEXT PRIMARY KEY,
+      timestamp INTEGER NOT NULL,
+      actorId TEXT NOT NULL,
+      actorRole TEXT NOT NULL,
+      action TEXT NOT NULL,
+      module TEXT NOT NULL,
+      targetUserId TEXT,
+      details TEXT,
+      ip TEXT,
+      success INTEGER NOT NULL DEFAULT 1
+    )
+  `);
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS feature_flags (
+      key TEXT PRIMARY KEY,
+      label TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      updatedAt INTEGER NOT NULL,
+      updatedBy TEXT
     )
   `);
   // Add createdAt column to sessions if missing
@@ -201,9 +294,12 @@ async function migrateSchema(): Promise<void> {
       low REAL NOT NULL DEFAULT 0,
       close REAL NOT NULL DEFAULT 0,
       volume REAL NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'forming',
       PRIMARY KEY (symbol, ts)
     )
   `);
+  // Add status column if missing (migration for existing tables)
+  try { await db.execute("ALTER TABLE intraday_candles ADD COLUMN status TEXT NOT NULL DEFAULT 'forming'"); } catch { /* already exists */ }
   // Add status column for finalized/provisional tracking
   try {
     await db.execute("ALTER TABLE broker_daily_agg ADD COLUMN status TEXT NOT NULL DEFAULT 'provisional'");
@@ -949,6 +1045,33 @@ async function migrateSchema(): Promise<void> {
     await db.execute("CREATE INDEX IF NOT EXISTS idx_cc_posts_tab ON chart_club_posts(tab, createdAt DESC)");
     await db.execute("CREATE INDEX IF NOT EXISTS idx_cc_posts_symbol ON chart_club_posts(symbol, createdAt DESC)");
   } catch { /* indexes may exist */ }
+  // ─── FCM Push: device tokens ─────────────────────────────────────────
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS fcm_tokens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      token TEXT NOT NULL UNIQUE,
+      platform TEXT NOT NULL DEFAULT 'android',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+  `);
+  try { await db.execute("CREATE INDEX IF NOT EXISTS idx_fcm_tokens_user ON fcm_tokens(user_id)"); } catch {}
+  // ─── FCM Push: floorsheet high-volume trade log (dedup) ───────────────
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS floorsheet_push_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      trade_date TEXT NOT NULL,
+      stock_symbol TEXT NOT NULL,
+      trade_order INTEGER NOT NULL DEFAULT 0,
+      contract_qty REAL NOT NULL,
+      notified_at INTEGER NOT NULL,
+      UNIQUE (trade_date, stock_symbol, trade_order)
+    )
+  `);
+  // ─── FCM Push: news notified flag ─────────────────────────────────────
+  try { await db.execute("ALTER TABLE company_news ADD COLUMN notified INTEGER NOT NULL DEFAULT 0"); } catch { /* exists */ }
+  try { await db.execute("ALTER TABLE company_news ADD COLUMN notified_at INTEGER"); } catch { /* exists */ }
 }
 migrateSchema().catch(console.error);
 // ─── Query helpers ───────────────────────────────────────────────────────
@@ -1172,7 +1295,13 @@ export async function saveDailyOhlcv(date: string, rows: Array<{ symbol: string;
   if (!rows.length) return;
   const statements = rows.map((r) => ({
     sql: `INSERT INTO stock_daily_ohlcv(tradeDate, symbol, open, high, low, close, volume, value) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(tradeDate, symbol) DO UPDATE SET open=excluded.open, high=excluded.high, low=excluded.low, close=excluded.close, volume=excluded.volume, value=excluded.value`,
+          ON CONFLICT(tradeDate, symbol) DO UPDATE SET
+            open=CASE WHEN stock_daily_ohlcv.open > 0 THEN stock_daily_ohlcv.open ELSE excluded.open END,
+            high=max(stock_daily_ohlcv.high, excluded.high),
+            low=CASE WHEN stock_daily_ohlcv.low > 0 THEN min(stock_daily_ohlcv.low, excluded.low) ELSE excluded.low END,
+            close=excluded.close,
+            volume=max(stock_daily_ohlcv.volume, excluded.volume),
+            value=excluded.value`,
     args: [date, r.symbol, r.open, r.high, r.low, r.close, r.volume, r.value],
   }));
   await db.batch(statements, "write");
@@ -1212,12 +1341,80 @@ export async function saveDailyIndex(date: string, rows: IndexDailyInput[]): Pro
     sql: `INSERT INTO index_daily(indexName, tradeDate, open, high, low, close, change, perChange, volume)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(indexName, tradeDate) DO UPDATE SET
-            open=excluded.open, high=excluded.high, low=excluded.low, close=excluded.close,
+            open=CASE WHEN excluded.open > 0 THEN excluded.open ELSE index_daily.open END,
+            high=excluded.high, low=excluded.low, close=excluded.close,
             change=excluded.change, perChange=excluded.perChange, volume=excluded.volume`,
     args: [r.indexName, date, r.open, r.high, r.low, r.close, r.change, r.perChange, r.volume],
   }));
   await db.batch(statements, "write");
   return rows.length;
+}
+/**
+ * First real intraday price of one NPT trade date, per index symbol, keyed by
+ * normalizeIndexKey so "NEPSE Index" and "NEPSE INDEX" match.
+ * The index feeds have no open field; the session's first minute is the open.
+ */
+export async function getIndexFirstOpens(date: string): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const start = Math.floor(Date.parse(`${date}T00:00:00+05:45`) / 1000);
+  if (!Number.isFinite(start)) return out;
+  const { normalizeIndexKey } = await import("@/lib/charting/intraday-integrity");
+  try {
+    // One row per symbol: its first stored minute of that day. No name filter,
+    // so indices whose chart name has no "INDEX" word are included too.
+    const r = await db.execute({
+      sql: `SELECT ic.symbol AS symbol, ic.open AS open
+            FROM intraday_candles ic
+            WHERE ic.ts >= ? AND ic.ts < ?
+              AND ic.ts = (SELECT MIN(x.ts) FROM intraday_candles x
+                           WHERE x.symbol = ic.symbol AND x.ts >= ? AND x.ts < ?)`,
+      args: [start, start + 86_400, start, start + 86_400],
+    });
+    for (const row of r.rows) {
+      const key = normalizeIndexKey(String(row.symbol));
+      const open = Number(row.open);
+      if (!out.has(key) && Number.isFinite(open) && open > 0) out.set(key, open);
+    }
+  } catch {
+    /* no intraday rows yet */
+  }
+  return out;
+}
+
+/**
+ * Fill index_daily.open where it was stored as 0 with the day's real first
+ * minute open. Only empty values are touched; a saved open is never changed.
+ */
+export async function repairIndexDailyOpens(days = 20): Promise<number> {
+  const { normalizeIndexKey } = await import("@/lib/charting/intraday-integrity");
+  try {
+    const bad = await db.execute({
+      sql: `SELECT indexName, tradeDate FROM index_daily
+            WHERE (open IS NULL OR open <= 0) AND tradeDate >= date('now', ?)
+            ORDER BY tradeDate DESC`,
+      args: [`-${Math.max(1, days)} days`],
+    });
+    if (!bad.rows.length) return 0;
+    const dates = [...new Set(bad.rows.map((r) => String(r.tradeDate)))];
+    const opensByDate = new Map<string, Map<string, number>>();
+    for (const d of dates) opensByDate.set(d, await getIndexFirstOpens(d));
+    let fixed = 0;
+    for (const row of bad.rows) {
+      const tradeDate = String(row.tradeDate);
+      const indexName = String(row.indexName);
+      const open = opensByDate.get(tradeDate)?.get(normalizeIndexKey(indexName));
+      if (!(open && open > 0)) continue;
+      await db.execute({
+        sql: `UPDATE index_daily SET open = ?
+              WHERE indexName = ? AND tradeDate = ? AND (open IS NULL OR open <= 0)`,
+        args: [open, indexName, tradeDate],
+      });
+      fixed++;
+    }
+    return fixed;
+  } catch {
+    return 0;
+  }
 }
 export type IndexDailyRow = {
   tradeDate: string;
@@ -1419,16 +1616,13 @@ export function isRealSessionMinute(tsSec: number): boolean {
 // pin a wrong early volume forever and is gone; completion is decided by
 // "known positive volume stays", so refreshes never change a completed
 // candle's volume.
-const INTRADAY_UPSERT = `INSERT INTO intraday_candles(symbol, ts, open, high, low, close, volume)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
+const INTRADAY_UPSERT = `INSERT INTO intraday_candles(symbol, ts, open, high, low, close, volume, status)
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'forming')
           ON CONFLICT(symbol, ts) DO UPDATE SET
             open=intraday_candles.open, high=max(intraday_candles.high, excluded.high),
             low=min(intraday_candles.low, excluded.low), close=excluded.close,
-            volume=CASE
-              WHEN excluded.volume > 0 AND intraday_candles.volume > 0
-                THEN intraday_candles.volume
-              ELSE max(intraday_candles.volume, excluded.volume)
-            END`;
+            volume=max(intraday_candles.volume, excluded.volume)
+          WHERE intraday_candles.status != 'finalized'`;
 
 export async function saveIntradayCandles(symbol: string, candles: IntradayCandle[]): Promise<void> {
   candles = candles.filter((c) => isRealSessionMinute(c.ts));
@@ -1447,6 +1641,24 @@ export async function saveIntradayCandlesBatch(rows: Array<{ symbol: string; can
     args: [r.symbol, r.candle.ts, r.candle.open, r.candle.high, r.candle.low, r.candle.close, r.candle.volume ?? 0],
   }));
   await db.batch(statements, "write");
+}
+/**
+ * Lock closed candles: once a minute bucket has ended and its grace period has
+ * passed, mark it 'finalized'. Finalized rows are never changed by
+ * saveIntradayCandles(Batch) (the upsert has `WHERE status != 'finalized'`).
+ * Runs on every accumulate tick; a repeat call is a cheap no-op.
+ */
+export async function finalizeClosedIntradayCandles(graceMinutes = 3): Promise<number> {
+  const cutoff = Math.floor(Date.now() / 1000 / 60) * 60 - graceMinutes * 60;
+  try {
+    const r = await db.execute({
+      sql: "UPDATE intraday_candles SET status = 'finalized' WHERE status = 'forming' AND ts < ?",
+      args: [cutoff],
+    });
+    return Number(r.rowsAffected ?? 0);
+  } catch {
+    return 0;
+  }
 }
 export async function getIntradayCandles(symbol: string, from?: number, to?: number, limit = 500): Promise<IntradayCandle[]> {
   let sql = "SELECT ts, open, high, low, close, volume FROM intraday_candles WHERE symbol = ?";

@@ -1,15 +1,31 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"main": ".open-next/worker.js",
+	"main": "./worker.ts",
 	"name": "arthavednepse",
 	"compatibility_date": "2026-12-23",
 	"compatibility_flags": [
 		"nodejs_compat",
 		"global_fetch_strictly_public"
 	],
+	"vars": {
+		"NEXT_PUBLIC_BASE_URL": "https://arthavednepse.online",
+		"LIVEKIT_URL": "wss://arthaved-sjttconz.livekit.cloud",
+		"LIVEKIT_API_KEY": "APIsepLLA3N3tAH",
+		"LIVEKIT_API_SECRET": "REPLACE_WITH_WRANGLER_SECRET"
+	},
 	"assets": {
 		"directory": ".open-next/assets",
 		"binding": "ASSETS"
+	},
+	"triggers": {
+		// UTC times. 09:25 UTC = 15:10 NPT (after market close).
+		"crons": [
+			"*/2 5-9 * * 1-5",
+			"*/5 5-9 * * 1-5",
+			"25 9 * * 1-5",
+			"0 13 * * 1-5",
+			"30 2 * * 1-5"
+		]
 	},
 	"services": [
 		{

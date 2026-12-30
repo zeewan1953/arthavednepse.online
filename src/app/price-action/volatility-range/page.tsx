@@ -8,7 +8,7 @@ const TIMEFRAMES = ["Daily", "Weekly", "Monthly"];
 
 export default function VolatilityRangePage() {
   const [tf, setTf] = useState("Daily");
-  const [symbol, setSymbol] = useState("NABIL");
+  const [symbol, setSymbol] = useState("ADBL");
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);

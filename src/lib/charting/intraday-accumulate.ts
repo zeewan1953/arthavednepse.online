@@ -5,10 +5,13 @@ import { isRealSessionMinute, saveIntradayCandlesBatch } from "@/lib/db";
 
 
 import { aggregateIntraday } from "@/lib/charting/udf";
+import { nptDayKey } from "@/lib/charting/intraday-calendar";
+import { isNepseTradingDay } from "@/lib/charting/calendar";
 
 import { listStockSymbols, listIndexSymbols } from "@/lib/charting/store";
+import { normalizeIndexSymbol } from "@/lib/charting/intraday-points";
 
-import { fetchShareHubCompanyTicks, fetchShareHubIndexCandles } from "@/lib/dual-source";
+import { fetchShareHubCompanyTicks, fetchShareHubIndexCandles, fetchNepseLive, fetchNepseIndices } from "@/lib/dual-source";
 
 /**
 
@@ -59,6 +62,8 @@ export type AccumulateResult = {
   indexCandles: number;
 
   errors: number;
+  /** true when another run was active, or the day cannot hold a candle */
+  skipped?: boolean;
 
 };
 
@@ -118,7 +123,26 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 
 }
 
+const accumulateGuard = globalThis as typeof globalThis & { __nepseAccumulateRunning?: boolean };
+
+/**
+ * One run at a time. The market-hours cron and the live sync tick can call
+ * this together; two full sessions at once would only slow both down.
+ * Outside a trading day nothing can be collected.
+ */
 export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
+  const empty: AccumulateResult = { symbols: 0, candles: 0, indexSymbols: 0, indexCandles: 0, errors: 0, skipped: true };
+  if (accumulateGuard.__nepseAccumulateRunning) return empty;
+  if (!isNepseTradingDay(nptDayKey(Math.floor(Date.now() / 1000)))) return empty;
+  accumulateGuard.__nepseAccumulateRunning = true;
+  try {
+    return await accumulateInner();
+  } finally {
+    accumulateGuard.__nepseAccumulateRunning = false;
+  }
+}
+
+async function accumulateInner(): Promise<AccumulateResult> {
 
   const result: AccumulateResult = { symbols: 0, candles: 0, indexSymbols: 0, indexCandles: 0, errors: 0 };
 
@@ -160,7 +184,7 @@ export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
 
     result.indexCandles += r.bars.length;
 
-    for (const b of r.bars) idxRows.push({ symbol: r.sym, candle: { ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v } });
+    for (const b of r.bars) idxRows.push({ symbol: normalizeIndexSymbol(r.sym), candle: { ts: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v } });
 
   }
 
@@ -186,7 +210,7 @@ export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
 
           if (!isRealSessionMinute(c.ts)) continue;
 
-          idxRows.push({ symbol: chart, candle: { ts: c.ts, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume } });
+          idxRows.push({ symbol: normalizeIndexSymbol(chart), candle: { ts: c.ts, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume } });
 
         }
 
@@ -206,11 +230,55 @@ export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
 
   }
 
+  // 1b) Index fallback: when ShareHub index candles are empty, use the real
+  //     NEPSE direct index value for the current minute. Price is real; the
+  //     minute's volume is unknown (null), never invented.
+  const idxMissing = INDEX_PAIRS.filter((p) => !idxRows.some((r) => r.symbol === p.chart));
+  if (idxMissing.length) {
+    const minute = Math.floor(Date.now() / 1000 / 60) * 60;
+    if (isRealSessionMinute(minute)) {
+      try {
+        const idx = await fetchNepseIndices();
+        const rows = [
+          idx.main ? { name: "NEPSE INDEX", current: idx.main.current, high: idx.main.high, low: idx.main.low } : null,
+          ...idx.subs.map((s) => ({ name: s.name.toUpperCase(), current: s.current, high: s.high, low: s.low })),
+        ].filter(Boolean) as Array<{ name: string; current: number; high: number; low: number }>;
+        for (const r of rows) {
+          if (!(r.current > 0)) continue;
+          const chart = INDEX_PAIRS.find((p) => p.chart === r.name)?.chart ?? null;
+          if (!chart || !idxMissing.some((p) => p.chart === chart)) continue;
+          idxRows.push({
+            symbol: normalizeIndexSymbol(chart),
+            candle: {
+              ts: minute,
+              open: r.current,
+              high: r.high > 0 ? Math.max(r.high, r.current) : r.current,
+              low: r.low > 0 ? Math.min(r.low, r.current) : r.current,
+              close: r.current,
+              volume: null,
+            },
+          });
+          result.indexSymbols++;
+          result.indexCandles++;
+        }
+      } catch { /* the index fallback is best effort */ }
+    }
+  }
+
   // 2) Every stock's security graph (bounded concurrency, real ticks only).
 
   const stocks = await listStockSymbols().catch(() => [] as Array<{ symbol: string }>);
 
   const syms = stocks.map((s) => s.symbol.toUpperCase());
+
+  // Stick fallback: when a symbol's tick source is empty for this run, the
+  // official NEPSE direct board still gives its real last traded price. One
+  // candle for the current minute is written with that price; its volume stays
+  // unknown (null). The chart therefore keeps moving on a dead tick source.
+  const board = await fetchNepseLive().catch(() => []);
+  const boardBy = new Map(board.filter((r) => r.ltp > 0).map((r) => [r.symbol, r]));
+  const boardMinute = Math.floor(Date.now() / 1000 / 60) * 60;
+  const boardMinuteOk = isRealSessionMinute(boardMinute);
 
   const fetched = await mapLimit(syms, 6, async (sym) => {
 
@@ -238,6 +306,14 @@ export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
 
         return { sym, bars: oneMin };
 
+      }
+
+      const fb = boardBy.get(sym);
+      if (fb && boardMinuteOk) {
+        return {
+          sym,
+          bars: [{ t: boardMinute, o: fb.ltp, h: fb.ltp, l: fb.ltp, c: fb.ltp, v: null }],
+        };
       }
 
       return { sym, bars: [] as ReturnType<typeof aggregateIntraday> };
@@ -281,6 +357,12 @@ export async function accumulateTodayIntraday(): Promise<AccumulateResult> {
     }
 
   }
+
+  // Lock older candles so they can never be overwritten by a later tick.
+  try {
+    const { finalizeClosedIntradayCandles } = await import("@/lib/db");
+    await finalizeClosedIntradayCandles();
+  } catch { /* best effort */ }
 
   return result;
 

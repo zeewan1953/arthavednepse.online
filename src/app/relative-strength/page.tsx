@@ -15,8 +15,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { isNepseRegularSession } from "@/lib/market-hours";
 
-const RS_CACHE_KEY = "ax-rs-cache-v1";
-const RS_CACHE_MAX_AGE = 60 * 60_000; // refresh at most once per hour
+const RS_CACHE_KEY = "ax-rs-cache-v2";
+const RS_CACHE_MAX_AGE = 5 * 60_000; // auto-refresh every 5 minutes
 type CachedRs = { at: number; data: RsResp };
 
 type RsRow = {
@@ -120,7 +120,6 @@ export default function RelativeStrengthPage() {
   useEffect(() => {
     // 1) Show cached data instantly.
     let hadCache = false;
-    let fresh = false;
     try {
       const raw = localStorage.getItem(RS_CACHE_KEY);
       const c = raw ? (JSON.parse(raw) as CachedRs) : null;
@@ -128,20 +127,19 @@ export default function RelativeStrengthPage() {
         setResp(c.data);
         setLoading(false);
         hadCache = true;
-        fresh = Date.now() - c.at < RS_CACHE_MAX_AGE;
       }
     } catch { /* corrupt cache -> ignore */ }
-    // 2) Only fetch when the cache is older than one hour (or missing).
-    if (!fresh) load(hadCache);
+    // 2) Always fetch fresh data on mount (background if cached).
+    load(hadCache);
   }, [load]);
 
-  // Auto-refresh once per hour while the market is open.
+  // Auto-refresh periodically, even outside market hours, so a tab left open
+  // does not keep showing stale bars. Faster while the market is open.
   useEffect(() => {
     const id = setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      if (!isNepseRegularSession()) return;
       load(true);
-    }, RS_CACHE_MAX_AGE);
+    }, isNepseRegularSession() ? RS_CACHE_MAX_AGE : RS_CACHE_MAX_AGE * 2);
     return () => clearInterval(id);
   }, [load]);
 
@@ -221,6 +219,13 @@ export default function RelativeStrengthPage() {
             placeholder="Search symbol or company..."
             className="h-7 w-44 rounded border border-border bg-background px-2 text-[10px] outline-none focus:border-primary"
           />
+          <button
+            onClick={() => load()}
+            className="h-7 rounded border border-border bg-surface px-2 text-[10px] font-semibold hover:bg-surface-2"
+            title="Refresh relative strength data"
+          >
+            ↻ Refresh
+          </button>
           <select
             value={sector}
             onChange={(e) => { setSector(e.target.value); setPage(0); }}
@@ -247,12 +252,7 @@ export default function RelativeStrengthPage() {
               </button>
             ))}
           </div>
-          <button
-            onClick={() => load()}
-            className="ml-auto rounded border border-border px-2 py-1 text-[10px] font-semibold text-muted hover:text-foreground"
-          >
-            Refresh
-          </button>
+
         </div>
       </div>
 

@@ -43,8 +43,8 @@ export type GlassCandleOptions = CustomSeriesOptions & {
 };
 
 const FALLBACK: GlassCandleOptions = {
-  upColor: "#087A50",
-  downColor: "#C62828",
+  upColor: "#00FF00",
+  downColor: "#FF0033",
   dark: false,
   color: "#087A50",
   visible: true,

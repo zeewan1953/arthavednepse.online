@@ -29,12 +29,13 @@ type ScanRow = { symbol: string; signal: string; score: number; close?: number; 
 
 export default function PriceActionPage() {
   const [tf, setTf] = useState("Daily");
-  const [selectedSymbol, setSelectedSymbol] = useState<string>("NABIL");
+  const [selectedSymbol, setSelectedSymbol] = useState<string>("ADBL");
   const [search, setSearch] = useState("");
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [scanRows, setScanRows] = useState<ScanRow[]>([]);
   const [scanLoading, setScanLoading] = useState(false);
   const [scanSystem, setScanSystem] = useState<string>("overview");
+  const [lastUpdated, setLastUpdated] = useState<string>("");
   const [matrix, setMatrix] = useState<{ system: string; signal: string; score: number; reason?: string }[]>([]);
   const [matrixLoading, setMatrixLoading] = useState(false);
   const [tab, setTab] = useState<"dashboard" | "scanner" | "analysis" | "signals" | "watchlist">("dashboard");
@@ -52,20 +53,26 @@ export default function PriceActionPage() {
   const runScan = useCallback(async (system: string) => {
     setScanLoading(true); setScanSystem(system);
     try {
-      const r = await fetch(`/api/price-action/scan?system=${encodeURIComponent(system)}&tf=${encodeURIComponent(tf)}&limit=60`, { credentials: "include" });
+      const r = await fetch(`/api/price-action/scan?system=${encodeURIComponent(system)}&tf=${encodeURIComponent(tf)}&limit=700`, { credentials: "include", cache: "no-store" });
       const j = await r.json(); setScanRows(j.rows ?? []);
+      setLastUpdated(new Date().toLocaleTimeString());
     } catch { setScanRows([]); }
     setScanLoading(false);
   }, [tf]);
 
   useEffect(() => { runScan(scanSystem); }, [scanSystem, tf, runScan]);
+  // Auto-refresh scan every 60s so Price Action Terminal stays live.
+  useEffect(() => {
+    const id = setInterval(() => { runScan(scanSystem); }, 60_000);
+    return () => clearInterval(id);
+  }, [scanSystem, runScan]);
 
   const loadMatrix = useCallback(async (symbol: string) => {
     setMatrixLoading(true);
     const results: { system: string; signal: string; score: number; reason?: string }[] = [];
     await Promise.all(SYSTEMS.map(async (s) => {
       try {
-        const r = await fetch(`/api/price-action/scan?system=${encodeURIComponent(s.id)}&tf=${encodeURIComponent(tf)}&limit=80&q=${encodeURIComponent(symbol)}`, { credentials: "include" });
+        const r = await fetch(`/api/price-action/scan?system=${encodeURIComponent(s.id)}&tf=${encodeURIComponent(tf)}&limit=700&q=${encodeURIComponent(symbol)}`, { credentials: "include" });
         const j = await r.json();
         const row = (j.rows ?? []).find((x: any) => x.symbol === symbol);
         if (row) results.push({ system: s.name, signal: row.signal ?? "Neutral", score: row.score ?? 0, reason: row.status ?? row.trend ?? row.pattern ?? undefined });
@@ -105,7 +112,7 @@ export default function PriceActionPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-[20px] font-bold" style={{ color: TEXT }}>Price Action Terminal</h1>
-            <p className="text-[11px]" style={{ color: MUTED }}>NEPSE · 15 systems · real data</p>
+            <p className="text-[11px]" style={{ color: MUTED }}>NEPSE · 15 systems · real data · Updated: {lastUpdated || "loading…"}</p>
           </div>
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1 rounded-lg border p-0.5" style={{ borderColor: BORDER, background: CARD }}>

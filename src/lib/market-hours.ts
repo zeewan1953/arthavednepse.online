@@ -140,10 +140,10 @@ export function getMarketSession(nptDate?: Date): "pre-open" | "open" | "closed"
   const m = npt.getMinutes();
   const mins = h * 60 + m;
 
-  // Pre-open / collection window: 10:40 (640) to 11:00 (660) NPT.
-  // Collection and market-watch start at 10:40; no candle forms until
-  // the regular session opens at 11:00.
-  if (mins >= 640 && mins < 660) return "pre-open";
+    // Pre-open window: 10:30 (630) to 11:00 (660) NPT (official NEPSE 2026).
+  // Order entry 10:30-10:45, matching 10:45-11:00. No candle forms until
+  // the regular session opens at 11:00.
+  if (mins >= 630 && mins < 660) return "pre-open";
 
   // Regular: 11:00 (660) to 15:00 (900)
   if (mins >= 660 && mins < 900) return "open";

@@ -22,7 +22,8 @@ export type NavIconKey =
   | "activity"
   | "sparkles"
   | "shield"
-  | "bell";
+  | "bell"
+  | "connect";
 
 export type SubTabDef = {
   id: string;
@@ -52,64 +53,6 @@ export type MainNavDef = {
  * horizontal sub-section tabs. Uses ONLY real existing application routes.
  */
 export const MAIN_NAV: MainNavDef[] = [
-  {
-    id: "dashboard",
-    label: "Dashboard",
-    href: "/dashboard",
-    icon: "dashboard",
-    matchPaths: ["/dashboard", "/"],
-    subTabs: [
-      {
-        id: "overview",
-        label: "Dashboard",
-        href: "/dashboard",
-        icon: "dashboard",
-        match: { path: "/dashboard", queryKey: "view", queryValue: "", defaultWhenMissing: true },
-      },
-      {
-        id: "market-overview",
-        label: "Market Overview",
-        href: "/market",
-        icon: "market",
-        match: { path: "/market" },
-      },
-      {
-        id: "top-gainers",
-        label: "Top Gainers",
-        href: "/dashboard?focus=gainers",
-        icon: "trendUp",
-        match: { path: "/dashboard", queryKey: "focus", queryValue: "gainers" },
-      },
-      {
-        id: "top-losers",
-        label: "Top Losers",
-        href: "/dashboard?focus=losers",
-        icon: "trendDown",
-        match: { path: "/dashboard", queryKey: "focus", queryValue: "losers" },
-      },
-      {
-        id: "sectors",
-        label: "Sector Analysis",
-        href: "/sectors",
-        icon: "layers",
-        match: { path: "/sectors" },
-      },
-      {
-        id: "index-chart",
-        label: "Index Chart",
-        href: "/chart?symbol=NEPSE",
-        icon: "chart",
-        match: { path: "/chart" },
-      },
-      {
-        id: "universe",
-        label: "3D Universe",
-        href: "/dashboard?view=universe",
-        icon: "sparkles",
-        match: { path: "/dashboard", queryKey: "view", queryValue: "universe" },
-      },
-    ],
-  },
   {
     id: "fundamental",
     label: "Fundamental",
@@ -311,7 +254,8 @@ export const MAIN_NAV: MainNavDef[] = [
     icon: "layers",
     matchPaths: ["/sector-rotation"],
     subTabs: [],
-  },
+  },
+
   {
     id: "order-flow",
     label: "TMS & Mero share",
@@ -513,6 +457,14 @@ export const MAIN_NAV: MainNavDef[] = [
       { id: "news", label: "Latest News", href: "/news", icon: "news", match: { path: "/news" } },
       { id: "ai-analysis", label: "AI Analysis", href: "/ai-analysis", icon: "sparkles", match: { path: "/ai-analysis" } },
     ],
+  },
+  {
+    id: "chat-room",
+    label: "Chat Room",
+    href: "/chat-room",
+    icon: "connect",
+    matchPaths: ["/chat-room"],
+    subTabs: [],
   },
   {
     id: "profile",

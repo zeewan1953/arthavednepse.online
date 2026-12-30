@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { displayEmail, ensureUserProfile, findUserByEmail, getSessionUser, isEmail } from "@/lib/auth-server";
 import { db } from "@/lib/db";
+import { ensureChatSchema, ensureAnId } from "@/lib/chat-room-db";
 
 /**
  * GET /api/profile
@@ -11,13 +12,28 @@ export async function GET() {
   const found = await getSessionUser();
   if (!found) return NextResponse.json({ ok: false }, { status: 401 });
   const user = await ensureUserProfile(found);
+  // Ensure AN ID exists and is unified with uniqueId.
+  try {
+    await ensureChatSchema();
+    const anId = await ensureAnId(user.id);
+    (user as any).anId = anId;
+    user.uniqueId = anId;
+  } catch {}
+  let bio: string | null = null;
+  try {
+    await ensureChatSchema();
+    const prof = await db.execute({ sql: "SELECT bio FROM chat_profiles WHERE userId = ?", args: [user.id] });
+    bio = prof.rows[0]?.bio ? String(prof.rows[0].bio) : null;
+  } catch {}
   return NextResponse.json({ ok: true, user: {
     id: user.id,
     name: user.name,
     email: displayEmail(user.email) ?? user.email,
     mobile: user.mobile,
-    uniqueId: user.uniqueId ?? null,
+    uniqueId: (user as any).anId ?? user.uniqueId ?? null,
+    anId: (user as any).anId ?? user.uniqueId ?? null,
     profilePicture: user.profilePicture ?? null,
+    bio,
     createdAt: user.createdAt ?? null,
   }});
 }
@@ -31,6 +47,7 @@ export async function POST(req: Request) {
   const email = body.email != null ? String(body.email).trim().toLowerCase() : undefined;
   const mobile = body.mobile != null ? String(body.mobile).trim() : undefined;
   const profilePicture = body.profilePicture !== undefined ? body.profilePicture : undefined;
+  const bio = body.bio !== undefined ? String(body.bio) : undefined;
   if (email !== undefined) {
     if (!isEmail(email)) return NextResponse.json({ ok: false, error: "Enter a valid email address." }, { status: 400 });
     const other = await findUserByEmail(email);
@@ -47,6 +64,12 @@ export async function POST(req: Request) {
   if (sets.length) {
     args.push(user.id);
     await db.execute({ sql: `UPDATE users SET ${sets.join(",")} WHERE id=?`, args });
+  }
+  if (bio !== undefined) {
+    try {
+      await ensureChatSchema();
+      await db.execute({ sql: `INSERT INTO chat_profiles (userId, displayName, bio, status, lastSeen) VALUES (?,?,?, 'online', ?) ON CONFLICT(userId) DO UPDATE SET bio=excluded.bio`, args: [user.id, user.name ?? null, bio, Date.now()] });
+    } catch {}
   }
   return NextResponse.json({ ok: true });
 }

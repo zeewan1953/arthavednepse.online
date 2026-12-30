@@ -376,7 +376,8 @@ export default function AboutStockPage() {
     if (typeof window === "undefined") return;
     const sp = new URLSearchParams(window.location.search);
     const s = sp.get("symbol");
-    if (s) { setSelected(s.toUpperCase()); setSymbol(s.toUpperCase()); loadStock(s.toUpperCase(), adjustMode); }
+    const sym = s ? s.toUpperCase() : "ADBL";
+    setSelected(sym); setSymbol(sym); loadStock(sym, adjustMode);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

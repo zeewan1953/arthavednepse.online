@@ -23,6 +23,7 @@ import { Dialog } from "./chart/ui";
 import { extendLine, parallelEdge, FIB_DEFAULTS, parseLevels } from "./chart/drawing-geometry";
 import { loadJson, saveJson, LS } from "./chart/storage";
 import { isNepseRegularSession } from "@/lib/market-hours";
+import { subscribeUnifiedStream } from "@/lib/useMarketStream";
 import { chartCacheKey, chartHistKey, readChartCache, writeChartCache, purgeOldCacheVersions } from "@/lib/chart-cache";
 import type { SymRow } from "./chart/SymbolSearch";
 import {
@@ -369,7 +370,7 @@ export default function TradingChart() {
     });
     chartRef.current = chart;
 
-    const candle = chart.addSeries(CandlestickSeries, { upColor: "#22c55e", downColor: "#ef5350", borderUpColor: "#22c55e", borderDownColor: "#ef5350", wickUpColor: "#22c55e", wickDownColor: "#ef5350" });
+    const candle = chart.addSeries(CandlestickSeries, { upColor: "#00FF00", downColor: "#FF0033", borderUpColor: "#00FF00", borderDownColor: "#FF0033", wickUpColor: "#00FF00", wickDownColor: "#FF0033" });
     const bar = chart.addSeries(BarSeries, { upColor: UP, downColor: DOWN, thinBars: false, visible: false });
     const line = chart.addSeries(LineSeries, { color: "#2962ff", lineWidth: 2, visible: false });
     const area = chart.addSeries(AreaSeries, { lineColor: "#2962ff", topColor: "rgba(41,98,255,0.25)", bottomColor: "rgba(41,98,255,0.02)", lineWidth: 2, visible: false });
@@ -497,11 +498,17 @@ export default function TradingChart() {
   }, [symbol, resolution, urlReady]);
 
   useEffect(() => {
-    const delay = isIntraday ? 5_000 : 60_000;
+    // Intraday: 5s. Daily during the live session: 15s so today's candle keeps
+    // moving. Daily outside the session: 60s (nothing new is being written).
     const id = setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      setTick((n) => n + 1);
-    }, delay);
+      if (isIntraday) setTick((n) => n + 1);
+      else if (isNepseRegularSession()) setTick((n) => n + 1);
+    }, 5_000);
+    const slow = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      if (!isIntraday && !isNepseRegularSession()) setTick((n) => n + 1);
+    }, 60_000);
     // Reconnect / tab return: run one light sync (cached data stays visible).
     const onOnline = () => setTick((n) => n + 1);
     const onVisible = () => { if (document.visibilityState === "visible" && isNepseRegularSession()) setTick((n) => n + 1); };
@@ -509,10 +516,38 @@ export default function TradingChart() {
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(id);
+      clearInterval(slow);
       window.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [isIntraday]);
+
+  /* ───────────── live price from the shared stream ─────────────
+   * The socket already carries the merged board for the whole app. Using it
+   * here moves the forming candle on every tick, while the 5s history poll
+   * still brings the real volume and the final close.
+   */
+  useEffect(() => {
+    if (!urlReady) return;
+    const rowKey = ticker(symbol);
+    return subscribeUnifiedStream((state) => {
+      if (document.visibilityState !== "visible") return;
+      if (!isNepseRegularSession()) return;
+      if (!state.connected || state.rows.size === 0) return;
+      if (state.restoredFromCache) return;
+      const ltp = state.rows.get(rowKey)?.ltp;
+      if (ltp == null || !Number.isFinite(ltp) || ltp <= 0) return;
+      const list = barsRef.current;
+      const last = list[list.length - 1];
+      if (!last) return;
+      const next: Bar = { ...last, h: Math.max(last.h, ltp), l: Math.min(last.l, ltp), c: ltp };
+      if (next.c === last.c && next.h === last.h && next.l === last.l) return;
+      const out = [...list.slice(0, -1), next];
+      barsRef.current = out;
+      setBars(out);
+      setLegend((cur) => (cur && cur.t === last.t ? { ...next, prev: cur.prev } : cur));
+    });
+  }, [symbol, urlReady]);
 
   useEffect(() => {
     if (!urlReady) return;

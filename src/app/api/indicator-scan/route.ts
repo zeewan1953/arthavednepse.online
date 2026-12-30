@@ -3,7 +3,7 @@ import { buildIndicatorScan, type ScanInput } from "@/lib/indicator-scan";
 import type { Bar } from "@/lib/charting/indicators";
 
 export const runtime = "nodejs";
-export const revalidate = 300;
+export const revalidate = 60;
 
 /**
  * GET /api/indicator-scan
@@ -16,12 +16,12 @@ export const revalidate = 300;
  */
 
 let cache: { at: number; payload: unknown } | null = null;
-const CACHE_MS = 5 * 60 * 1000;
+const CACHE_MS = 60 * 1000;
 const HISTORY_DAYS = 400;
 
 export async function GET() {
   if (cache && Date.now() - cache.at < CACHE_MS) {
-    return Response.json(cache.payload, { headers: { "Cache-Control": "public, max-age=300, s-maxage=300" } });
+    return Response.json(cache.payload, { headers: { "Cache-Control": "public, max-age=60, s-maxage=60" } });
   }
   try {
     const symbols = await listStockSymbols();
@@ -72,7 +72,7 @@ export async function GET() {
         : "No stored daily candles yet. Bars save after each trading session.",
     };
     cache = { at: Date.now(), payload };
-    return Response.json(payload, { headers: { "Cache-Control": "public, max-age=300, s-maxage=300" } });
+    return Response.json(payload, { headers: { "Cache-Control": "public, max-age=60, s-maxage=60" } });
   } catch (e) {
     return Response.json(
       { s: "error", error: (e as Error)?.message ?? "Failed to scan indicators" },

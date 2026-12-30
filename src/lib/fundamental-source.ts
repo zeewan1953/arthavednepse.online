@@ -359,7 +359,7 @@ export function searchFromSeed(q: string): CompanyFundamental[] {
       const bExact = b.symbol.toLowerCase() === lower ? 0 : b.symbol.toLowerCase().startsWith(lower) ? 1 : 2;
       return aExact - bExact;
     })
-    .slice(0, 50);
+    .slice(0, 200);
 }
 
 export function getFromSeed(symbol: string): CompanyFundamental | null {

@@ -1,15 +1,17 @@
-import { getNepse, cached, safeNepseCall } from "@/lib/nepse";
+import { cached } from "@/lib/nepse";
+import { fetchShareHubIndexCandles } from "@/lib/dual-source";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const points = await cached("index-graph", 15_000, () =>
-      safeNepseCall(() => getNepse().getNepseIndexDailyGraph(), "Index graph"),
+    const candles = await cached("index-graph", 15_000, () =>
+      fetchShareHubIndexCandles("NEPSE").catch(() => []),
     );
-    if (Array.isArray(points) && points.length >= 2) {
-      return Response.json({ points, source: "nepse" });
+    if (Array.isArray(candles) && candles.length >= 2) {
+      const points = candles.map((c) => [c.ts, c.close] as [number, number]);
+      return Response.json({ points, source: "sharehub" });
     }
     return Response.json(
       { error: "No NEPSE index data available", source: "none" },

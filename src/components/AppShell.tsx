@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import AppHeader, { AppSidebar, useMarketClock } from "@/components/AppHeader";
+import AppHeader, { useMarketClock } from "@/components/AppHeader";
+import PremiumSidebar from "@/components/PremiumSidebar";
 import NotificationWatcher from "@/components/NotificationWatcher";
 import PushSubscriber from "@/components/PushSubscriber";
 import MobileBottomNav from "@/components/mobile/MobileBottomNav";
@@ -45,11 +46,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
   useDisableZoom(pathname !== "/chart");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
   const clock = useMarketClock();
 
   const bare = pathname === "/login" || pathname === "/signup";
 
   if (pathname === "/chart") return <>{children}</>;
+
+  if (pathname.startsWith("/admin")) {
+    return <>{children}</>;
+  }
 
   if (bare) {
     return (
@@ -68,8 +74,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <NotificationWatcher />
       <PushSubscriber />
 
-      <AppSidebar
-        collapsed={false}
+      <PremiumSidebar
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
         marketSession={clock.session}

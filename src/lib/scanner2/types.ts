@@ -1,4 +1,4 @@
-// AXION v2 setup scanner — shared types.
+// ARTHAVED NEPSE v2 setup scanner — shared types.
 
 export type Bar = {
   date: string; // YYYY-MM-DD

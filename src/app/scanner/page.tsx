@@ -43,7 +43,7 @@ export default function ScannerPage() {
   };
   return <main className="min-h-screen bg-slate-950 p-4 text-slate-100">
     <div className="mx-auto max-w-6xl space-y-5">
-      <header><h1 className="text-2xl font-bold">AXION Setup Scanner</h1>
+      <header><h1 className="text-2xl font-bold">ARTHAVED NEPSE Setup Scanner</h1>
         <p className="text-sm text-amber-300">Paper mode · Daily close confirmation</p></header>
       {error&&<p className="text-red-300">{error}</p>}
       {!scan?<p>Loading historical scan…</p>:<>

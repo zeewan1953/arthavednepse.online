@@ -4,6 +4,7 @@ import { listChartSymbols, listSymbolsMissingBars, getProviderId, upsertDailyBar
 import { isNepseTradingDay } from "@/lib/charting/calendar";
 import { validateDailyBar } from "@/lib/charting/validate";
 import { getPriceHistoryById, resolveSecurityId, safeNepseCall } from "@/lib/nepse";
+import { fetchShareHubRecentDaily } from "@/lib/dual-source";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,7 +41,9 @@ export async function POST(req: Request) {
   }
 
   const url = new URL(req.url);
-  const limit = Math.min(Math.max(parseInt(url.searchParams.get("limit") ?? "20", 10) || 20, 1), 400);
+  const limit = Math.min(Math.max(parseInt(url.searchParams.get("limit") ?? "20", 10) || 20, 1), 2000);
+  const shareHubPages = Math.min(Math.max(parseInt(url.searchParams.get("pages") ?? "3", 10) || 3, 1), 666);
+  const shareHubOnly = url.searchParams.get("sharehub_only") === "1";
   const kind = url.searchParams.get("kind") ?? "stock";
   // Explicit list for retrying the symbols that failed last time.
   const only = (url.searchParams.get("symbols") ?? "")
@@ -66,6 +69,28 @@ export async function POST(req: Request) {
 
     for (const t of targets) {
       try {
+        if (shareHubOnly) {
+          const shareHubRows = await fetchShareHubRecentDaily(t.symbol, shareHubPages).catch(() => []);
+          const exactRows: DailyBarRow[] = shareHubRows
+            .filter((r) => r.tradeDate && r.open > 0 && r.high > 0 && r.low > 0 && r.close > 0)
+            .map((r) => ({
+              symbol: t.symbol,
+              tradeDate: r.tradeDate,
+              open: r.open,
+              high: r.high,
+              low: r.low,
+              close: r.close,
+              prevClose: null,
+              volume: r.volume,
+              turnover: r.turnover,
+              trades: null,
+              source: "sharehub stock history",
+              status: "ok",
+            }));
+          written += await upsertDailyBars(exactRows);
+          symbolsDone++;
+          continue;
+        }
         // The id saved during symbol sync is fastest and covers the companies
         // that the symbol keymap misses. The keymap is the fallback.
         const id = (await getProviderId(t.symbol)) ?? (await resolveSecurityId(t.symbol));
@@ -117,6 +142,24 @@ export async function POST(req: Request) {
         }
 
         written += await upsertDailyBars(rows);
+        const shareHubRows = await fetchShareHubRecentDaily(t.symbol, shareHubPages).catch(() => []);
+        const exactRows: DailyBarRow[] = shareHubRows
+          .filter((r) => r.tradeDate && r.open > 0 && r.high > 0 && r.low > 0 && r.close > 0)
+          .map((r) => ({
+            symbol: t.symbol,
+            tradeDate: r.tradeDate,
+            open: r.open,
+            high: r.high,
+            low: r.low,
+            close: r.close,
+            prevClose: null,
+            volume: r.volume,
+            turnover: r.turnover,
+            trades: null,
+            source: "sharehub stock history",
+            status: "ok",
+          }));
+        written += await upsertDailyBars(exactRows);
         symbolsDone++;
       } catch (e) {
         errors.push({ symbol: t.symbol, error: (e as Error).message });

@@ -39,6 +39,8 @@ import {
 } from "@/lib/db";
 
 import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { normalizeIndexKey } from "@/lib/charting/intraday-integrity";
+import { getIndexFirstOpens, repairIndexDailyOpens } from "@/lib/db";
 import { perfMark, perfLog } from "@/lib/telemetry/timing";
 import { upsertMarketLive } from "@/lib/db";
 import { marketWriteHappened } from "@/lib/gateway/notify";
@@ -226,6 +228,12 @@ const initialLiveState = {
 const syncLock=globalThis as typeof globalThis & {__nepseSyncRunning?:boolean;__nepseLiveState?:typeof initialLiveState};
 const state=syncLock.__nepseLiveState??=initialLiveState;
 
+// Index open per index symbol, kept for the whole process: the index feed has
+// no open field, so the day's first stored minute is the open. A missing value
+// writes 0 and the stored row keeps its known open (see saveDailyIndex).
+const lastIndexOpen = new Map<string, number>();
+let repairedOpenDate = "";
+
 export type LiveSyncStatus = typeof state & { running: boolean };
 
 export function getLiveSyncStatus(): LiveSyncStatus {
@@ -404,15 +412,23 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
 
     const shareHubDue = manual || Date.now() - state.lastVerifyAt > 10 * 60_000;
 
-    const merged = await buildCheckedDailyBars({ verifyWithShareHub: shareHubDue, verifyWithNepseLive: true });
+    // Verification is a rotating 20-symbol window on timer ticks (fast); a
+    // manual run checks the whole board.
+    const merged = await buildCheckedDailyBars({
+      verifyWithShareHub: shareHubDue,
+      verifyWithNepseLive: true,
+      shareHubSample: manual ? 0 : 20,
+    });
 
-    const mero: MeroMarketSummary | null = merged.mero;
+    // Failover: when MeroLagani is empty the merge returns a board built from
+    // the NEPSE direct feed. The rest of this tick then works unchanged.
+    const mero: MeroMarketSummary | null = merged.mero ?? merged.fallbackSummary;
 
     if (!mero?.stock?.detail?.length) {
 
       state.lastStatus = "error";
 
-      state.lastError = "MeroLagani returned no stock data";
+      state.lastError = "MeroLagani and NEPSE direct both returned no stock data";
 
       await logSync("error", state.lastError, Date.now() - started, state.lastError);
 
@@ -463,6 +479,27 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
         if (idx.main && idx.main.current > 0) {
           mainRow = { current: idx.main.current, high: idx.main.high, low: idx.main.low, prevClose: idx.main.prevClose, change: idx.main.change, perChange: idx.main.perChange };
           subRows = idx.subs.map((s) => ({ name: s.name, current: s.current, high: s.high, low: s.low, prevClose: s.prevClose, change: s.change, perChange: s.perChange }));
+          // Cross-source validation: compare NEPSE direct with ShareHub.
+          // Do NOT blindly prefer either source. Use validation rules:
+          // - If both sources agree within 0.5%, keep NEPSE direct (primary).
+          // - If they disagree by > 0.5%, log a warning for investigation.
+          // - Only prefer ShareHub if NEPSE direct fails hard validation
+          //   (non-finite, zero, or negative value).
+          if (shareHubDue) {
+            try {
+              const { fetchShareHubIndexCandles } = await import("@/lib/dual-source");
+              const candles = await fetchShareHubIndexCandles("NEPSE").catch(() => []);
+              if (candles.length) {
+                const shClose = candles[candles.length - 1].close;
+                const diff = Math.abs(shClose - mainRow.current) / mainRow.current;
+                if (diff > 0.005) {
+                  console.warn(`[live-sync] NEPSE direct (${mainRow.current}) vs ShareHub (${shClose}) differ by ${(diff * 100).toFixed(2)}%`);
+                  // Keep NEPSE direct as primary. Do not blindly replace.
+                  // The disagreement is logged for investigation.
+                }
+              }
+            } catch { /* cross-check is best-effort */ }
+          }
         }
       } catch { /* fall through to ShareHub */ }
 
@@ -487,13 +524,27 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
         }
       }
 
+      // Real opens for today's index bars. One read for every index, plus a
+      // one-time repair of older rows stored with open = 0.
+      const openByIndex = await getIndexFirstOpens(tradeDate).catch(() => new Map<string, number>());
+      if (repairedOpenDate !== tradeDate) {
+        repairedOpenDate = tradeDate;
+        void repairIndexDailyOpens().catch(() => 0);
+      }
+      const openFor = (name: string): number => {
+        const key = normalizeIndexKey(name);
+        const fromMinute = openByIndex.get(key);
+        if (fromMinute && fromMinute > 0) { lastIndexOpen.set(key, fromMinute); return fromMinute; }
+        const kept = lastIndexOpen.get(key) ?? 0;
+        return kept > 0 ? kept : 0;
+      };
       const mk = (name: string, c: number, h: number, l: number, prev: number, chg: number, pct: number): IndexDailyInput | null => {
 
         if (!name || !(c > 0)) return null;
 
         if (checkBar(name, { open: c, high: h || c, low: l || c, close: c, volume: 0 }).length) return null;
 
-        return { indexName: name, open: 0, high: h || c, low: l || c, close: c, change: chg, perChange: pct || (prev ? (chg / prev) * 100 : 0), volume: 0 };
+        return { indexName: name, open: openFor(name), high: h || c, low: l || c, close: c, change: chg, perChange: pct || (prev ? (chg / prev) * 100 : 0), volume: 0 };
 
       };
 

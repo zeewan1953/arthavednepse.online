@@ -36,9 +36,9 @@ export default function PriceActionChart({ symbol, tf, height = 320, system }: {
           timeScale: { borderColor: "#26344F" },
         });
         const series = chart.addSeries(CandlestickSeries, {
-          upColor: "#13A981", downColor: "#E05260",
-          borderUpColor: "#13A981", borderDownColor: "#E05260",
-          wickUpColor: "#13A981", wickDownColor: "#E05260",
+          upColor: "#00FF00", downColor: "#FF0033",
+           borderUpColor: "#00FF00", borderDownColor: "#FF0033",
+           wickUpColor: "#00FF00", wickDownColor: "#FF0033",
         });
         const data = j.t.map((t: number, i: number) => ({
           time: t as UTCTimestamp, open: j.o[i], high: j.h[i], low: j.l[i], close: j.c[i],

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { usePersistentPoll } from "@/lib/useLive";
@@ -48,6 +48,7 @@ const ICON_PATHS: Record<NavIconKey | "menu" | "x" | "logout" | "fullscreen" | "
   chevronRight: "M9 18l6-6-6-6",
   clock: "M12 12m-9 0a9 9 0 1018 0 9 9 0 10-18 0M12 7v5l3 3",
   user: "M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z",
+  connect: "M12 2a10 10 0 100 20 10 10 0 000-20zm0 4a3 3 0 110 6 3 3 0 010-6zm0 14a7 7 0 01-5-2.1 5 5 0 0110 0A7 7 0 0112 20z",
 };
 
 function SvgIcon({ name, size = 18, className = "" }: { name: keyof typeof ICON_PATHS; size?: number; className?: string }) {
@@ -168,7 +169,7 @@ export function AppSidebar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  const isOpen = marketSession === "open";
+  const isOpen = marketSession === "open" || marketSession === "pre-open";
 
   const renderLinks = (isMobileDrawer: boolean) => (
     <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-2 py-3 space-y-1">
@@ -229,19 +230,21 @@ export function AppSidebar({
             <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white/90">
               <span
                 className="h-2 w-2 rounded-full"
-                style={{ background: isOpen ? "#0AA64F" : marketSession === "pre-open" ? "#E9A23B" : "#E53945" }}
+                style={{ background: marketSession === "open" ? "#0AA64F" : marketSession === "pre-open" ? "#E9A23B" : "#E53945" }}
               />
               Market Status
             </span>
             <span
               className="rounded-full px-2 py-0.5 text-[10px] font-bold"
               style={
-                isOpen
+                marketSession === "open"
                   ? { background: "rgba(10,166,79,0.25)", color: "#7DF2AA" }
-                  : { background: "rgba(229,57,69,0.22)", color: "#FFB3B8" }
+                  : marketSession === "pre-open"
+                    ? { background: "rgba(233,162,59,0.25)", color: "#FFD280" }
+                    : { background: "rgba(229,57,69,0.22)", color: "#FFB3B8" }
               }
             >
-              {isOpen ? "Open" : marketSession === "pre-open" ? "Pre-Open" : "Closed"}
+              {marketSession === "open" ? "Open" : marketSession === "pre-open" ? "Pre-Open" : "Closed"}
             </span>
           </div>
           {clockTime && (
@@ -310,6 +313,14 @@ export default function AppHeader({
   const clock = clockProp ?? internalClock;
   const notif = useNotification();
   const auth = useAuth();
+  const hamburgerRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const btn = hamburgerRef.current;
+    if (!btn) return;
+    const handler = () => { if (onOpenMobileSidebar) onOpenMobileSidebar(); };
+    btn.addEventListener('click', handler);
+    return () => btn.removeEventListener('click', handler);
+  }, [onOpenMobileSidebar]);
   // Keep ONE shared WebSocket/SSE stream alive across all app pages so live
   // ticks feed the header, dashboard, and every page using usePoll("/api/live")
   // with zero redundant HTTP polling.
@@ -320,21 +331,22 @@ export default function AppHeader({
   const nepse = indices.data?.index?.find((i) => i.index === "NEPSE Index") ?? indices.data?.index?.[0];
   const nepseVal = socketNepse?.ltp && socketNepse.ltp > 0 ? socketNepse.ltp : nepse?.currentValue ?? 0;
   const nepsePct = socketNepse?.pct ?? nepse?.perChange ?? 0;
-  const isOpen = clock.session === "open";
+  const isOpen = clock.session === "open" || clock.session === "pre-open";
   const hasLiveFeed = stream.rows.size > 0;
 
   return (
     <header className="sticky top-0 z-30 shrink-0">
       {/* Main white top header */}
       <div
-        className="border-b px-2.5 py-2"
-        style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+        className="border-b px-2.5 py-2 backdrop-blur-md"
+        style={{ background: "rgba(255,255,255,0.78)", borderColor: "var(--border)" }}
       >
         <div className="flex min-h-[42px] items-center gap-2">
           {/* Mobile drawer toggle */}
           <button
+            ref={hamburgerRef}
             type="button"
-            onClick={onOpenMobileSidebar}
+            onClick={() => { if (onOpenMobileSidebar) onOpenMobileSidebar(); }}
             aria-label="Open menu"
             className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] border transition-colors hover:bg-[#EAF2FF]"
             style={{ borderColor: "var(--border)", color: "var(--text-primary)", background: "var(--blue-050)" }}
@@ -384,14 +396,12 @@ export default function AppHeader({
                 style={
                   isOpen
                     ? { background: "var(--positive-soft)", color: "var(--positive)" }
-                    : hasLiveFeed
-                      ? { background: "var(--blue-100)", color: "var(--blue-700)" }
-                      : { background: "var(--negative-soft)", color: "var(--negative)" }
+                    : { background: "var(--negative-soft)", color: "var(--negative)" }
                 }
               >
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ background: isOpen ? "var(--positive)" : hasLiveFeed ? "var(--blue-600)" : "var(--negative)" }}
+                  style={{ background: isOpen ? "var(--positive)" : "var(--negative)" }}
                 />
                 {isOpen ? "Live" : "Closed"}
               </span>

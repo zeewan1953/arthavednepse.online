@@ -27,8 +27,14 @@ export async function GET() {
     }
     let bench: Bar[] = [];
     for (const [, bars] of bySym) {
-      if (bars.length > bench.length) bench = bars;
-      else if (bars.length === bench.length && bars.length && bars[bars.length-1].d > bench[bench.length-1]?.d) bench = bars;
+      if (!bars.length) continue;
+      const lastD = bars[bars.length - 1].d;
+      const benchD = bench.length ? bench[bench.length - 1].d : "";
+      // Prefer the series that reaches the most recent trading day; only fall
+      // back to bar count when the last dates are equal (otherwise an older,
+      // longer series would win and make every sector "as of" a stale date).
+      if (lastD > benchD) bench = bars;
+      else if (lastD === benchD && bars.length > bench.length) bench = bars;
     }
     if (bench.length < 30) return Response.json({ s: "unavailable", message: "Benchmark bars insufficient" });
 
@@ -123,6 +129,58 @@ export async function GET() {
       }
     }
 
+    // --- Money flow via price change (sector rotation signal) ---
+    let sectorFlow: any[] = [];
+    let topInflow: any[] = [];
+    let topOutflow: any[] = [];
+    try {
+      // latest 2 distinct dates per symbol to compute % change
+      const symRows = (await queryRows(
+        `SELECT symbol, name, sector FROM symbols WHERE kind='stock'`,
+        [],
+      )) as any[];
+      const symMap = new Map(symRows.map((r) => [String(r.symbol), r]));
+      const dateRows = (await queryRows(
+        `SELECT DISTINCT trade_date FROM ohlcv_daily ORDER BY trade_date DESC LIMIT 2`,
+        [],
+      )) as any[];
+      const d0 = dateRows[0] ? String(dateRows[0].trade_date) : null;
+      const d1 = dateRows[1] ? String(dateRows[1].trade_date) : null;
+      const barRows = d0 && d1 ? (await queryRows(
+        `SELECT symbol, trade_date, close FROM ohlcv_daily WHERE trade_date IN (?,?) AND close IS NOT NULL`,
+        [d0, d1],
+      )) as any[] : [];
+      const bySym = new Map<string, { d0?: number; d1?: number }>();
+      for (const r of barRows) {
+        const s = String(r.symbol);
+        const c = Number(r.close);
+        const e = bySym.get(s) ?? {};
+        if (String(r.trade_date) === d0) e.d0 = c; else e.d1 = c;
+        bySym.set(s, e);
+      }
+      const stockChanges: { symbol: string; name: string; sector: string; pct: number; close: number }[] = [];
+      for (const sr of symRows) {
+        const e = bySym.get(String(sr.symbol));
+        if (!e || e.d0 == null || e.d1 == null || !e.d0 || !e.d1) continue;
+        const pct = ((e.d0 - e.d1) / e.d1) * 100;
+        stockChanges.push({ symbol: String(sr.symbol), name: String(sr.name), sector: String(sr.sector ?? "Others"), pct, close: e.d0 });
+      }
+      // per sector avg % change
+      const secAgg = new Map<string, { sector: string; sum: number; n: number }>();
+      for (const sc of stockChanges) {
+        const cur = secAgg.get(sc.sector) ?? { sector: sc.sector, sum: 0, n: 0 };
+        cur.sum += sc.pct; cur.n += 1;
+        secAgg.set(sc.sector, cur);
+      }
+      sectorFlow = [...secAgg.values()]
+        .map((s) => ({ sector: s.sector, netQty: Number((s.sum / Math.max(s.n, 1)).toFixed(2)), buyQty: s.n, sellQty: 0 }))
+        .sort((a, b) => b.netQty - a.netQty);
+      topInflow = stockChanges.filter((s) => s.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 7).map((s) => ({ symbol: s.symbol, name: s.name, sector: s.sector, netQty: Number(s.pct.toFixed(2)), buyQty: s.close, sellQty: 0 }));
+      topOutflow = stockChanges.filter((s) => s.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 7).map((s) => ({ symbol: s.symbol, name: s.name, sector: s.sector, netQty: Number(s.pct.toFixed(2)), buyQty: s.close, sellQty: 0 }));
+    } catch (e) {
+      console.error("sector flow fail", (e as Error)?.message);
+    }
+
     const counts = { Leading: 0, Weakening: 0, Lagging: 0, Improving: 0 };
     for (const s of sectors) counts[s.quadrant as keyof typeof counts]++;
 
@@ -132,6 +190,10 @@ export async function GET() {
       asOf: bench[bench.length - 1].d,
       sectors: sectors.sort((a, b) => b.rsRatio - a.rsRatio),
       counts,
+      sectorFlow,
+      topInflow,
+      topOutflow,
+      flowDates: null,
       method: "RS-Ratio = 100 * (sector/benchmark) / SMA(sector/benchmark, 10); RS-Momentum = 100 * RS-Ratio / SMA(RS-Ratio, 10); weekly sampling every 5 trading days.",
     });
   } catch (e) {

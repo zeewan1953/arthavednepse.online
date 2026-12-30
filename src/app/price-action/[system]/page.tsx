@@ -28,7 +28,7 @@ export default function PriceActionSystemPage() {
   const slug = String(params?.system ?? "");
   const meta = SYSTEM_META[slug] ?? { name: slug, color: "#245BD1" };
   const [tf, setTf] = useState("Daily");
-  const [symbol, setSymbol] = useState("NABIL");
+  const [symbol, setSymbol] = useState("ADBL");
 
   return (
     <div className="mx-auto max-w-[1200px] px-3 py-4">

@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "CL v34.0.1 (internal id a9bce0250a489450fec2c3b0f062ca0dbc731aba @ 2026-12-23T16:10:42.204Z)",
+  "type": "module",
+  "main": "charting_library.cjs.js",
+  "module": "charting_library.esm.js",
+  "types": "charting_library.d.ts"
+}

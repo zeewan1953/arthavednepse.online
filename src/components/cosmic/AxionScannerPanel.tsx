@@ -20,7 +20,7 @@ export default function AxionScannerPanel() {
   return (
     <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs space-y-2">
       <div className="flex items-center justify-between">
-        <span className="font-semibold text-white/90">AXION v2 Scanner</span>
+        <span className="font-semibold text-white/90">ARTHAVED NEPSE v2 Scanner</span>
         <Link href="/scanner" className="text-[10px] text-cyan-300 hover:underline">Open full →</Link>
       </div>
       {loading && !data && <div className="text-white/50">Scanning…</div>}

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getDailyBars, oldestBarDate, newestBarDate, findSymbol, getCorporateActions, getMarketDailyVolume, type BarRow } from "@/lib/charting/store";
+import { getDailyBars, oldestBarDate, newestBarDate, findSymbol, getCorporateActions, type BarRow } from "@/lib/charting/store";
 
 import { getIntradayCandles } from "@/lib/db";
 
@@ -11,6 +11,7 @@ import { getNepse, safeNepseCall } from "@/lib/nepse";
 import { nptDayKey, canFormDailyCandle } from "@/lib/charting/intraday-calendar";
 
 import { getStockDailyDirect, getIndexDailyDirect } from "@/lib/charting/nepse-direct";
+import { nptDayStartSec, nptDateOfSec } from "@/lib/charting/daily-time";
 
 import { fetchShareHubRecentDaily, fetchShareHubIndexCandles, fetchShareHubCompanyTicks } from "@/lib/dual-source";
 
@@ -94,28 +95,23 @@ export function aggregateIntraday(rows: { ts: number; open: number; high: number
 
 }
 
-/** UDF daily bar time: 00:00 UTC of the trade date. */
+/** UDF daily bar time: 00:00 NPT (Asia/Kathmandu) of the trade date. */
 
 export function barTime(tradeDate: string): number {
 
-  return Math.floor(Date.parse(`${tradeDate}T00:00:00Z`) / 1000);
+  return nptDayStartSec(tradeDate);
 
 }
 
 export type AggBar = { t: number; o: number; h: number; l: number; c: number; v: number | null };
 
 function weekKey(isoDate: string): string {
-
-  const d = new Date(`${isoDate}T00:00:00Z`);
-
+  // isoDate is an NPT calendar date. Group by NPT week (Sunday start).
+  const d = new Date(`${isoDate}T12:00:00+05:45`);
   const dow = d.getUTCDay(); // 0 = Sunday
-
   const start = new Date(d);
-
   start.setUTCDate(d.getUTCDate() - dow);
-
-  return start.toISOString().slice(0, 10);
-
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu", year: "numeric", month: "2-digit", day: "2-digit" }).format(start);
 }
 
 function monthKey(isoDate: string): string {
@@ -226,6 +222,14 @@ export type HistoryPayload = {
 
   no_volume?: boolean;
 
+  /** Intraday only: epoch sec of the newest real minute (bucket start for >1m). */
+
+  lastMinuteAt?: number;
+
+  /** Intraday only: the session is still open but the series stopped early. */
+
+  incomplete?: boolean;
+
   adjust?: "adj" | "unadj";
 
 };
@@ -238,22 +242,31 @@ function validMinute(r: Minute): boolean {
     r.high >= Math.max(r.open, r.close) && r.low <= Math.min(r.open, r.close);
 }
 
-async function realIntraday(symbol: string, indexName: string | null, minutes: number, from: number, to: number, countback?: number): Promise<AggBar[]> {
+async function realIntraday(symbol: string, indexName: string | null, minutes: number, from: number, to: number, countback?: number): Promise<{ bars: AggBar[]; lastMinuteAt: number | null }> {
   // Intraday history comes only from the database: the real 1m candles saved by
   // the live accumulator (intraday_candles). Live market data is delivered
   // separately over the websocket feed, so this endpoint never calls a source.
   const stored = await getIntradayCandles(symbol.toUpperCase(), from || undefined, to || undefined, 40000).catch(() => []);
+  // A session that stopped early is refetched in the background (throttled,
+  // today only), so the rest of the 15m/30m/1h bars can appear.
+  void import("@/lib/charting/intraday-recover")
+    .then((m) => m.recoverSymbolIntradayInBackground(symbol))
+    .catch(() => undefined);
   const byMinute = new Map<number, Minute>();
   // Old graph-derived rows have no traded volume. They cannot establish OHLC.
   for (const r of stored) {
-    if (r.volume != null && r.volume > 0 && validMinute(r)) byMinute.set(Math.floor(r.ts / 60) * 60, r);
+    // A real price minute is kept even when its volume is unknown: dropping it
+    // removed real candles (and every 15m/30m/1h bucket built from it).
+    if (validMinute(r)) byMinute.set(Math.floor(r.ts / 60) * 60, r);
   }
   const unknownVolume = new Set([...byMinute.values()].filter((r) => r.volume == null).map((r) => sessionBucketStart(r.ts, minutes)));
   let bars = aggregateRealIntraday([...byMinute.values()], minutes).map((b) =>
     unknownVolume.has(b.t) ? { ...b, v: null } : b);
   if (from > 0) bars = bars.filter((b) => b.t + minutes * 60 > from);
   if (to > 0) bars = bars.filter((b) => b.t <= to);
-  return countback && countback > 0 ? bars.slice(-countback) : bars;
+  const minutes_ = [...byMinute.values()].map((r) => Math.floor(r.ts / 60) * 60);
+  const lastMinuteAt = minutes_.length ? Math.max(...minutes_) : null;
+  return { bars: countback && countback > 0 ? bars.slice(-countback) : bars, lastMinuteAt };
 }
 
 const SHAREHUB_INDEX_NAMES: Record<string, string> = {
@@ -265,9 +278,15 @@ const SHAREHUB_INDEX_NAMES: Record<string, string> = {
   "OTHERS INDEX": "OTHERS", "TRADING INDEX": "TRADING",
 };
 
-function intradayPayload(bars: AggBar[]): HistoryPayload {
+function intradayPayload(bars: AggBar[], lastMinuteAt: number | null = null): HistoryPayload {
 
   if (bars.length === 0) return { s: "no_data", errmsg: "No intraday trading data for this symbol and timeframe. Switch to 1D for the daily chart." };
+
+  // An intraday series that stops before the session ends must say so. Without
+  // this flag the chart shows a stale last price (e.g. 2558.28 at 12:24) as if
+  // it were the current value, while the daily bar carries a different close.
+  const nowSec = Math.floor(Date.now() / 1000);
+  const incomplete = lastMinuteAt != null && isNepseSessionMinute(nowSec) && lastMinuteAt < nowSec - 180;
 
   // Always report the volume array (0 where the source has none) so the
   // histogram stays active on every chunk the chart loads. A chunk that
@@ -291,6 +310,10 @@ function intradayPayload(bars: AggBar[]): HistoryPayload {
     c: bars.map((b) => b.c),
 
     v: bars.map((b) => (b.v != null && Number(b.v) > 0 ? Number(b.v) : 0)),
+
+    ...(lastMinuteAt != null ? { lastMinuteAt } : {}),
+
+    ...(incomplete ? { incomplete: true } : {}),
 
   };
 
@@ -443,7 +466,8 @@ export async function buildHistory(
     const indexName = isIndexKind(info.kind)
       ? (SHAREHUB_INDEX_NAMES[info.symbol.toUpperCase()] ?? info.symbol.replace(/ INDEX$| SUBINDEX$/, ""))
       : null;
-    return intradayPayload(await realIntraday(info.symbol, indexName, intradayMinutes(resolution), fromSec, toSec, countback));
+    const intra = await realIntraday(info.symbol, indexName, intradayMinutes(resolution), fromSec, toSec, countback);
+    return intradayPayload(intra.bars, intra.lastMinuteAt);
   }
 
   // Index charts: real archived days + today's NEPSE tick graph, as daily bars.
@@ -482,45 +506,44 @@ export async function buildHistory(
     }
 
     // Stored daily bars fill gaps the archive does not have; the archive wins
-    // on any date both sides cover.
+    // on any date both sides cover. A stored row must still have valid OHLC
+    // (open/high/low/close all positive and internally consistent) — otherwise
+    // a corrupted source row (e.g. ShareHub close copied from high) would be
+    // drawn as a real candle on a day the archive does not cover.
     for (const r of storedDays) {
-
-      if (r.close != null && Number(r.close) > 0 && !byDate.has(r.tradeDate)) byDate.set(r.tradeDate, r);
-
+      const o = Number(r.open), h = Number(r.high), l = Number(r.low), c = Number(r.close);
+      const validStored =
+        r.close != null && Number.isFinite(c) && c > 0 &&
+        Number.isFinite(o) && o > 0 && Number.isFinite(h) && h > 0 && Number.isFinite(l) && l > 0 &&
+        h >= Math.max(o, c) && l <= Math.min(o, c) && h >= l;
+      if (!validStored) continue;
+      const existing = byDate.get(r.tradeDate);
+      // The chart database is the official, idempotently backfilled source.
+      // Archive rows can be partial or stale because they were collected
+      // before session close. A complete stored OHLCV bar wins over the archive
+      // for that date; no values are invented or interpolated.
+      if (!existing) {
+        byDate.set(r.tradeDate, r);
+        continue;
+      }
+      byDate.set(r.tradeDate, r);
     }
+
+
 
     const nowSec = Math.floor(Date.now() / 1000);
 
     const days = [...byDate.values()].filter((d) => isNepseTradingDay(d.tradeDate) && canFormDailyCandle(d.tradeDate, nowSec)).sort((a, b) => a.tradeDate.localeCompare(b.tradeDate));
 
-    const fromDate = fromSec > 0 ? new Date(fromSec * 1000).toISOString().slice(0, 10) : "0000-01-01";
+    const fromDate = fromSec > 0 ? nptDateOfSec(fromSec) : "0000-01-01";
 
-    const toDate = new Date((toSec || Math.floor(Date.now() / 1000)) * 1000).toISOString().slice(0, 10);
+    const toDate = nptDateOfSec(toSec || Math.floor(Date.now() / 1000));
 
     let rows: BarRow[] = days
 
       .filter((d) => (useCountback ? true : d.tradeDate >= fromDate) && d.tradeDate <= toDate);
 
     if (rows.length === 0) return { s: "no_data", errmsg: "No index trading data (NEPSE + archive both empty for this window)." };
-
-    // NEPSE INDEX has sparse, inconsistently-scaled stored volume (a regime
-    // change around Dec 2026 makes recent values ~300x larger than older
-    // ones, compressing the rest of the histogram). Use the total market
-    // volume (sum of all stocks' daily volume) as the single consistent
-    // source wherever it is available, so the series has one uniform scale.
-    // Fall back to stored NEPSE volume only when market data is absent.
-    const isNepseIndex = /nepse/i.test(info.name ?? info.symbol) && /index/i.test(info.name ?? info.symbol);
-    if (isNepseIndex && rows.length) {
-      const minD = rows[0].tradeDate;
-      const maxD = rows[rows.length - 1].tradeDate;
-      const volMap = await getMarketDailyVolume(minD, maxD);
-      rows = rows.map((r) => {
-        const v = volMap.get(r.tradeDate);
-        if (v && v > 0) return { ...r, volume: v };
-        if (r.volume != null && Number(r.volume) > 0) return r;
-        return r;
-      });
-    }
 
     let bars = aggregateDaily(rows, resolution as "1D" | "1W" | "1M");
 

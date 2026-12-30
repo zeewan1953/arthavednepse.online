@@ -4,6 +4,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { BrokerPerformanceSection } from "./broker-performance";
 import { StockBrokerFlow } from "./StockBrokerFlow";
 import { BrokerStockPanels } from "./BrokerStockPanels";
+import BrokerFavoriteNew from "./BrokerFavoriteNew";
 import { BrokerStockDetail } from "./BrokerStockDetail";
 import FloorsheetLiveToday from "@/components/floorsheet/FloorsheetLiveToday";
 import ZeroSumFloorsheet from "@/components/broker/ZeroSumFloorsheet";
@@ -1039,7 +1040,7 @@ const TAB_DEFS: { key: "stock" | "broker" | "flow" | "summary" | "accumulation" 
   { key: "accumulation", label: "Broker Accumulation", desc: "Brokers quietly buying (accumulation) or selling (distribution) each stock — net qty, accumulation % and average rate" },
   { key: "floorsheet-live", label: "Floorsheet Live Today", desc: "Latest verified stored floorsheet contracts — buyer, seller, quantity, rate and amount" },
   { key: "zero-sum", label: "Zero-Sum Floorsheet", desc: "Per-symbol broker holding vs release — total buy always equals total sell (zero-sum)" },
-  { key: "favorite", label: "Broker Favorite", desc: "Your favorite brokers and holdings" },
+  { key: "favorite", label: "Top Buy/Sell", desc: "Top bought and sold stocks by broker" },
   { key: "performance", label: "Performance", desc: "All brokers performance with correct time-range aggregation" },
 ];
 
@@ -1164,7 +1165,7 @@ function BrokerAnalysisContent() {
         {mounted && tab === "accumulation" && <BrokerAccumulation />}
         {mounted && tab === "floorsheet-live" && <FloorsheetLiveToday />}
         {mounted && tab === "zero-sum" && <ZeroSumFloorsheet />}
-        {mounted && tab === "favorite" && <BrokerFavoriteTab brokers={brokers} range={range} />}
+        {mounted && tab === "favorite" && <BrokerFavoriteNew brokers={brokers} range={range} />}
         {mounted && tab === "performance" && <BrokerPerformanceSection />}
       </div>
 

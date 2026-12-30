@@ -125,8 +125,9 @@ export async function GET(req: Request) {
 
     const maxRows = await queryRows("SELECT MAX(trade_date) AS d FROM ohlcv_daily", []).catch(() => [] as any[]);
     const maxDate = String((maxRows as any[])?.[0]?.d ?? "");
+    const lookbackDays = tf === "daily" ? 90 : tf === "weekly" ? 260 : 400;
     const cutoff = maxDate
-      ? new Date(Date.parse(maxDate + "T00:00:00Z") - 400 * 86400000).toISOString().slice(0, 10)
+      ? new Date(Date.parse(maxDate + "T00:00:00Z") - lookbackDays * 86400000).toISOString().slice(0, 10)
       : "";
     const rows = symSet.size && maxDate
       ? await queryRows(

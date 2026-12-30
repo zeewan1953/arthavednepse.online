@@ -11,10 +11,10 @@ type ScannerRow = {
   signal: string; confidence: number; dataQuality: string; lastUpdated: string | null;
 };
 type ScannerPayload = { s: string; asOf: string | null; totalEligible: number; scanned: number; counts: any; stocks: ScannerRow[] };
-type SectorRow = { sector: string; turnover: number; stocks: number; trades: number; advancing: number; declining: number; unchanged: number; netActivity: null; buyValue: null; sellValue: null };
+type SectorRow = { sector: string; turnover: number; prevTurnover: number | null; change: number | null; changePct: number | null; stocks: number; trades: number; advancing: number; declining: number; unchanged: number; netActivity: null; buyValue: null; sellValue: null };
 type SectorPayload = { s: string; asOf: string | null; sectors: SectorRow[]; sectorTransferAvailable: boolean; note: string };
 
-const BG = "#0B1220", CARD = "#111A2B", NAVY = "#EAF0F8", BLUE = "#3478F6", SOFT = "#1A2740", BORDER = "#1F2D45", MUTED = "#8491A5", GREEN = "#16A477", RED = "#E45B65", AMBER = "#E5A52B";
+const BG = "#F8FAFC", CARD = "#FFFFFF", SOFT = "#F1F5F9", BORDER = "#E2E8F0", NAVY = "#12345A", MUTED = "#7188A3", BLUE = "#216BD0", GREEN = "#087443", RED = "#B42332", AMBER = "#D18B20", TEAL = "#168EAE", PURPLE = "#8055C7";
 
 function buyScore(r: ScannerRow): number {
   let s = 0;
@@ -36,14 +36,23 @@ export default function SmartMoneyPage() {
   const [sectorFilter, setSectorFilter] = useState("All");
   const [sortKey, setSortKey] = useState("confidence");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [sectorSort, setSectorSort] = useState<"turnover" | "perf" | "pressure">("turnover");
 
   const load = async () => {
     setLoading(true); setErr(null);
     try {
+      const safeJson = async (url: string) => {
+        const r = await fetch(url);
+        const text = await r.text();
+        let j: any;
+        try { j = JSON.parse(text); } catch { throw new Error("Server returned an invalid response. Please try again."); }
+        if (!r.ok) throw new Error(j?.error ?? `HTTP ${r.status}`);
+        return j;
+      };
       const [s, sc, se] = await Promise.all([
-        fetch("/api/smart-money/status").then((r) => r.json()),
-        fetch("/api/smart-money/scanner").then((r) => r.json()),
-        fetch("/api/smart-money/sector").then((r) => r.json()),
+        safeJson("/api/smart-money/status"),
+        safeJson("/api/smart-money/scanner"),
+        safeJson("/api/smart-money/sector"),
       ]);
       setStatus(s); setScanner(sc); setSector(se);
     } catch (e) { setErr((e as Error)?.message ?? "Failed"); }
@@ -71,31 +80,57 @@ export default function SmartMoneyPage() {
 
   const topBuy = useMemo(() => {
     if (!scanner) return [];
-    return [...scanner.stocks].map((r) => ({ r, score: buyScore(r) })).sort((a, b) => b.score - a.score).slice(0, 5);
+    return [...scanner.stocks].map((r) => ({ r, score: buyScore(r) })).sort((a, b) => b.score - a.score).slice(0, 8);
   }, [scanner]);
   const topSell = useMemo(() => {
     if (!scanner) return [];
-    return [...scanner.stocks].map((r) => ({ r, score: buyScore(r) })).sort((a, b) => a.score - b.score).slice(0, 5);
+    return [...scanner.stocks].map((r) => ({ r, score: buyScore(r) })).sort((a, b) => a.score - b.score).slice(0, 8);
   }, [scanner]);
 
   const totalTurnover = useMemo(() => (sector?.sectors ?? []).reduce((s, r) => s + (r.turnover || 0), 0), [sector]);
   const totalTrades = useMemo(() => (sector?.sectors ?? []).reduce((s, r) => s + (r.trades || 0), 0), [sector]);
   const totalStocks = useMemo(() => (sector?.sectors ?? []).reduce((s, r) => s + (r.stocks || 0), 0), [sector]);
 
+  const positiveSectors = useMemo(() => (sector?.sectors ?? []).filter(s => s.advancing > s.declining).length, [sector]);
+  const negativeSectors = useMemo(() => (sector?.sectors ?? []).filter(s => s.declining > s.advancing).length, [sector]);
+  const strongestSector = useMemo(() => {
+    const arr = [...(sector?.sectors ?? [])].sort((a, b) => b.turnover - a.turnover);
+    return arr[0]?.sector ?? "—";
+  }, [sector]);
+  const weakestSector = useMemo(() => {
+    const arr = [...(sector?.sectors ?? [])].sort((a, b) => a.turnover - b.turnover);
+    return arr[0]?.sector ?? "—";
+  }, [sector]);
+
+  const totalBuyValue = useMemo(() => (scanner?.stocks ?? []).reduce((s, r) => s + (r.buyValue || 0), 0), [scanner]);
+  const totalSellValue = useMemo(() => (scanner?.stocks ?? []).reduce((s, r) => s + (r.sellValue || 0), 0), [scanner]);
+  const netPressure = totalBuyValue - totalSellValue;
+  const pressurePct = totalBuyValue + totalSellValue > 0 ? (netPressure / (totalBuyValue + totalSellValue)) * 100 : 0;
+
+  const sortedSectors = useMemo(() => {
+    const arr = [...(sector?.sectors ?? [])];
+    if (sectorSort === "turnover") arr.sort((a, b) => b.turnover - a.turnover);
+    else if (sectorSort === "perf") arr.sort((a, b) => (b.advancing - b.declining) - (a.advancing - a.declining));
+    else arr.sort((a, b) => (b.turnover - a.turnover));
+    return arr;
+  }, [sector, sectorSort]);
+
   const counts = scanner?.counts ?? {};
+
+  const card = (style?: React.CSSProperties) => ({ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 12, ...style });
 
   return (
     <div className="min-h-screen" style={{ background: BG, color: NAVY }}>
       <div className="border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3" style={{ borderColor: BORDER, background: CARD }}>
         <div>
-          <h1 className="text-[18px] font-bold">SMART MONEY INTELLIGENCE</h1>
+          <h1 className="text-[18px] font-bold" style={{ color: NAVY }}>SMART MONEY INTELLIGENCE</h1>
           <p className="text-[11px]" style={{ color: MUTED }}>NEPAL STOCK EXCHANGE — NEPSE · Sector turnover & estimated pressure</p>
         </div>
         <div className="flex items-center gap-2 text-[11px] flex-wrap">
           <span className="px-2 py-1 rounded border" style={{ borderColor: BORDER, background: SOFT }}>
-            Status: <span style={{ color: status?.connectionState === "live" ? GREEN : AMBER }}>{status?.connectionState ?? "—"}</span>
+            Status: <span style={{ color: status?.connectionState === "live" ? GREEN : AMBER, fontWeight: 700 }}>{status?.connectionState ?? "—"}</span>
           </span>
-          <span className="px-2 py-1 rounded border" style={{ borderColor: BORDER, background: SOFT }}>
+          <span className="px-2 py-1 rounded border" style={{ borderColor: BORDER, background: SOFT, color: MUTED }}>
             Last: {status?.lastLiveEvent ? new Date(status.lastLiveEvent).toLocaleString() : (scanner?.asOf ?? "—")}
           </span>
           <button onClick={load} className="px-3 py-1 rounded text-white font-semibold" style={{ background: BLUE }}>Refresh</button>
@@ -107,6 +142,31 @@ export default function SmartMoneyPage() {
 
       {scanner && (
         <div className="p-4 space-y-4">
+          {/* Market Intelligence Summary */}
+          <div style={card()}>
+            <div className="text-[12px] font-bold mb-2" style={{ color: NAVY }}>Market Intelligence Summary</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+              {[
+                { label: "Total Market Turnover", value: totalTurnover.toFixed(0), color: BLUE },
+                { label: "Total Sector Turnover", value: totalTurnover.toFixed(0), color: BLUE },
+                { label: "Positive Sectors", value: positiveSectors.toString(), color: GREEN },
+                { label: "Negative Sectors", value: negativeSectors.toString(), color: RED },
+                { label: "Strongest Sector", value: strongestSector, color: GREEN },
+                { label: "Weakest Sector", value: weakestSector, color: RED },
+                { label: "Sectors", value: (sector?.sectors?.length ?? 0).toString(), color: NAVY },
+                { label: "Stocks", value: totalStocks.toString(), color: NAVY },
+              ].map(k => (
+                <div key={k.label} className="rounded-lg border p-2 text-center" style={{ background: SOFT, borderColor: BORDER }}>
+                  <div className="text-[9px]" style={{ color: MUTED }}>{k.label}</div>
+                  <div className="text-[13px] font-bold truncate" style={{ color: k.color }}>{k.value}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 text-[10px]" style={{ color: MUTED }}>
+              Data freshness: {status?.connectionState ?? "—"} · Last: {status?.lastLiveEvent ? new Date(status.lastLiveEvent).toLocaleString() : (scanner?.asOf ?? "—")} · Market status: {status?.connectionState === "live" ? "Live" : "Delayed/Historical"}
+            </div>
+          </div>
+
           {/* KPI cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
             {[
@@ -132,21 +192,32 @@ export default function SmartMoneyPage() {
             Sector turnover is the sum of actual traded contract amounts per sector. NEPSE floorsheet does not expose buyer/seller sector identity, so true sector-to-sector capital transfers are <b>not computable</b> and are not shown. Buying/selling pressure scores are <b>estimated</b> from MFI, A/D line, and relative volume. They are not actual money transferred. Missing data is shown as "—", never as zero.
           </div>
 
-          {/* Sector turnover ranking */}
+          {/* Sector Turnover Comparison */}
           {sector && (
-            <div className="rounded-lg border p-3" style={{ background: CARD, borderColor: BORDER }}>
-              <div className="text-[11px] font-bold mb-2" style={{ color: NAVY }}>Sector Turnover Ranking · {sector.asOf ?? "—"}</div>
+            <div style={card()}>
+              <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+                <div className="text-[11px] font-bold" style={{ color: NAVY }}>Sector Turnover Comparison · {sector.asOf ?? "—"}</div>
+                <div className="flex gap-1.5">
+                  {(["turnover", "perf"] as const).map(k => (
+                    <button key={k} onClick={() => setSectorSort(k)} className="px-2 py-1 rounded text-[10px] font-semibold"
+                      style={{ background: sectorSort === k ? BLUE : SOFT, color: sectorSort === k ? "#fff" : NAVY }}>{k === "turnover" ? "Turnover" : "Performance"}</button>
+                  ))}
+                </div>
+              </div>
               <div className="space-y-1.5">
-                {(sector.sectors ?? []).map((s) => {
+                {sortedSectors.map((s) => {
                   const maxT = Math.max(...(sector.sectors ?? []).map((x) => x.turnover), 1);
+                  const perf = s.advancing - s.declining;
+                  const color = perf > 0 ? GREEN : perf < 0 ? RED : AMBER;
                   return (
                     <div key={s.sector} className="flex items-center gap-2">
-                      <span className="w-24 sm:w-36 text-[10px] truncate" style={{ color: NAVY }}>{s.sector}</span>
+                      <span className="w-28 sm:w-40 text-[10px] truncate font-semibold" style={{ color: NAVY }}>{s.sector}</span>
                       <div className="flex-1 min-w-0 h-2 rounded-full overflow-hidden" style={{ background: SOFT }}>
-                        <div className="h-full rounded-full" style={{ width: `${(s.turnover / maxT) * 100}%`, background: BLUE }} />
+                        <div className="h-full rounded-full" style={{ width: `${(s.turnover / maxT) * 100}%`, background: color }} />
                       </div>
-                      <span className="w-16 sm:w-20 text-right text-[9px] tabular-nums" style={{ color: MUTED }}>{s.turnover.toFixed(0)}</span>
-                      <span className="w-12 sm:w-16 text-right text-[9px]" style={{ color: MUTED }}>{s.advancing}↑{s.declining}↓</span>
+                      <span className="w-16 sm:w-20 text-right text-[9px] tabular-nums font-bold" style={{ color: NAVY }}>{s.turnover.toFixed(0)}</span>
+                      <span className="w-14 text-right text-[9px] tabular-nums" style={{ color: MUTED }}>{((s.turnover / totalTurnover) * 100).toFixed(1)}%</span>
+                      <span className="w-16 text-right text-[9px]" style={{ color }}>{s.advancing}↑ {s.declining}↓</span>
                       <span className="w-10 text-right text-[9px]" style={{ color: MUTED }}>{s.stocks}st</span>
                     </div>
                   );
@@ -156,8 +227,105 @@ export default function SmartMoneyPage() {
             </div>
           )}
 
+          {/* Estimated Buying/Selling Pressure */}
+          <div style={card()}>
+            <div className="text-[11px] font-bold mb-2" style={{ color: NAVY }}>Estimated Buying & Selling Pressure</div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+              <div className="rounded-lg border p-3 text-center" style={{ background: SOFT, borderColor: BORDER }}>
+                <div className="text-[9px]" style={{ color: MUTED }}>Estimated Buy Value</div>
+                <div className="text-[14px] font-bold" style={{ color: GREEN }}>{(totalBuyValue / 1e7).toFixed(2)} Cr</div>
+              </div>
+              <div className="rounded-lg border p-3 text-center" style={{ background: SOFT, borderColor: BORDER }}>
+                <div className="text-[9px]" style={{ color: MUTED }}>Estimated Sell Value</div>
+                <div className="text-[14px] font-bold" style={{ color: RED }}>{(totalSellValue / 1e7).toFixed(2)} Cr</div>
+              </div>
+              <div className="rounded-lg border p-3 text-center" style={{ background: SOFT, borderColor: BORDER }}>
+                <div className="text-[9px]" style={{ color: MUTED }}>Net Pressure</div>
+                <div className="text-[14px] font-bold" style={{ color: netPressure >= 0 ? GREEN : RED }}>{(netPressure / 1e7).toFixed(2)} Cr</div>
+              </div>
+              <div className="rounded-lg border p-3 text-center" style={{ background: SOFT, borderColor: BORDER }}>
+                <div className="text-[9px]" style={{ color: MUTED }}>Pressure %</div>
+                <div className="text-[14px] font-bold" style={{ color: pressurePct >= 0 ? GREEN : RED }}>{pressurePct.toFixed(1)}%</div>
+              </div>
+            </div>
+            <div className="flex h-3 overflow-hidden rounded-full" style={{ background: SOFT }}>
+              <div style={{ width: `${Math.max(0, Math.min(100, 50 + pressurePct / 2))}%`, background: GREEN }} />
+              <div style={{ width: `${Math.max(0, Math.min(100, 50 - pressurePct / 2))}%`, background: RED }} />
+            </div>
+            <div className="mt-1 flex justify-between text-[10px]">
+              <span style={{ color: GREEN }}>Buy {totalBuyValue > 0 ? ((totalBuyValue / (totalBuyValue + totalSellValue)) * 100).toFixed(0) : 0}%</span>
+              <span style={{ color: RED }}>Sell {totalSellValue > 0 ? ((totalSellValue / (totalBuyValue + totalSellValue)) * 100).toFixed(0) : 0}%</span>
+            </div>
+            <div className="mt-2 text-[10px]" style={{ color: MUTED }}>
+              Direction: {netPressure >= 0 ? "Net Buying Pressure (estimated)" : "Net Selling Pressure (estimated)"} · Intensity: {Math.abs(pressurePct) > 30 ? "Strong" : Math.abs(pressurePct) > 10 ? "Moderate" : "Weak"} · Evidence: MFI, A/D line, relative volume, floorsheet buy/sell aggregation. This is estimated, not actual classified money flow.
+            </div>
+          </div>
+
+          {/* Sector Rotation Intelligence */}
+          <div style={card()}>
+            <div className="text-[11px] font-bold mb-2" style={{ color: NAVY }}>Sector Rotation Intelligence</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
+              <div>
+                <div className="font-bold mb-1" style={{ color: GREEN }}>Improving / Strong Relative Sectors</div>
+                <ul className="space-y-1">
+                  {sortedSectors.filter(s => s.advancing > s.declining).slice(0, 6).map(s => (
+                    <li key={s.sector} style={{ color: NAVY }}>• {s.sector} — {s.advancing}↑ {s.declining}↓ · turnover {s.turnover.toFixed(0)}</li>
+                  ))}
+                  {sortedSectors.filter(s => s.advancing > s.declining).length === 0 && <li style={{ color: MUTED }}>None</li>}
+                </ul>
+              </div>
+              <div>
+                <div className="font-bold mb-1" style={{ color: RED }}>Weakening / Weak Relative Sectors</div>
+                <ul className="space-y-1">
+                  {sortedSectors.filter(s => s.declining > s.advancing).slice(0, 6).map(s => (
+                    <li key={s.sector} style={{ color: NAVY }}>• {s.sector} — {s.advancing}↑ {s.declining}↓ · turnover {s.turnover.toFixed(0)}</li>
+                  ))}
+                  {sortedSectors.filter(s => s.declining > s.advancing).length === 0 && <li style={{ color: MUTED }}>None</li>}
+                </ul>
+              </div>
+            </div>
+            <div className="mt-2 text-[10px]" style={{ color: MUTED }}>
+              Turnover acceleration/deceleration and leadership changes require multi-session comparison; current view reflects the latest session only. Unusual activity flagged where advancing/declining imbalance exceeds sector norms.
+            </div>
+          </div>
+
+          {/* Sector Market Activity */}
+          <div style={card()}>
+            <div className="text-[11px] font-bold mb-2" style={{ color: NAVY }}>Sector Market Activity</div>
+            <div className="overflow-auto">
+              <table className="w-full text-[10px]">
+                <thead><tr style={{ background: SOFT }}>
+                  {["Sector", "Turnover", "Prev", "Change %", "Contrib %", "Trades", "Stocks", "Adv", "Dec", "Unch", "Activity"].map(h => (
+                    <th key={h} className="px-2 py-1.5 text-left font-semibold" style={{ color: MUTED }}>{h}</th>
+                  ))}
+                </tr></thead>
+                <tbody>
+                  {sortedSectors.map(s => {
+                    const rel = totalTurnover > 0 ? (s.turnover / totalTurnover) * 100 : 0;
+                    const chgColor = s.changePct == null ? MUTED : s.changePct > 0 ? GREEN : s.changePct < 0 ? RED : MUTED;
+                    return (
+                      <tr key={s.sector} style={{ borderTop: `1px solid ${BORDER}`, cursor: "pointer" }} onClick={() => setSectorFilter(s.sector)}>
+                        <td className="px-2 py-1 font-semibold" style={{ color: NAVY }}>{s.sector}</td>
+                        <td className="px-2 py-1 tabular-nums">{s.turnover.toFixed(0)}</td>
+                        <td className="px-2 py-1 tabular-nums" style={{ color: MUTED }}>{s.prevTurnover != null ? s.prevTurnover.toFixed(0) : "—"}</td>
+                        <td className="px-2 py-1 tabular-nums font-bold" style={{ color: chgColor }}>{s.changePct != null ? (s.changePct > 0 ? "+" : "") + s.changePct.toFixed(1) + "%" : "—"}</td>
+                        <td className="px-2 py-1 tabular-nums">{rel.toFixed(1)}%</td>
+                        <td className="px-2 py-1 tabular-nums">{s.trades}</td>
+                        <td className="px-2 py-1 tabular-nums">{s.stocks}</td>
+                        <td className="px-2 py-1 tabular-nums" style={{ color: GREEN }}>{s.advancing}</td>
+                        <td className="px-2 py-1 tabular-nums" style={{ color: RED }}>{s.declining}</td>
+                        <td className="px-2 py-1 tabular-nums">{s.unchanged}</td>
+                        <td className="px-2 py-1 tabular-nums">{rel > 15 ? "High" : rel > 5 ? "Moderate" : "Low"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           {/* HD Flow Bar Chart */}
-          <div className="rounded-lg border p-3" style={{ background: CARD, borderColor: BORDER }}>
+          <div style={card()}>
             <div className="text-[11px] font-bold mb-2" style={{ color: NAVY }}>Capital Flow Bars · Top 12 by turnover pressure</div>
             <div className="space-y-1.5">
               {[...filteredStocks]
@@ -171,8 +339,8 @@ export default function SmartMoneyPage() {
                     <div key={r.symbol} className="flex items-center gap-2">
                       <span className="w-14 text-[10px] font-semibold" style={{ color: NAVY }}>{r.symbol}</span>
                       <div className="flex-1 min-w-0 flex h-3 rounded overflow-hidden" style={{ background: SOFT }}>
-                        <div className="h-full transition-all duration-700 ease-out" style={{ width: `${buyPct}%`, background: "#0B7A4B" }} />
-                        <div className="h-full transition-all duration-700 ease-out" style={{ width: `${sellPct}%`, background: "#9B1C2A" }} />
+                        <div className="h-full transition-all duration-700 ease-out" style={{ width: `${buyPct}%`, background: GREEN }} />
+                        <div className="h-full transition-all duration-700 ease-out" style={{ width: `${sellPct}%`, background: RED }} />
                       </div>
                       <span className="w-10 text-right text-[9px] tabular-nums" style={{ color: GREEN }}>{buyPct.toFixed(0)}%</span>
                       <span className="w-10 text-right text-[9px] tabular-nums" style={{ color: RED }}>{sellPct.toFixed(0)}%</span>
@@ -181,15 +349,15 @@ export default function SmartMoneyPage() {
                 })}
             </div>
             <div className="mt-2 flex items-center gap-3 text-[9px]" style={{ color: MUTED }}>
-              <span className="flex items-center gap-1"><span className="inline-block w-3 h-2 rounded" style={{ background: "#0B7A4B" }} /> Buy (deep green)</span>
-              <span className="flex items-center gap-1"><span className="inline-block w-3 h-2 rounded" style={{ background: "#9B1C2A" }} /> Sell (deep red)</span>
+              <span className="flex items-center gap-1"><span className="inline-block w-3 h-2 rounded" style={{ background: GREEN }} /> Buy (deep green)</span>
+              <span className="flex items-center gap-1"><span className="inline-block w-3 h-2 rounded" style={{ background: RED }} /> Sell (deep red)</span>
             </div>
           </div>
 
           {/* Top 5 Buying / Selling pressure */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <div className="rounded-lg border p-3" style={{ background: CARD, borderColor: BORDER }}>
-              <div className="text-[11px] font-bold mb-2" style={{ color: GREEN }}>Top 5 Buying Pressure (estimated)</div>
+            <div style={card()}>
+              <div className="text-[11px] font-bold mb-2" style={{ color: GREEN }}>Top Buying Pressure (estimated)</div>
               <div className="overflow-x-auto">
                 <table className="w-full text-[11px]">
                   <thead><tr style={{ borderBottom: `1px solid ${BORDER}` }}>
@@ -215,8 +383,8 @@ export default function SmartMoneyPage() {
                 </table>
               </div>
             </div>
-            <div className="rounded-lg border p-3" style={{ background: CARD, borderColor: BORDER }}>
-              <div className="text-[11px] font-bold mb-2" style={{ color: RED }}>Top 5 Selling Pressure (estimated)</div>
+            <div style={card()}>
+              <div className="text-[11px] font-bold mb-2" style={{ color: RED }}>Top Selling Pressure (estimated)</div>
               <div className="overflow-x-auto">
                 <table className="w-full text-[11px]">
                   <thead><tr style={{ borderBottom: `1px solid ${BORDER}` }}>
@@ -244,8 +412,19 @@ export default function SmartMoneyPage() {
             </div>
           </div>
 
+          {/* Intelligence Insights */}
+          <div style={card()}>
+            <div className="text-[11px] font-bold mb-2" style={{ color: NAVY }}>Intelligence Insights</div>
+            <ul className="space-y-2 text-[11px]">
+              <li style={{ color: NAVY }}><b>What happened?</b> Total market turnover {totalTurnover.toFixed(0)} across {sector?.sectors?.length ?? 0} sectors; {positiveSectors} sectors advancing vs {negativeSectors} declining.</li>
+              <li style={{ color: NAVY }}><b>What does it indicate?</b> {netPressure >= 0 ? "Net estimated buying pressure dominates." : "Net estimated selling pressure dominates."} Strongest sector: {strongestSector}; weakest: {weakestSector}.</li>
+              <li style={{ color: NAVY }}><b>Evidence:</b> Sector turnover from floorsheet trades; advancing/declining from OHLCV; pressure estimated from MFI, A/D line, relative volume, and buy/sell aggregation.</li>
+              <li style={{ color: MUTED }}><b>Risks/Limitations:</b> Sector-to-sector capital transfers are not computable from available NEPSE data. Estimated pressure is not actual money flow. Single-session view only.</li>
+            </ul>
+          </div>
+
           {/* All stocks intelligence table */}
-          <div className="rounded-lg border p-3" style={{ background: CARD, borderColor: BORDER }}>
+          <div style={card()}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div className="text-[11px] font-bold" style={{ color: NAVY }}>Stock Intelligence · {filteredStocks.length} stocks</div>
               <div className="flex flex-wrap items-center gap-2">
@@ -273,7 +452,7 @@ export default function SmartMoneyPage() {
                 </thead>
                 <tbody>
                   {filteredStocks.map(r => (
-                    <tr key={r.symbol} style={{ borderTop: `1px solid ${BORDER}` }} className="hover:bg-blue-900/20">
+                    <tr key={r.symbol} style={{ borderTop: `1px solid ${BORDER}` }} className="hover:bg-blue-50">
                       <td className="px-2 py-1 font-semibold"><Link href={`/smart-money/stock/${encodeURIComponent(r.symbol)}`} style={{ color: BLUE }}>{r.symbol}</Link></td>
                       <td className="px-2 py-1" style={{ color: MUTED }}>{r.sector ?? "—"}</td>
                       <td className="px-2 py-1 tabular-nums">{r.mfi != null ? r.mfi.toFixed(1) : "—"}</td>

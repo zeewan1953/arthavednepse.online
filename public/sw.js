@@ -14,7 +14,7 @@
 //
 // A new VERSION deletes every older cache in `activate`, so a deployment can
 // never run with assets from an older build.
-const VERSION = "v19-2026-12-26-aboutstock";
+const VERSION = "v21-2026-12-30-chart-fix";
 const STATIC_CACHE = `arthaved-static-${VERSION}`;
 const IMAGE_CACHE = `arthaved-images-${VERSION}`;
 const SHELL_CACHE = `arthaved-shell-${VERSION}`;
@@ -118,6 +118,9 @@ self.addEventListener("fetch", (event) => {
 
   // Live data, auth and every user-specific response: straight to the network.
   if (url.pathname.startsWith("/api/")) return;
+
+  // Never cache-first dev chunks on localhost (next dev reuses chunk filenames).
+  if ((url.hostname === "localhost" || url.hostname === "127.0.0.1") && isStatic(url)) return;
 
   // Cross-origin assets (fonts CDN, icons CDN): leave to the browser cache.
   if (url.origin !== self.location.origin) return;

@@ -2,7 +2,8 @@ import { computeRelativeStrength } from "@/lib/relative-strength";
 import { benchmarkStatus, type BenchmarkStatus } from "@/lib/gateway/benchmark";
 
 export const runtime = "nodejs";
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 /**
  * Relative Strength API — one SQL window query for all symbols (no N+1).
@@ -35,10 +36,8 @@ let cache: { at: number; data: Payload } | null = null;
 let inflight: Promise<Payload> | null = null;
 
 function ttlMs(): number {
-  // Five minutes: a screen reload uses the cache, but the ranking follows the
-  // market instead of staying an hour old. The refresh runs in the background
-  // (stale-while-revalidate), so a caller never waits for it.
-  return 5 * 60_000;
+  // Two minutes: daily data; keep callers from waiting on stale payloads.
+  return 2 * 60_000;
 }
 
 async function build(): Promise<Payload> {

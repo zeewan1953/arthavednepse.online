@@ -31,10 +31,10 @@ type Quote = {
 type TypeFilter = "ALL" | "BREAKOUT" | "PRE_BREAKOUT" | "BREAKDOWN" | "FAILED";
 
 const TYPE_META: Record<ScreenerSignal["state"], { label: string; cls: string }> = {
-  BREAKOUT: { label: "Breakout", cls: "bg-[#00cc44] text-white" },
-  PRE_BREAKOUT: { label: "Pre-Breakout", cls: "bg-[#facc15] text-black" },
-  BREAKDOWN: { label: "Breakdown", cls: "bg-[#e60000] text-white" },
-  FAILED: { label: "Failed", cls: "bg-[#674ea7] text-white" },
+  BREAKOUT: { label: "Breakout", cls: "bg-emerald-500 text-white" },
+  PRE_BREAKOUT: { label: "Pre-Breakout", cls: "bg-amber-400 text-amber-950" },
+  BREAKDOWN: { label: "Breakdown", cls: "bg-red-500 text-white" },
+  FAILED: { label: "Failed", cls: "bg-violet-500 text-white" },
 };
 
 const num = (n: number | null | undefined, dp = 0) =>

@@ -10,7 +10,8 @@ export async function POST(req: Request) {
     if (!symbol || !side || !limitPrice || !quantity) {
       return Response.json({ error: "Missing required fields: symbol, side, limitPrice, quantity" }, { status: 400 });
     }
-    const account = await ensureAccount();
+    const uid = req.headers.get("x-user-id") || "default";
+    const account = await ensureAccount(uid);
     const result = await placeOrder(account.id, String(symbol).toUpperCase(), side, Number(limitPrice), Number(quantity));
     if (!result.ok) return Response.json({ error: result.error }, { status: 400 });
     return Response.json(result.order);
@@ -21,7 +22,8 @@ export async function POST(req: Request) {
 
 export async function GET(req: Request) {
   try {
-    const account = await ensureAccount();
+    const uid = req.headers.get("x-user-id") || "default";
+    const account = await ensureAccount(uid);
     const url = new URL(req.url);
     const status = url.searchParams.get("status") || "PENDING";
     const orders = await getOrdersByStatus(account.id, status);

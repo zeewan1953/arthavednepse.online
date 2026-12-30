@@ -51,7 +51,7 @@ export async function GET(req: Request) {
       try {
         const raw = await getDailyBars(sym, 0, 0, countback);
         const agg = aggregate(raw, tf);
-        if (agg.length < 20) continue;
+        if (agg.length < 10) continue;
         scanned++;
         const bars: Bar[] = agg.map((r: any) => ({ tradeDate: r.tradeDate, open: r.open, high: r.high, low: r.low, close: r.close, volume: r.volume }));
         const res = compute(system, bars);

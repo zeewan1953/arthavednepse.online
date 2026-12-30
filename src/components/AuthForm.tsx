@@ -93,6 +93,9 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
         client_id: GOOGLE_CLIENT_ID,
         callback: handleGoogleCredential,
         auto_select: false,
+        error_callback: (err: any) => {
+          setError("Google sign-in blocked: " + (err?.message || err?.type || "origin not authorized"));
+        },
       });
       const el = googleBtnRef.current;
       if (el) {

@@ -1091,13 +1091,11 @@ const bsYmOfAd = (adMs: number): { y: number; m: number } => {
 
    Current price line: green dashed line (#22C55E). See applyOptions below. */
 
-const CANDLE_UP = "#00cc44";
+const CANDLE_UP = "#00FF00";
+const CANDLE_DOWN = "#FF0033";
 
-const CANDLE_DOWN = "#e60000";
-
-const VOL_UP = "#00cc44";
-
-const VOL_DOWN = "#e60000";
+const VOL_UP = "#00FF00";
+const VOL_DOWN = "#FF0033";
 
 /* Price line colour. lightweight-charts draws the line in the candle colour
 

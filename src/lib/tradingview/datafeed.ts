@@ -13,9 +13,10 @@
  * only while the NEPSE session is open, and only for the symbol on the chart.
  */
 
-import { subscribeUnifiedStream, type MarketStreamState } from "@/lib/useMarketStream";
-import { getMarketSession, getNPTNow } from "@/lib/market-hours";
+import { subscribeUnifiedStream, getUnifiedStreamState, type MarketStreamState } from "@/lib/useMarketStream";
 import { reconcileReason } from "@/lib/tradingview/liveReconcile";
+import { nptDayStartSec } from "@/lib/charting/daily-time";
+import { isNepseSessionMinute } from "@/lib/charting/intraday-calendar";
 
 export type TvBar = {
   time: number;
@@ -45,7 +46,7 @@ export type TvSymbolInfo = {
   intraday_multipliers: string[];
   volume_precision: number;
   has_no_volume?: boolean;
-  visible_plots_set?: string[];
+  visible_plots_set?: "ohlcv" | "ohlc" | "c" | "hlc";
 };
 
 export type TvMark = {
@@ -89,7 +90,8 @@ const INTRADAY_MULTIPLIERS = ["1", "2", "3", "5", "10", "15", "30", "45", "60"];
 const NPT_OFFSET_SEC = 5 * 3600 + 45 * 60;
 
 export function normalizeSymbol(raw: string): string {
-  return raw.replace(/^NEPSE:/i, "").trim().toUpperCase();
+  const symbol = raw.replace(/^NEPSE:/i, "").trim().toUpperCase();
+  return symbol === "NEPSE" || symbol === "INDEX" ? "NEPSE INDEX" : symbol;
 }
 
 function liveRowSymbol(symbol: string): string {
@@ -120,7 +122,23 @@ function nptTradeDate(ms: number): string {
 }
 
 function dayStartMs(dateKey: string): number {
-  return Math.floor(Date.parse(`${dateKey}T00:00:00Z`) / 1000) * 1000;
+  // 00:00 UTC-equivalent of the NPT trading date, so the chart (which only
+  // supports UTC) displays the correct NPT date.
+  return (nptDayStartSec(dateKey) + NPT_OFFSET_SEC) * 1000;
+}
+
+function weekKey(isoDate: string): string {
+  // isoDate is an NPT calendar date. Group by NPT week (Sunday start).
+  const d = new Date(`${isoDate}T12:00:00+05:45`);
+  const dow = d.getUTCDay(); // 0 = Sunday
+  const start = new Date(d);
+  start.setUTCDate(d.getUTCDate() - dow);
+  // Convert back to NPT date string.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu", year: "numeric", month: "2-digit", day: "2-digit" }).format(start);
+}
+
+function monthKey(isoDate: string): string {
+  return isoDate.slice(0, 7);
 }
 
 async function readError(res: Response): Promise<string> {
@@ -141,10 +159,24 @@ type Sub = {
   lastEmittedClose: number | null;
 };
 
+export type DatafeedHooks = {
+  onLoadingChange?: (loading: boolean) => void;
+  onBarUpdate?: (info: { symbol: string; resolution: string; bar: TvBar; count?: number }) => void;
+};
+
 export class NepseDatafeed {
-  constructor(public adjustMode: "adj" | "unadj" = "adj") {}
+  constructor(
+    public adjustMode: "adj" | "unadj" = "adj",
+    private hooks: DatafeedHooks = {},
+  ) {}
+  setAdjustMode(mode: "adj" | "unadj"): void {
+    this.adjustMode = mode;
+    this.historyRequests.clear();
+  }
   private subs = new Map<string, Sub>();
   private detach: (() => void) | null = null;
+  private poller: ReturnType<typeof setInterval> | null = null;
+  private livePoller: ReturnType<typeof setInterval> | null = null;
   private historyRequests = new Map<string, Promise<{ bars: TvBar[]; nextTime?: number }>>();
   // The full symbol list (807 rows, ~140 KB) is requested whenever the search
   // box opens. Hold it for 10 minutes so opening search is instant.
@@ -194,7 +226,7 @@ export class NepseDatafeed {
     try {
       const res = await fetch(
         `${API}/search?query=${encodeURIComponent(query)}&limit=${Math.max(1, Math.min(limit || 30, 100))}`,
-        { cache: "no-store", credentials: "include", signal: AbortSignal.timeout(15_000) },
+        { cache: "no-store", credentials: "include", signal: AbortSignal.timeout(60_000) },
       );
       if (!res.ok) {
         onError?.(await readError(res));
@@ -235,7 +267,7 @@ export class NepseDatafeed {
       const res = await fetch(`${API}/symbols?symbol=${encodeURIComponent(symbol)}`, {
         cache: "no-store",
         credentials: "include",
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(60_000),
       });
       if (!res.ok) {
         onError?.(await readError(res));
@@ -265,7 +297,7 @@ export class NepseDatafeed {
         // the candles. has_no_volume must be false, otherwise the library
         // treats the symbol as having no volume at all and never draws the
         // Volume bars.
-        has_no_volume: false,
+        visible_plots_set: "ohlcv",
         has_intraday: true,
         has_daily: true,
         has_weekly_and_monthly: true,
@@ -275,7 +307,9 @@ export class NepseDatafeed {
         intraday_multipliers: Array.isArray(j.intraday_multipliers)
           ? (j.intraday_multipliers as string[])
           : INTRADAY_MULTIPLIERS,
-        volume_precision: Number(j.volume_precision ?? 0),
+        volume_precision: symbol === "NEPSE INDEX" || symbol === "NEPSE" || String(j.type ?? "") === "index"
+          ? 2
+          : Number(j.volume_precision ?? 0),
       };
       this.symbolCache.set(symbol, { at: Date.now(), info });
       onResolve(info);
@@ -299,7 +333,7 @@ export class NepseDatafeed {
     // volume geometry aligned when the user pans or scrolls, because the
     // chart no longer fetches and merges partial chunks on the fly.
     const countBack = periodParams.firstDataRequest
-      ? 10000
+      ? 500
       : periodParams.countBack > 0
         // Keep a generous buffer on edge fills so a chunk never collapses to
         // a single bar (which desyncs the volume pane).
@@ -312,6 +346,7 @@ export class NepseDatafeed {
     // Every candle (daily, weekly, monthly, intraday) is read from the chart
     // database through the UDF endpoint. The browser never calls a source API.
     try {
+      this.hooks.onLoadingChange?.(true);
       let pending = this.historyRequests.get(key);
       if (!pending) {
         const params = new URLSearchParams({
@@ -320,13 +355,14 @@ export class NepseDatafeed {
           from: String(fromSec),
           to: String(toSec),
           adjust: this.adjustMode,
+          nocache: `${Date.now()}-${key}`,
         });
         if (countBack) params.set("countback", String(countBack));
         pending = (async () => {
           const res = await fetch(`${API}/history?${params}`, {
             cache: "no-store",
             credentials: "include",
-            signal: AbortSignal.timeout(25_000),
+            signal: AbortSignal.timeout(60_000),
           });
           if (!res.ok) throw new Error(await readError(res));
           const j = (await res.json()) as Record<string, unknown>;
@@ -344,7 +380,10 @@ export class NepseDatafeed {
           const bars: TvBar[] = [];
           const seen = new Set<number>();
           for (let i = 0; i < t.length; i++) {
-            const time = Number(t[i]) * 1000;
+            // The charting library only supports UTC display, so shift the bar
+            // timestamp forward by the NPT offset (5:45) so the NPT trade date
+            // shows correctly on the chart's UTC axis.
+            const time = (Number(t[i]) + NPT_OFFSET_SEC) * 1000;
             const open = Number(o[i]);
             const high = Number(h[i]);
             const low = Number(l[i]);
@@ -372,11 +411,16 @@ export class NepseDatafeed {
       }
       const result = await pending;
       const bars = result.bars;
+      if (bars.length) {
+        this.hooks.onBarUpdate?.({ symbol, resolution, bar: bars[bars.length - 1], count: bars.length });
+      }
       onResult(bars, bars.length ? {} : { noData: true, nextTime: result.nextTime });
     } catch (e) {
       const msg = (e as Error)?.message ?? "History request failed";
       // Rate limits are temporary, not "no data": tell the library so it can retry.
       onError(msg);
+    } finally {
+      this.hooks.onLoadingChange?.(false);
     }
   }
 
@@ -398,7 +442,8 @@ export class NepseDatafeed {
       lastBar: null,
       lastEmittedClose: null,
     };
-    this.subs.set(subscriberUID, sub);
+        this.subs.set(subscriberUID, sub);
+
     this.ensureBridge();
     // Seed the last bar from history so the first tick updates the candle the
     // chart already shows instead of inventing a new one.
@@ -497,10 +542,99 @@ export class NepseDatafeed {
 
   private ensureBridge(): void {
     if (this.detach) return;
-    this.detach = subscribeUnifiedStream((state) => this.applyState(state));
+    this.detach = subscribeUnifiedStream((state) => { this.applyState(state); });
+    // The stream may have delivered its snapshot before this datafeed registered,
+    // and module instances can differ in dev/HMR, so also read the shared
+    // window state and poll it: a missed initial snapshot no longer means no
+    // live updates.
+    if (this.poller) clearInterval(this.poller);
+    this.poller = setInterval(() => {
+      const us = (typeof window !== 'undefined' ? (window as any).__nepseStreamState : null) || getUnifiedStreamState();
+      if (us && us.rows && us.rows.size > 0) this.applyState(us);
+    }, 2000);
+    const us = (typeof window !== 'undefined' ? (window as any).__nepseStreamState : null) || getUnifiedStreamState();
+    if (us && us.rows && us.rows.size > 0) this.applyState(us);
+    // Fast live API fallback: keep the chart updated even if the socket is
+    // down or a tick is missed. Uses the existing /api/live endpoint.
+    if (this.livePoller) clearInterval(this.livePoller);
+    this.livePoller = setInterval(() => {
+      void (async () => {
+        try {
+          const res = await fetch("/api/live", { cache: "no-store", credentials: "include", signal: AbortSignal.timeout(8_000) });
+          if (!res.ok) return;
+          const j = (await res.json()) as { data?: Array<{ symbol: string; lastTradedPrice: number; percentageChange: number; totalTradeQuantity: number; totalTradeValue: number; openPrice: number; highPrice: number; lowPrice: number }> };
+          const rowsArr = Array.isArray(j?.data) ? j.data : [];
+          if (!rowsArr.length) return;
+          const rows = new Map<string, any>();
+          for (const r of rowsArr) {
+            if (!r?.symbol) continue;
+            rows.set(String(r.symbol).toUpperCase(), {
+              ltp: r.lastTradedPrice ?? null,
+              pct: r.percentageChange ?? null,
+              volume: r.totalTradeQuantity ?? null,
+              value: r.totalTradeValue ?? null,
+              open: r.openPrice ?? null,
+              high: r.highPrice ?? null,
+              low: r.lowPrice ?? null,
+            });
+          }
+          // Index live value: NEPSE index is not in /api/live. Use nepse-summary
+          // (reliable, cached 10s) as primary, index graph as fallback.
+          // Also read totalValue (Rs turnover, matching NEPSE INDEX chart volume in Billions).
+          let indexVal: number | null = null;
+          let indexTurnover: number | null = null;
+          try {
+            const sr = await fetch("/api/nepse-summary", { cache: "no-store", credentials: "include", signal: AbortSignal.timeout(8_000) });
+            if (sr.ok) {
+              const sj = (await sr.json()) as { nepseIndex?: number; totalValue?: number };
+              const v = Number(sj?.nepseIndex);
+              if (Number.isFinite(v) && v > 0) indexVal = v;
+              const tv = Number(sj?.totalValue);
+              if (Number.isFinite(tv) && tv > 0) indexTurnover = tv;
+            }
+          } catch { /* ignore */ }
+          if (indexVal == null) {
+            try {
+              const ir = await fetch("/api/index-graph", { cache: "no-store", credentials: "include", signal: AbortSignal.timeout(8_000) });
+              if (ir.ok) {
+                const ij = (await ir.json()) as { points?: Array<[number, number]> };
+                const pts = Array.isArray(ij?.points) ? ij.points : [];
+                if (pts.length) {
+                  const last = pts[pts.length - 1];
+                  const val = Array.isArray(last) ? Number(last[1]) : Number((last as any)?.value ?? (last as any)?.c);
+                  if (Number.isFinite(val) && val > 0) indexVal = val;
+                }
+              }
+            } catch { /* ignore */ }
+          }
+          if (indexVal != null) {
+            rows.set("NEPSE", { ltp: indexVal, pct: null, volume: indexTurnover, value: indexTurnover, open: null, high: null, low: null });
+          }
+          if (!rows.size) return;
+          const state: any = {
+            rows,
+            sequence: this.lastSequence,
+            connected: true,
+            transport: "poll",
+            lastMessageAt: Date.now(),
+            tradeDate: null,
+            source: "live-api",
+            lastSourceChangeAt: null,
+            restoredFromCache: false,
+            valuesUpdatedAt: Date.now(),
+            stale: false,
+          };
+          this.applyState(state);
+        } catch {
+          /* ignore poll errors */
+        }
+      })();
+    }, 2000);
   }
 
   private stopBridge(): void {
+    if (this.poller) { clearInterval(this.poller); this.poller = null; }
+    if (this.livePoller) { clearInterval(this.livePoller); this.livePoller = null; }
     if (!this.detach) return;
     this.detach();
     this.detach = null;
@@ -527,8 +661,13 @@ export class NepseDatafeed {
 
   private applyState(state: MarketStreamState): void {
     if (!this.subs.size) return;
+
     // Never treat a restored cache as a live tick.
     if (state.restoredFromCache || !state.rows.size) return;
+    // A closed-session poll may contain an older summary or end-of-day snapshot.
+    // It must never create or rewrite today's live chart candle.
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!isNepseSessionMinute(nowSec)) return;
     const now = Date.now();
     if (!state.connected) {
       this.wasConnected = false;
@@ -546,13 +685,9 @@ export class NepseDatafeed {
     if (reason) this.requestReset();
     const at = state.lastMessageAt;
     if (!at || Date.now() - at > 90_000) return;
-    let session: string;
-    try {
-      session = getMarketSession(getNPTNow());
-    } catch {
-      return;
-    }
-    if (session !== "open" && session !== "pre-open") return;
+    // Live updates are applied whenever fresh data arrives, for every
+    // timeframe and every symbol. Historical bars are never rewritten;
+    // only the current bar is updated.
     const nowMs = Date.now();
     for (const sub of this.subs.values()) {
       const row = state.rows.get(liveRowSymbol(sub.symbol));
@@ -561,7 +696,12 @@ export class NepseDatafeed {
       let bar: TvBar | null = null;
       if (isDailyResolution(sub.resolution)) {
         const dateKey = nptTradeDate(nowMs);
-        const start = dayStartMs(dateKey);
+        // Weekly and monthly bars are grouped by week/month, not by day, so
+        // the live tick must land on the same bucket the history uses.
+        let bucketDate = dateKey;
+        if (sub.resolution === "1W") bucketDate = weekKey(dateKey);
+        else if (sub.resolution === "1M") bucketDate = `${monthKey(dateKey)}-01`;
+        const start = dayStartMs(bucketDate);
         if (sub.lastBar && sub.lastBar.time >= start) {
           bar = {
             ...sub.lastBar,
@@ -601,8 +741,9 @@ export class NepseDatafeed {
         bar.low !== sub.lastBar.low ||
         bar.volume !== sub.lastBar.volume;
       if (!changed) continue;
-      sub.lastBar = bar;
+            sub.lastBar = bar;
       sub.lastEmittedClose = bar.close;
+      this.hooks.onBarUpdate?.({ symbol: sub.symbol, resolution: sub.resolution, bar });
       try {
         sub.onRealtime(bar);
       } catch {

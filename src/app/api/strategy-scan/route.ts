@@ -45,15 +45,22 @@ export async function GET() {
       bySymbol.set(sym, arr);
     }
 
-    const inputs: ScanInput[] = [...bySymbol.entries()].map(([symbol, bars]) => ({
-      symbol,
-      name: meta.get(symbol)?.name ?? null,
-      bars,
-    }));
+    // Freshness gate: a signal is only meaningful on the latest confirmed day.
+    // A symbol whose newest stored bar is older than the scan day would show an
+    // old signal as if it were today's, so it is left out and counted as stale.
+    const scanDaySec = maxDate ? Date.parse(maxDate + "T00:00:00Z") / 1000 : 0;
+    let stale = 0;
+    const inputs: ScanInput[] = [];
+    for (const [symbol, bars] of bySymbol.entries()) {
+      const lastT = bars.length ? bars[bars.length - 1].t : 0;
+      if (scanDaySec && lastT < scanDaySec) { stale += 1; continue; }
+      inputs.push({ symbol, name: meta.get(symbol)?.name ?? null, bars });
+    }
 
     const scan = buildStrategyScan(inputs);
     const payload = {
       ...scan,
+      stale,
       message: scan.strategies.length ? undefined : "No stored daily candles yet.",
     };
     cache = { at: Date.now(), payload };

@@ -28,7 +28,7 @@ type ScanRow = {
 const TFS = ["Daily", "Weekly", "Monthly"];
 
 export default function DataAnalysisPage() {
-  const [symbol, setSymbol] = useState("NABIL");
+  const [symbol, setSymbol] = useState("ADBL");
   const [tf, setTf] = useState("Daily");
   const [q, setQ] = useState("");
   const [symbols, setSymbols] = useState<string[]>([]);

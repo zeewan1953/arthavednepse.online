@@ -23,6 +23,7 @@ import "server-only";
 
 import { getAllStocks, getOhlcMap, getIndexDaily, getMarketLive, getMarketLiveStamp, upsertMarketLive } from "@/lib/db";
 import { getLiveSyncStatus } from "@/lib/live-sync";
+import { isNepseTradingDay } from "@/lib/charting/calendar";
 import { isNepseMarketOpen } from "@/lib/market-hours";
 import { perfMark, perfLog } from "@/lib/telemetry/timing";
 import { onMarketWrite } from "./notify";
@@ -51,6 +52,10 @@ export type MarketMessage = {
   channel: MarketChannel;
   tradeDate: string | null;
   lastSourceChangeAt?: string | null;
+  /** When the underlying board values were last written by a source. */
+  valuesUpdatedAt?: string | null;
+  /** True when those values are older than two sync intervals. */
+  stale?: boolean;
   rows?: Record<string, MarketFields>;
   updates?: MarketUpdate[];
 };
@@ -77,7 +82,13 @@ type ChannelState = {
   lastSourceChangeAt: string | null;
   bySymbol: Map<string, MarketFields>;
   buffer: Array<{ seq: number; update: MarketUpdate }>;
+  valuesUpdatedAt: string | null;
+  stale: boolean;
 };
+
+/** Last write time of the board values and its staleness verdict. */
+let lastValuesAt = 0;
+let lastValuesStale = false;
 
 type State = {
   channels: Record<MarketChannel, ChannelState>;
@@ -103,6 +114,8 @@ function emptyChannel(source: string): ChannelState {
     lastSourceChangeAt: null,
     bySymbol: new Map(),
     buffer: [],
+    valuesUpdatedAt: null,
+    stale: false,
   };
 }
 
@@ -150,7 +163,11 @@ async function readMeroBoard(): Promise<{ rows: Map<string, MarketFields>; trade
   // Inject the live NEPSE index as a pseudo-row so the dashboard HUD can
   // subscribe to the real-time stream instead of polling a separate endpoint.
   const sync = getLiveSyncStatus();
-  if (sync.lastIndex && sync.lastIndex.current > 0) {
+  // Staleness guard: only trust the sync's in-memory index when it ran recently.
+  // A stale sync (crash, restart, closed market) must not serve an old close as
+  // "live". Fall through to the DB row instead.
+  const syncFresh = sync.lastSuccessAt > 0 && (Date.now() - sync.lastSuccessAt) < 10 * 60_000;
+  if (syncFresh && sync.lastIndex && sync.lastIndex.current > 0) {
     const li = sync.lastIndex;
     rows.set("NEPSE", {
       ltp: li.current,
@@ -167,7 +184,9 @@ async function readMeroBoard(): Promise<{ rows: Map<string, MarketFields>; trade
     try {
       const idx = await getIndexDaily("NEPSE Index", 2);
       const last = idx[idx.length - 1];
-      if (last && last.close > 0) {
+      // Validate the DB row: must be a real trading day with valid OHLC.
+      if (last && last.close > 0 && isNepseTradingDay(last.tradeDate) &&
+          last.high >= Math.max(last.open, last.close) && last.low <= Math.min(last.open, last.close)) {
         rows.set("NEPSE", {
           ltp: last.close,
           pct: last.perChange,
@@ -267,6 +286,8 @@ export function snapshotMessage(symbols: Set<string> | null, channel: MarketChan
     channel,
     tradeDate: ch.tradeDate,
     lastSourceChangeAt: ch.lastSourceChangeAt,
+    valuesUpdatedAt: lastValuesAt ? new Date(lastValuesAt).toISOString() : null,
+    stale: lastValuesStale,
     rows,
   };
 }
@@ -303,6 +324,8 @@ function publish(channel: MarketChannel, updates: MarketUpdate[], tradeDate: str
         channel,
         tradeDate: ch.tradeDate,
         lastSourceChangeAt: ch.lastSourceChangeAt,
+        valuesUpdatedAt: lastValuesAt ? new Date(lastValuesAt).toISOString() : null,
+        stale: lastValuesStale,
         updates: mine,
       } satisfies MarketMessage,
       seq,
@@ -350,6 +373,16 @@ export async function tickMarketGateway(force = false): Promise<{ changed: numbe
     state.lastSyncSeen = syncStamp;
     state.lastIngestSeen = ingestStamp;
 
+    // Freshness of the values themselves (not of the socket). A connected but
+    // silent socket must never look live: the stamp is the last real write.
+    const newestStamp = Math.max(syncStamp || 0, ingestStamp || 0);
+    if (newestStamp) lastValuesAt = newestStamp;
+    try {
+      lastValuesStale = isNepseMarketOpen() && (!newestStamp || Date.now() - newestStamp > 120_000);
+    } catch {
+      lastValuesStale = false;
+    }
+
     // 1) MeroLagani live sync board (also the default NEPSE index source).
     const mero = await readMeroBoard();
     if (!mero.rows.size) {
@@ -396,10 +429,38 @@ function intervalMs(): number {
   }
 }
 
+let lastUpstreamSyncAt = 0;
+
 function loop(): void {
   if (state.timer) clearTimeout(state.timer);
   state.timer = null;
-  void tickMarketGateway().finally(() => {
+  void (async () => {
+    // Serverless hosts (Cloudflare Workers) cannot keep a background timer
+    // alive, so this in-request tick is the live "agent": while at least one
+    // chart client is connected and the market is open, pull the upstream
+    // live board into the database, then publish the changed fields. A write
+    // from any other sync also schedules this loop, so no cron is required
+    // for the chart to move.
+    if (subscribers.size > 0 && Date.now() - lastUpstreamSyncAt >= 10_000) {
+      let open = false;
+      try {
+        open = isNepseMarketOpen();
+      } catch {
+        open = false;
+      }
+      if (open) {
+        // Set the stamp first, so a nested tick cannot start a second sync.
+        lastUpstreamSyncAt = Date.now();
+        try {
+          const { syncLiveOnce } = await import("@/lib/live-sync");
+          await syncLiveOnce("gateway-tick");
+        } catch {
+          /* keep serving the last board on upstream failure */
+        }
+      }
+    }
+    await tickMarketGateway();
+  })().finally(() => {
     state.timer = setTimeout(loop, intervalMs());
     // Never hold the process open just for this timer.
     (state.timer as unknown as { unref?: () => void })?.unref?.();

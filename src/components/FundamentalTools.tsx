@@ -113,6 +113,9 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
     }
   }, []);
 
+  // Default to ADBL on mount
+  useEffect(() => { loadStock("ADBL"); }, [loadStock]);
+
   const dividendRows = useMemo(() => {
     return [...companies]
       .filter((c) => c.dividend_pct !== null && c.dividend_pct !== undefined)
@@ -191,7 +194,7 @@ export default function FundamentalTools({ initialTab = "overview" }: { initialT
           </div>
           {searchResults.length > 0 && (
             <div className="grid gap-2 xs:grid-cols-2">
-              {searchResults.slice(0, 12).map((r) => (
+              {searchResults.map((r) => (
                 <button
                   key={r.symbol}
                   onClick={() => loadStock(r.symbol)}

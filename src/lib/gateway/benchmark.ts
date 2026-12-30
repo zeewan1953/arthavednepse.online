@@ -79,7 +79,9 @@ export async function benchmarkStatus(expectedDate?: string | null): Promise<Ben
     };
   });
 
-  const used = series.find((s) => s.freshest)?.symbol ?? null;
+  const used = (series.find((s) => s.freshest && s.isCanonicalName)?.symbol)
+    ?? (series.find((s) => s.freshest)?.symbol)
+    ?? null;
   const stale = series.filter((s) => !s.freshest).map((s) => s.symbol);
   const gaps: BenchmarkStatus["gaps"] = [];
   if (expectedDate) {

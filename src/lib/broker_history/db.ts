@@ -1,5 +1,6 @@
 import "server-only";
 import path from "node:path";
+import { TRADING_DAYS } from "@/lib/trading-constants";
 import type { Database as SqliteDb } from "better-sqlite3";
 
 /**
@@ -139,4 +140,88 @@ export async function brokerHistoryStatus(): Promise<{
     })),
     lastRun: meta?.value ?? null,
   };
+}
+
+
+export async function favoriteRangeDates(range: string): Promise<string[]> {
+  const conn = await open();
+  if (!conn) return [];
+  const n = TRADING_DAYS[range] ?? 1;
+  const rows = conn
+    .prepare("SELECT DISTINCT trade_date FROM broker_transactions ORDER BY trade_date DESC")
+    .all() as Array<{ trade_date: string }>;
+  return rows.slice(0, Math.min(n, rows.length)).map((r) => r.trade_date);
+}
+
+export type FavoriteBrokerTop = {
+  code: string;
+  name: string;
+  topStocks: { symbol: string; buyQty: number; buyAmt: number }[];
+};
+
+export async function favoriteBrokerTopStocks(range: string): Promise<{
+  from: string | null;
+  to: string | null;
+  brokers: FavoriteBrokerTop[];
+}> {
+  const conn = await open();
+  if (!conn) return { from: null, to: null, brokers: [] };
+  const dates = await favoriteRangeDates(range);
+  if (!dates.length) return { from: null, to: null, brokers: [] };
+  const placeholders = dates.map(() => "?").join(",");
+  const brokers = await listBrokers();
+  const nameMap = new Map(brokers.map((b) => [b.code, b.name]));
+  const rows = conn
+    .prepare(
+      `SELECT buyer_broker, symbol, SUM(quantity) AS q, SUM(amount) AS a FROM broker_transactions WHERE trade_date IN (${placeholders}) AND buyer_broker IS NOT NULL AND symbol IS NOT NULL GROUP BY buyer_broker, symbol`,
+    )
+    .all(...dates) as Array<Record<string, unknown>>;
+  const byBroker = new Map<string, { symbol: string; buyQty: number; buyAmt: number }[]>();
+  for (const r of rows) {
+    const code = String(r.buyer_broker);
+    if (!byBroker.has(code)) byBroker.set(code, []);
+    byBroker.get(code)!.push({ symbol: String(r.symbol), buyQty: Number(r.q) || 0, buyAmt: Number(r.a) || 0 });
+  }
+  const out: FavoriteBrokerTop[] = brokers.map((b) => {
+    const list = (byBroker.get(b.code) || []).sort((x, y) => y.buyQty - x.buyQty).slice(0, 5);
+    return { code: b.code, name: b.name, topStocks: list };
+  });
+  for (const [code, list] of byBroker) {
+    if (!nameMap.has(code)) {
+      out.push({ code, name: `Broker ${code}`, topStocks: list.sort((x, y) => y.buyQty - x.buyQty).slice(0, 5) });
+    }
+  }
+  out.sort((a, b) => Number(a.code) - Number(b.code) || a.code.localeCompare(b.code));
+  return { from: dates[dates.length - 1], to: dates[0], brokers: out };
+}
+
+export type FavoriteStockBroker = { code: string; name: string; buyQty: number; buyAmt: number };
+
+export async function favoriteStockBrokers(symbol: string, range: string): Promise<{
+  symbol: string;
+  from: string | null;
+  to: string | null;
+  brokers: FavoriteStockBroker[];
+}> {
+  const conn = await open();
+  if (!conn) return { symbol, from: null, to: null, brokers: [] };
+  const dates = await favoriteRangeDates(range);
+  if (!dates.length) return { symbol, from: null, to: null, brokers: [] };
+  const placeholders = dates.map(() => "?").join(",");
+  const brokers = await listBrokers();
+  const nameMap = new Map(brokers.map((b) => [b.code, b.name]));
+  const rows = conn
+    .prepare(
+      `SELECT buyer_broker, SUM(quantity) AS q, SUM(amount) AS a FROM broker_transactions WHERE trade_date IN (${placeholders}) AND symbol = ? AND buyer_broker IS NOT NULL GROUP BY buyer_broker`,
+    )
+    .all(...dates, symbol) as Array<Record<string, unknown>>;
+  const out: FavoriteStockBroker[] = rows
+    .map((r) => ({
+      code: String(r.buyer_broker),
+      name: nameMap.get(String(r.buyer_broker)) ?? `Broker ${r.buyer_broker}`,
+      buyQty: Number(r.q) || 0,
+      buyAmt: Number(r.a) || 0,
+    }))
+    .sort((a, b) => b.buyQty - a.buyQty);
+  return { symbol, from: dates[dates.length - 1], to: dates[0], brokers: out };
 }

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import NepseIndexBadge from "@/components/NepseIndexBadge";
+import { normalizeSymbol } from "@/lib/tradingview/datafeed";
 
 // The Charting Library is large. It is only fetched on this page, on the
 // client, after the shell renders — never on the server and never in the
@@ -24,7 +25,7 @@ const RESOLUTIONS = new Set(["1", "2", "3", "5", "10", "15", "30", "45", "60", "
 function ChartPageInner() {
   const params = useSearchParams();
   const rawSymbol = params.get("symbol") || "NEPSE INDEX";
-  const symbol = decodeURIComponent(rawSymbol).replace(/^NEPSE:/i, "").trim().toUpperCase();
+  const symbol = normalizeSymbol(decodeURIComponent(rawSymbol));
   const rawInterval = (params.get("interval") || params.get("resolution") || "1D").toUpperCase();
   const interval = RESOLUTIONS.has(rawInterval) ? rawInterval : "1D";
 

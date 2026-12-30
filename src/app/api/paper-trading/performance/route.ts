@@ -3,9 +3,10 @@ import { ensureAccount, getPerformance, getEquitySnapshots, resolveLtpMap, compu
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const account = await ensureAccount();
+    const uid = req.headers.get("x-user-id") || "default";
+    const account = await ensureAccount(uid);
     const ltpMap = await resolveLtpMap();
     const totalEquity = await computeTotalEquity(account.id, ltpMap);
     const perf = await getPerformance(account.id);

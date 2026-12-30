@@ -28,6 +28,10 @@ export type MarketStreamState = {
   lastSourceChangeAt: string | null;
   /** True while the shown rows come from the cache and no live update arrived. */
   restoredFromCache: boolean;
+  /** Server stamp of the last real board write (null when unknown). */
+  valuesUpdatedAt: number | null;
+  /** Server says the values themselves are old (2+ sync intervals). */
+  stale: boolean;
 };
 
 const INITIAL: MarketStreamState = {
@@ -40,6 +44,8 @@ const INITIAL: MarketStreamState = {
   source: "",
   lastSourceChangeAt: null,
   restoredFromCache: false,
+  valuesUpdatedAt: null,
+  stale: false,
 };
 
 /** Data older than this is not presented as live. */
@@ -182,6 +188,7 @@ function emit(conn: Conn) {
   for (const l of conn.listeners) l(conn.state);
   if (conn.channel === "unified") {
     unifiedState = conn.state;
+    try { (window as any).__nepseStreamState = conn.state; } catch { /* ignore */ }
     for (const cb of stateListeners) cb(conn.state);
   }
 }
@@ -194,6 +201,7 @@ function scheduleEmit(conn: Conn) {
     for (const l of conn.listeners) l(conn.state);
     if (conn.channel === "unified") {
       unifiedState = conn.state;
+      try { (window as any).__nepseStreamState = conn.state; } catch { /* ignore */ }
       for (const cb of stateListeners) cb(conn.state);
     }
   }, FLUSH_MS);
@@ -254,6 +262,16 @@ function handleFrame(conn: Conn, event: string, data: any) {
   const done = perfMark(`client.frame.${event}`);
   // A socket carries one channel. Ignore anything tagged for another.
   if (data?.channel && data.channel !== conn.channel) { done(); return; }
+  // Value freshness travels with every frame. It is set by the server from the
+  // last real board write, so a connected-but-silent socket is not "Live".
+  const stamp = data?.valuesUpdatedAt ? Date.parse(String(data.valuesUpdatedAt)) : NaN;
+  if (Number.isFinite(stamp) || typeof data?.stale === "boolean") {
+    conn.state = {
+      ...conn.state,
+      valuesUpdatedAt: Number.isFinite(stamp) ? stamp : conn.state.valuesUpdatedAt,
+      stale: typeof data?.stale === "boolean" ? data.stale : conn.state.stale,
+    };
+  }
   if (event === "market_snapshot") {
     conn.state = { ...conn.state, connected: true, lastMessageAt: Date.now() };
     applySnapshot(conn, data?.rows ?? {}, Number(data?.sequence) || 0, data?.tradeDate ?? null, String(data?.source ?? ""), data?.lastSourceChangeAt ?? null);
@@ -361,8 +379,14 @@ function connectSse(conn: Conn) {
     es.addEventListener(ev, (e) => {
       const raw = (e as MessageEvent).data;
       conn.parseChain = conn.parseChain.then(async () => {
-        const frame = await parseMarketFrame(String(raw));
-        if (frame && frame.kind === "json") handleFrame(conn, ev, frame.data);
+        // The SSE route sends the payload directly (not wrapped in {event,data}),
+        // so parse it as-is and hand the whole object to handleFrame.
+        try {
+          const data = JSON.parse(String(raw));
+          handleFrame(conn, ev, data);
+        } catch {
+          /* malformed frame: keep the state we have */
+        }
       }).catch(() => {
         /* malformed frame: keep the state we have */
       });
@@ -444,6 +468,12 @@ function connectWs(conn: Conn, port: number) {
 }
 
 function connect(conn: Conn) {
+  // A fresh connect() call means the caller wants the link up again (mount or
+  // retry). Clear the "closed by us" flag so a previously disconnected
+  // connection can reopen instead of staying stuck.
+  if (typeof window !== "undefined" && document.visibilityState === "visible") {
+    conn.closedByUs = false;
+  }
   if (conn.closedByUs || typeof window === "undefined") return;
   if (conn.es || (conn.ws && conn.ws.readyState <= 1)) return;
   void (async () => {
@@ -500,6 +530,8 @@ async function hydrate(conn: Conn) {
       source: rec.source,
       lastSourceChangeAt: conn.state.lastSourceChangeAt,
       restoredFromCache: true,
+      valuesUpdatedAt: rec.savedAt,
+      stale: false,
     };
     emit(conn);
   } finally {
@@ -565,6 +597,11 @@ export function useMarketStream(
     const listener: Listener = (s) => setState(s);
     conn.listeners.add(listener);
     listener(conn.state);
+    // Reopening a previously closed shared connection: clear the flag so the
+    // socket can come back up on this mount.
+    if (conn.closedByUs && typeof document !== "undefined" && document.visibilityState === "visible") {
+      conn.closedByUs = false;
+    }
 
     if (!visibilityBound && typeof document !== "undefined") {
       visibilityBound = true;
@@ -602,7 +639,11 @@ export function marketFreshness(state: MarketStreamState, now = Date.now()): {
   level: "live" | "stale" | "offline";
   ageMs: number | null;
 } {
+  const valueAgeMs = state.valuesUpdatedAt ? now - state.valuesUpdatedAt : null;
   const ageMs = state.lastMessageAt ? now - state.lastMessageAt : null;
+  if (state.connected && (state.stale || (valueAgeMs != null && valueAgeMs > STALE_AFTER_MS))) {
+    return { label: "Stale", level: "stale", ageMs: valueAgeMs ?? ageMs };
+  }
   if (!state.connected) {
     return { label: state.rows.size ? (state.restoredFromCache ? "Cached" : "Offline") : "Offline", level: "offline", ageMs };
   }

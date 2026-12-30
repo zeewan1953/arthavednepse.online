@@ -1,6 +1,7 @@
 import "server-only";
 import { getNepse, safeNepseCall } from "@/lib/nepse";
 import { fetchMeroLaganiSummary, calcMeroPercent, type MeroMarketSummary } from "@/lib/merolagani";
+import { summaryFromBoard, barsFromBoard, sampleWindow } from "@/lib/market/board-fallback";
 
 /**
  * Multi-source market data: NEPSE direct API + ShareHub public API + MeroLagani.
@@ -226,8 +227,8 @@ export async function fetchShareHubCompanyTicks(symbol: string): Promise<ShareHu
 export async function fetchShareHubRecentDaily(
   symbol: string,
   pages = 3,
-): Promise<Array<{ tradeDate: string; open: number; high: number; low: number; close: number; volume: number }>> {
-  const out: Array<{ tradeDate: string; open: number; high: number; low: number; close: number; volume: number }> = [];
+): Promise<Array<{ tradeDate: string; open: number; high: number; low: number; close: number; volume: number; turnover: number }>> {
+  const out: Array<{ tradeDate: string; open: number; high: number; low: number; close: number; volume: number; turnover: number }> = [];
   for (let page = 1; page <= pages; page++) {
     const { status, body } = await shareHubGetJson(
       `/data/api/v1/price-history?symbol=${encodeURIComponent(symbol)}&pageSize=10&page=${page}`,
@@ -243,6 +244,7 @@ export async function fetchShareHubRecentDaily(
         low: Number(c.low ?? 0),
         close: Number(c.close ?? 0),
         volume: Number(c.volume ?? 0),
+        turnover: Number(c.turnover ?? 0),
       };
       if (/^\d{4}-\d{2}-\d{2}$/.test(row.tradeDate) && row.close > 0) out.push(row);
     }
@@ -326,16 +328,24 @@ export async function fetchNepseIndices(): Promise<{ main: NepseIndexRow | null;
       safeNepseCall(() => getNepse().getNepseIndex(), "NEPSE index"),
       safeNepseCall(() => getNepse().getNepseSubIndices(), "NEPSE sub-indices"),
     ]);
-    const map = (r: any): NepseIndexRow => ({
-      name: String(r.index ?? ""),
-      current: Number(r.currentValue ?? r.close ?? 0),
-      open: 0,
-      high: Number(r.high ?? 0),
-      low: Number(r.low ?? 0),
-      prevClose: Number(r.previousClose ?? 0),
-      change: Number(r.change ?? 0),
-      perChange: Number(r.perChange ?? 0),
-    });
+    const map = (r: any): NepseIndexRow => {
+      const current = Number(r.currentValue ?? r.close ?? 0);
+      const prevClose = Number(r.previousClose ?? 0);
+      const change = Number(r.change ?? 0);
+      const perChange = Number.isFinite(Number(r.perChange)) && Number(r.perChange) !== 0
+        ? Number(r.perChange)
+        : (prevClose > 0 ? (change / prevClose) * 100 : 0);
+      return {
+        name: String(r.index ?? ""),
+        current,
+        open: 0,
+        high: Number(r.high ?? 0),
+        low: Number(r.low ?? 0),
+        prevClose,
+        change,
+        perChange,
+      };
+    };
     const list = (Array.isArray(data) ? data : [data]).filter(Boolean);
     const mainRaw = list.find((r: any) => r.index === "NEPSE Index") ?? null;
     return {
@@ -363,6 +373,8 @@ export type MergeResult = {
   };
   date: string;
   mero: MeroMarketSummary | null;
+  /** Board built from the NEPSE direct feed when MeroLagani returned nothing. */
+  fallbackSummary: MeroMarketSummary | null;
 };
 
 /**
@@ -373,11 +385,16 @@ export type MergeResult = {
  * disagreement is reported (so the user can see it in the status route).
  * A symbol that fails hard checks is dropped and reported.
  */
+/** Rotates the verification sample across ticks (module scope, one process). */
+let verifyCursor = 0;
+
 export async function buildCheckedDailyBars(opts: {
   verifyWithShareHub?: boolean;
   verifyWithNepseLive?: boolean;
+  /** 0 = verify every symbol (daily close). >0 = rotate a window this size. */
+  shareHubSample?: number;
 } = {}): Promise<MergeResult> {
-  const { verifyWithShareHub = true, verifyWithNepseLive = true } = opts;
+  const { verifyWithShareHub = true, verifyWithNepseLive = true, shareHubSample = 0 } = opts;
   const mero = await fetchMeroLaganiSummary().catch(() => null);
   const nepseLive = verifyWithNepseLive ? await fetchNepseLive().catch(() => [] as NepseLiveRow[]) : [];
   const nepseBySymbol = new Map(nepseLive.map((r) => [r.symbol, r]));
@@ -400,15 +417,39 @@ export async function buildCheckedDailyBars(opts: {
   const disagreements: BarIssue[] = [];
 
   if (!mero?.stock?.detail?.length) {
-    return { bars, rejected, disagreements, stats, date: tradeDate, mero };
+    // Failover: MeroLagani gave no rows, but the official NEPSE direct board
+    // was already fetched in this tick. One dead provider must not freeze the
+    // board, the daily bars or the 1-minute collection. Same hard checks apply.
+    const fallbackSummary = summaryFromBoard(nepseLive, tradeDate);
+    if (!fallbackSummary) {
+      return { bars, rejected, disagreements, stats, date: tradeDate, mero, fallbackSummary: null };
+    }
+    const fb = barsFromBoard(nepseLive, tradeDate);
+    for (const b of fb.bars) {
+      const issues = checkBar(b.symbol, b, tradeDate).filter(
+        (i) => i !== "bad_volume" && i !== "bad_turnover",
+      );
+      if (issues.length) {
+        rejected.push({ symbol: b.symbol, issue: issues.join(",") });
+        continue;
+      }
+      bars.push(b);
+    }
+    rejected.push(...fb.rejected);
+    stats.nepseLiveSymbols = bars.length;
+    stats.nepseMatchedClose = bars.length;
+    return { bars, rejected, disagreements, stats, date: tradeDate, mero, fallbackSummary };
   }
 
   const turnoverBySymbol = new Map((mero.turnover?.detail ?? []).map((t) => [t.s, t]));
   const traded = mero.stock.detail.filter((s) => s.lp > 0 && s.q > 0);
   const symbols = traded.map((s) => s.s);
 
+  // Fast tick: verify a rotating window instead of the whole board. The whole
+  // board is still checked at the daily close (shareHubSample = 0).
+  const verifyList = shareHubSample > 0 ? sampleWindow(symbols, shareHubSample, verifyCursor++) : symbols;
   const shareHub = verifyWithShareHub
-    ? await fetchShareHubLatestMany(symbols).catch(() => ({ ok: new Map<string, ShareHubLatest>(), failed: symbols.length }))
+    ? await fetchShareHubLatestMany(verifyList).catch(() => ({ ok: new Map<string, ShareHubLatest>(), failed: verifyList.length }))
     : { ok: new Map<string, ShareHubLatest>(), failed: 0 };
   stats.sharehubChecked = shareHub.ok.size;
 
@@ -467,7 +508,7 @@ export async function buildCheckedDailyBars(opts: {
     bars.push(bar);
   }
 
-  return { bars, rejected, disagreements, stats, date: tradeDate, mero };
+  return { bars, rejected, disagreements, stats, date: tradeDate, mero, fallbackSummary: null };
 }
 
 export function meroStockPct(lp: number, change: number): number {

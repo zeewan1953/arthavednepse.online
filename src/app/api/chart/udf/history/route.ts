@@ -19,8 +19,11 @@ export async function GET(req: Request) {
   try {
     // No data-version round trip: the in-memory cache (cachedJson) plus the
     // short TTL handle freshness, which keeps the endpoint to one DB read.
-    const key = `hist:v3:${symbol.toUpperCase()}:${resolution}:${from}:${to}:${countback ?? 0}:${adjust}`;
-    const payload = await cachedJson(key, isIntraday(resolution) ? 5_000 : 30_000,
+    // v4: chart-db/NEPSE official bars take precedence over stale archive
+    // rows. Bump this key whenever the chart history merge changes so an
+    // already-running browser cannot retain pre-fix candles.
+    const key = `hist:v8:${symbol.toUpperCase()}:${resolution}:${from}:${to}:${countback ?? 0}:${adjust}`;
+    const payload = await cachedJson(key, isIntraday(resolution) ? 3_000 : 10_000,
       () => buildHistory(symbol, resolution, from, to, countback, adjust));
     // Backward-compatible metadata: old clients read s/t/o/h/l/c/v and ignore
     // these fields. New clients can show range, count and freshness.
@@ -37,9 +40,10 @@ export async function GET(req: Request) {
       lastVerified: new Date().toISOString(),
       complete: payload.s === "ok",
     };
-    const cacheControl = isIntraday(resolution)
-      ? "public, max-age=15, s-maxage=15, stale-while-revalidate=30"
-      : "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+    // Chart history must never be served stale after a backfill or source
+    // correction. The in-memory cache (keyed by symbol/resolution/range) is
+    // the only cache and it has a short TTL.
+    const cacheControl = "no-store";
     return Response.json(enriched, {
       status: payload.s === "error" ? 400 : 200,
       headers: { "Cache-Control": payload.s === "error" ? "no-store" : cacheControl },

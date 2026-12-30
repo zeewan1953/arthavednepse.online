@@ -13,7 +13,7 @@ const icons = {
   market: "M13 10V3L4 14h7v7l3-3-6-6M17 9l-3 3m0 0l-3 3m3-3h3m-3 0v3",
   broker: "M17 20h5v-2a3 3 0 00-5.356-1.331m0 0a3 3 0 01-1.826-3.42M17 20h5v-2a3 3 0 00-5.356-1.331m0 0a3 3 0 01-1.826-3.42M12 14l4-4m0 0l-4-4m4 4H16m-4 0v4m4-4v4",
   portfolio: "M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2m2 2h6a2 2 0 012 2v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7m2 2h6m-6 0v6",
-  signals: "M9 19v-6L2 17m6 0v3l7-3m-7 0V7m7 14l2-2m-2 2l-2-2m2 2l2 2m-2-2V7m-7 0L2 7m14 0v7l-7-7",
+  connect: "M12 2a10 10 0 100 20 10 10 0 000-20zm0 4a3 3 0 110 6 3 3 0 010-6zm0 14a7 7 0 01-5-2.1 5 5 0 0110 0A7 7 0 0112 20z",
   more: "M4 6h16M4 12h16M4 18h16",
 };
 
@@ -21,7 +21,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: icons.dashboard },
   { href: "/market", label: "Market", icon: icons.market },
   { href: "/broker-analysis", label: "Broker", icon: icons.broker },
-  { href: "/signals/performance", label: "Signals", icon: icons.signals },
+  { href: "/chat-room", label: "Chat Room", icon: icons.connect },
   { href: "/profile", label: "Profile", icon: icons.more },
 ];
 

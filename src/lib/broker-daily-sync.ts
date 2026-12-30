@@ -166,7 +166,10 @@ async function fetchAllTrades(): Promise<FloorSheetItem[]> {
 
   const nepse = getNepse();
 
-  const first = (await nepse.getFloorSheet({ page: 0, size: PAGE_SIZE })) as FloorSheet;
+  const timeout = (p: Promise<unknown>, ms: number) =>
+    Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
+
+  const first = (await timeout(nepse.getFloorSheet({ page: 0, size: PAGE_SIZE }), 15_000)) as FloorSheet;
 
   const items: FloorSheetItem[] = [...(first.floorsheets?.content ?? [])];
 
@@ -891,8 +894,14 @@ export async function syncBrokerDailyOnce(reason = "cron"): Promise<BrokerDailyS
   try {
 
     // 1) NEPSE floorsheet (latest trading day) → floorsheet_trades + broker_daily_agg
-
-    const allItems = await fetchAllTrades();
+    let allItems: FloorSheetItem[] = [];
+    try {
+      allItems = await fetchAllTrades();
+    } catch (err) {
+      // NEPSE may be unreachable; log and return so the cron doesn't crash.
+      // MeroLagani broker amounts are fetched separately when NEPSE is up.
+      return { ok: false, error: `NEPSE floorsheet unreachable: ${err instanceof Error ? err.message : String(err)}`, durationMs: Date.now() - started };
+    }
 
     const date = deriveTradeDate(allItems);
 

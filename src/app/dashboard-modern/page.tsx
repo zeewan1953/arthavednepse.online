@@ -14,7 +14,7 @@ type Summary = {
   sentiment: string; recommendation: string; confidence: number; points: string[];
 };
 
-/* ─── ACTION NEPSE Modern Home Dashboard - Matches Reference UI ── */
+/* ─── ARTHAVED NEPSE Modern Home Dashboard - Matches Reference UI ── */
 export default function ModernDashboard() {
   const [movers, setMovers] = useState<{ gainers: Mover[]; losers: Mover[] } | null>(null);
   const [news, setNews] = useState<Array<{ id: string; title: string; image: string; category: string; time: string }>>([]);

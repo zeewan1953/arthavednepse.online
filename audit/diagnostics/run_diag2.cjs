@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const { createClient } = require("D:/nepse/Action_Nepse_Backup/node_modules/@libsql/client/lib-cjs/node.js");
 const db = createClient({ url: "file:D:/nepse/Action_Nepse_Backup/data/audit_local.db" });
 // use production turso
-const tdb = createClient({ url: "libsql://nepali-bajar-zeewan1953.aws-ap-south-1.turso.io", authToken: "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTcxODk2NjgsImlkIjoiMDE5ZWFlYWMtYWQwMS03OTMyLWE0MTgtODUzMjg2ZDRjMDJlIiwia2lkIjoiZ1BuRURGbEVnRXh5OEZtQkFLZnBwWUZ1ZURnNzZFSXpaZ1U0ejdqVTd0VSIsInJpZCI6ImNhODMxMjgxLWRkOWItNGY2OS1iMjc1LTYyMDcyM2M1NGZiNiJ9.S5KKlA7CXOYclD5hnTf2IJCYzNrrLAZhHIwBHHHBsRgJWDIeh72iHp5pf0pnrnjfXlailxw2djAw8uGzu7PzAA" });
+const tdb = createClient({ url: "libsql://nepali-bajar-zeewan1953.aws-ap-south-1.turso.io", authToken: "process.env.TURSO_AUTH_TOKEN || """ });
 const runId = "BT-1797656410333";
 (async () => {
   const tr = await tdb.execute({ sql: "SELECT * FROM backtest_trade WHERE run_id = ?", args: [runId] });

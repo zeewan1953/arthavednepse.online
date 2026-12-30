@@ -87,9 +87,10 @@ export async function createUser(input: {
   verified?: boolean;
 }): Promise<DbUser> {
   const now = Date.now();
+  const email = input.email.trim().toLowerCase();
   const user: DbUser & { passwordHash: string } = {
-    id: crypto.randomUUID(),
-    email: input.email.trim().toLowerCase(),
+    id: email,
+    email,
     mobile: input.mobile ?? null,
     name: input.name?.trim() || null,
     verified: input.verified ? 1 : 0,
@@ -228,15 +229,18 @@ export async function getSessionUser(): Promise<DbUser | null> {
 
 /** Every account gets one profile row keyed by the same user id. */
 export function makeUniqueId(userId: string): string {
-  return "U" + String(userId).replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "AN";
+  for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
 }
 
 export async function ensureUserProfile(user: DbUser): Promise<DbUser> {
-  let uniqueId = user.uniqueId ?? null;
-  if (!uniqueId) {
+  let uniqueId = user.uniqueId ? String(user.uniqueId).toUpperCase().replace(/[^A-Z0-9]/g, "") : null;
+  if (!uniqueId || !/^AN[A-Z0-9]{8}$/.test(uniqueId)) {
     uniqueId = makeUniqueId(user.id);
     try {
-      await db.execute({ sql: "UPDATE users SET uniqueId = ? WHERE id = ? AND (uniqueId IS NULL OR uniqueId = '')", args: [uniqueId, user.id] });
+      await db.execute({ sql: "UPDATE users SET uniqueId = ? WHERE id = ? AND (uniqueId IS NULL OR uniqueId = '' OR LENGTH(uniqueId) <> 10)", args: [uniqueId, user.id] });
     } catch { /* column is added by the schema migration */ }
     user.uniqueId = uniqueId;
   }

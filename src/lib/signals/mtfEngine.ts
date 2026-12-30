@@ -1,4 +1,4 @@
-// AXION multi-timeframe signal engine (research + shadow only).
+// ARTHAVED NEPSE multi-timeframe signal engine (research + shadow only).
 // Pure functions. No DB, no network, no broker. READY signals never auto-execute.
 //
 // Daily: regime gate + stock trend + Supertrend + OBV/CMF.

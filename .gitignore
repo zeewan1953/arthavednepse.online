@@ -115,3 +115,7 @@ tms-automate*.png
 /freebuff-sites-build/
 /.open-next/
 /.wrangler/
+
+# Playwright test artifacts (local only)
+test-results/
+playwright-report/

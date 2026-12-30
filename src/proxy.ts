@@ -22,6 +22,7 @@ const PUBLIC_PREFIXES = [
 ];
 
 function isPublic(pathname: string): boolean {
+  if (pathname.startsWith("/admin")) return true;
   if (PUBLIC_PAGES.includes(pathname)) return true;
   if (PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) return true;
   // Static files with an extension (png, svg, webp, css, js...)

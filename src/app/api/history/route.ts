@@ -1,5 +1,6 @@
 import { getIntradayCandles, getCandlesFromDb } from "@/lib/db";
-import { getNepse, cached, safeNepseCall, resolveSecurityId, getPriceHistoryById } from "@/lib/nepse";
+import { cached, safeNepseCall, resolveSecurityId, getPriceHistoryById } from "@/lib/nepse";
+import { fetchShareHubIndexCandles } from "@/lib/dual-source";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,9 +51,10 @@ export async function GET(req: Request) {
     // Fallback: try NEPSE index graph for intraday
     if (symbol === "NEPSE" || symbol === "NEPSE INDEX") {
       try {
-        const points = await cached("index-graph-udf", 15_000, () =>
-          safeNepseCall(() => getNepse().getNepseIndexDailyGraph(), "Index graph UDF"),
+        const candles = await cached("index-graph-udf", 15_000, () =>
+          fetchShareHubIndexCandles("NEPSE").catch(() => []),
         );
+        const points = (Array.isArray(candles) ? candles : []).map((c) => [c.ts, c.close] as [number, number]);
         if (Array.isArray(points) && points.length >= 2) {
           // Filter by from/to and aggregate into resolution-min candles
           const sec = parseInt(resolution) * 60;

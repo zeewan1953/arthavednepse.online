@@ -34,6 +34,11 @@ export default function AlertsPage() {
   }, []);
 
   useEffect(() => { fetchAlerts(); }, [fetchAlerts]);
+  // Auto-refresh alerts every 60s.
+  useEffect(() => {
+    const id = setInterval(() => { fetchAlerts(); }, 60_000);
+    return () => clearInterval(id);
+  }, [fetchAlerts]);
 
   const toggleActive = async (id: number, active: boolean) => {
     await fetch(`/api/alerts/${id}`, {

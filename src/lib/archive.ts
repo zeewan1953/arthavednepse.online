@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { getNepse, safeNepseCall, cached } from "@/lib/nepse";
 import { fetchMeroLaganiSummary } from "@/lib/merolagani";
+import { fetchShareHubRecentDaily } from "@/lib/dual-source";
 import { saveDailyOhlcv, saveDailyIndex, getArchiveStats, getIndexDaily, type IndexDailyInput } from "@/lib/db";
 
 /**
@@ -74,15 +75,36 @@ type IndexRaw = Record<string, number | string>;
 
 async function fetchIndices(): Promise<{ index: IndexRaw | null; subs: IndexRaw[] }> {
   try {
+    // Prefer ShareHub's daily OHLC for the NEPSE index: it carries real
+    // open/high/low/close after market close, while the NEPSE live API only
+    // returns currentValue with open=0 once the session ends.
+    let index: IndexRaw | null = null;
+    try {
+      const today = nptToday();
+      const sh = await fetchShareHubRecentDaily("NEPSE", 1);
+      const row = sh.find((r) => r.tradeDate === today) ?? sh[0];
+      if (row && row.close > 0) {
+        index = {
+          index: "NEPSE Index",
+          currentValue: row.close,
+          close: row.close,
+          open: row.open,
+          high: row.high,
+          low: row.low,
+          change: row.close - row.open,
+          perChange: row.open ? ((row.close - row.open) / row.open) * 100 : 0,
+        } as IndexRaw;
+      }
+    } catch { /* fall back below */ }
     const [indexData, subs] = await cached("archive-indices", 60_000, async () =>
       Promise.all([
-        safeNepseCall(() => getNepse().getNepseIndex(), "NEPSE Index"),
+        index ? Promise.resolve([index]) : safeNepseCall(() => getNepse().getNepseIndex(), "NEPSE Index"),
         safeNepseCall(() => getNepse().getNepseSubIndices(), "NEPSE Sub-indices"),
       ]),
     );
     const list = (Array.isArray(indexData) ? indexData : [indexData]) as unknown as IndexRaw[];
-    const index = list.find((i) => i.index === "NEPSE Index") ?? null;
-    return { index, subs: (Array.isArray(subs) ? subs : []) as unknown as IndexRaw[] };
+    const nepseIndex = index ?? (list.find((i) => i.index === "NEPSE Index") ?? null);
+    return { index: nepseIndex, subs: (Array.isArray(subs) ? subs : []) as unknown as IndexRaw[] };
   } catch {
     return { index: null, subs: [] };
   }
@@ -95,9 +117,9 @@ function toIndexRow(name: string, raw: IndexRaw): IndexDailyInput | null {
   const previousClose = Number(raw.previousClose ?? close - change);
   return {
     indexName: name,
-    open: Number(raw.open ?? 0),
-    high: Number(raw.high ?? 0),
-    low: Number(raw.low ?? 0),
+    open: Number(raw.open ?? 0) > 0 ? Number(raw.open) : close,
+    high: Number(raw.high ?? 0) > 0 ? Number(raw.high) : close,
+    low: Number(raw.low ?? 0) > 0 ? Number(raw.low) : close,
     close,
     change,
     perChange: Number(raw.perChange ?? (previousClose ? (change / previousClose) * 100 : 0)),
@@ -152,6 +174,41 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
         result.stockRows = rows.length;
         stockData = rows;
       }
+      // Gap-fill: MeroLagani does not return every traded symbol. Use the live
+      // board stored in the database (refreshed every 30s during the session)
+      // for the symbols that are still missing, so today's candle is saved for
+      // all of them.
+      try {
+        const { getAllStocks, getOhlcMap } = await import("@/lib/db");
+        const savedSyms = new Set(rows.map((r) => r.symbol));
+        const [dbStocks, dbOhlc] = await Promise.all([getAllStocks(), getOhlcMap()]);
+        const extra: StockRow[] = dbStocks
+          .map((s) => {
+            const o = dbOhlc.get(s.symbol);
+            return {
+              symbol: s.symbol,
+              open: o?.openPrice ?? 0,
+              high: o?.highPrice ?? 0,
+              low: o?.lowPrice ?? 0,
+              close: s.lastTradedPrice,
+              volume: s.totalTradeQuantity,
+              value: s.totalTradeQuantity * s.lastTradedPrice,
+            };
+          })
+          .filter((r) => r.symbol && r.close > 0 && r.volume > 0 && !savedSyms.has(r.symbol))
+          .map((r) => ({
+            ...r,
+            open: r.open > 0 ? r.open : r.close,
+            high: r.high > 0 ? r.high : r.close,
+            low: r.low > 0 ? r.low : r.close,
+            value: r.value > 0 ? r.value : r.close * r.volume,
+          }));
+        if (extra.length) {
+          await saveDailyOhlcv(tradeDate, extra);
+          result.stockRows += extra.length;
+          stockData = stockData.concat(extra);
+        }
+      } catch { /* gap-fill is best effort */ }
     } else {
       // MeroLagani did not answer: use NEPSE's own live feed instead.
       result.source = "nepse";
@@ -181,6 +238,38 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
         result.stockRows = rows.length;
         stockData = rows;
       }
+    }
+
+    // ── 2b. Mirror today's bars into the chart database (single source of truth)
+    // so the chart always reads from the chart DB and never loses a candle.
+    // NEPSE-verified rows are NEVER overwritten by archive (MeroLagani/live) data.
+    try {
+      const { upsertDailyBars, queryRows } = await import("@/lib/charting/store");
+      // Find which symbols already have a nepse-verified row for this date.
+      const verified = await queryRows(
+        "SELECT symbol FROM ohlcv_daily WHERE trade_date = ? AND source = 'nepse-verified'",
+        [result.date],
+      );
+      const verifiedSet = new Set(verified.map((r: any) => String(r.symbol)));
+      const chartRows = stockData
+        .filter((r) => !verifiedSet.has(r.symbol))
+        .map((r) => ({
+          symbol: r.symbol,
+          tradeDate: result.date,
+          open: r.open,
+          high: r.high,
+          low: r.low,
+          close: r.close,
+          prevClose: null,
+          volume: r.volume,
+          turnover: r.value,
+          trades: null,
+          source: "archive",
+          status: "ok" as const,
+        }));
+      if (chartRows.length) await upsertDailyBars(chartRows);
+    } catch (e) {
+      // Chart DB sync is best effort; app DB write already succeeded.
     }
 
     // ── 3. Copy the same day to the PC drive as plain JSON ────────────────

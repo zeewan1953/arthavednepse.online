@@ -1,4 +1,4 @@
-// Pure indicator functions for AXION v2 scanner. No I/O.
+// Pure indicator functions for ARTHAVED NEPSE v2 scanner. No I/O.
 
 import type { Bar, IndicatorSnapshot } from "./types";
 

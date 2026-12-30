@@ -1,11 +1,14 @@
 import {
-  getNepse,
   cached,
-  safeNepseCall,
   resolveSecurityId,
   getPriceHistoryById,
 } from "@/lib/nepse";
+import { fetchShareHubIndexCandles } from "@/lib/dual-source";
 import { getIndexDaily, getCandlesFromDb, getIntradayCandles } from "@/lib/db";
+import { getDailyBars } from "@/lib/charting/store";
+import { nptDayStartSec, nptDayStartFromRaw, nptDateOfSec } from "@/lib/charting/daily-time";
+import { bucketPoints, bucketMinuteRows, mergeIntradayCandles } from "@/lib/charting/intraday-points";
+import { normalizeIndexSymbol } from "@/lib/charting/intraday-points";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,43 +40,24 @@ async function withFreshClient<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-const INTRADAY = new Set(["1", "5", "15", "60"]);
+const INTRADAY = new Set(["1", "3", "5", "10", "15", "30", "60"]);
 const DAILY = new Set(["D", "W", "M"]);
 
 const isIndex = (s: string) => s === "NEPSE" || s === "NEPSE INDEX" || s === "NEPSE:INDEX";
 
-const dayKey = (ts: number) => {
-  const d = new Date(ts * 1000);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+const dayKey = (ts: number) => nptDateOfSec(ts);
 
-/** Group one-minute index points into real OHLC candles of `minutes`. */
-function bucket(points: Array<[number, number]>, minutes: number): Bar[] {
-  const size = minutes * 60;
-  const out = new Map<number, Bar>();
-  for (const [t, value] of points) {
-    if (!Number.isFinite(t) || !Number.isFinite(value) || value <= 0) continue;
-    const key = Math.floor(t / size) * size;
-    const cur = out.get(key);
-    if (!cur) out.set(key, { t: key, o: value, h: value, l: value, c: value, v: 0 });
-    else {
-      cur.h = Math.max(cur.h, value);
-      cur.l = Math.min(cur.l, value);
-      cur.c = value;
-    }
-  }
-  return [...out.values()].sort((a, b) => a.t - b.t);
-}
 
 /** Aggregate daily bars into weekly (Monday start) or monthly bars. */
 function aggregate(bars: Bar[], resolution: "W" | "M"): Bar[] {
   const out = new Map<string, Bar>();
   const order: string[] = [];
   for (const b of bars) {
-    const d = new Date(b.t * 1000);
+    const dateKey = nptDateOfSec(b.t); // bar time is NPT midnight -> NPT date
+    const d = new Date(`${dateKey}T00:00:00Z`);
     let key: string;
     if (resolution === "M") {
-      key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      key = dateKey.slice(0, 7);
     } else {
       const day = (d.getUTCDay() + 6) % 7; // Monday = 0
       const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day));
@@ -111,33 +95,36 @@ export async function GET(req: Request) {
       if (isIndex(symbol)) {
         // NEPSE has no stored intraday candles today; the official index graph
         // is the real intraday source and it is live-only (today's session).
-        const dbBars = await getIntradayCandles("NEPSE", from, to, 5000).catch(() => []);
+        // Read under the canonical index key; fall back to the legacy "NEPSE" key
+        // so any older stored rows stay accessible (deduped by timestamp).
+        const canonical = normalizeIndexSymbol("NEPSE"); // "NEPSE INDEX"
+        const primary = await getIntradayCandles(canonical, from, to, 5000).catch(() => []);
+        const legacy = await getIntradayCandles("NEPSE", from, to, 5000).catch(() => []);
+        const dbBars = mergeIntradayCandles(primary, legacy);
         if (dbBars.length > 0) {
-          bars = dbBars.map((b) => ({ t: b.ts, o: b.open, h: b.high, l: b.low, c: b.close, v: b.volume ?? 0 }));
+          bars = bucketMinuteRows(dbBars, minutes).map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v ?? 0 }));
           source = "nepse intraday_candles";
         } else {
           try {
-            const points = await cached("index-graph-adv", 15_000, () =>
-              withFreshClient(() =>
-                safeNepseCall(() => getNepse().getNepseIndexDailyGraph(), "Index graph"),
-              ),
+            const candles = await cached("sharehub-index-candles-adv", 15_000, () =>
+              fetchShareHubIndexCandles("NEPSE").catch(() => []),
             );
-            const clean = (Array.isArray(points) ? points : []) as Array<[number, number]>;
-            if (clean.length >= 2) {
-              bars = bucket(clean, minutes);
-              source = "nepse index graph";
-              notes.push("NEPSE index graph is today's session only and carries no volume.");
+            if (Array.isArray(candles) && candles.length >= 2) {
+              const rows = candles.map((c) => ({ ts: c.ts, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume }));
+              bars = bucketMinuteRows(rows, minutes).map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v ?? 0 }));
+              source = "sharehub index candles";
+              notes.push("NEPSE index ShareHub candles are today's session only.");
             } else {
-              notes.push("NEPSE index graph returned no points.");
+              notes.push("ShareHub index candles returned no points.");
             }
           } catch (e) {
-            notes.push(`NEPSE index graph unavailable: ${(e as Error).message}`);
+            notes.push(`ShareHub index candles unavailable: ${(e as Error).message}`);
           }
         }
       } else {
         const dbBars = await getIntradayCandles(symbol, from, to, 5000).catch(() => []);
         if (dbBars.length > 0) {
-          bars = dbBars.map((b) => ({ t: b.ts, o: b.open, h: b.high, l: b.low, c: b.close, v: b.volume ?? 0 }));
+          bars = bucketMinuteRows(dbBars, minutes).map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v ?? 0 }));
           source = "nepse intraday_candles";
         } else {
           notes.push(
@@ -147,75 +134,110 @@ export async function GET(req: Request) {
       }
     } else if (DAILY.has(resolution)) {
       if (isIndex(symbol)) {
-        const rows = await getIndexDaily("NEPSE Index", 400).catch(() => []);
-        const usable = rows.filter((r) => r.open > 0 && r.high > 0 && r.low > 0 && r.close > 0);
-        if (usable.length > 0) {
-          bars = usable
-            .map((r) => ({
-              t: Math.floor(new Date(`${r.tradeDate}T00:00:00Z`).getTime() / 1000),
-              o: r.open,
-              h: r.high,
-              l: r.low,
-              c: r.close,
-              v: 0,
+        // Single source of truth: chart DB (NEPSE-verified synced bars).
+        const chartBars = await getDailyBars("NEPSE INDEX", 0, 0, 2000).catch(() => []);
+        const usableChart = chartBars.filter((c) => (c.open ?? 0) > 0 && (c.high ?? 0) > 0 && (c.low ?? 0) > 0 && (c.close ?? 0) > 0);
+        if (usableChart.length > 0) {
+          bars = usableChart
+            .map((c) => ({
+              t: nptDayStartSec(String(c.tradeDate)),
+              o: c.open ?? 0,
+              h: c.high ?? 0,
+              l: c.low ?? 0,
+              c: c.close ?? 0,
+              v: c.volume ?? 0,
             }))
             .sort((a, b) => a.t - b.t);
-          source = "index_daily (saved daily archive)";
+          source = "chart_db (synced)";
         } else {
-          notes.push(
-            `The NEPSE index daily archive has ${rows.length} day(s) with no genuine open price yet, so a daily candle cannot be drawn.`,
-          );
-        }
-      } else {
-        // Real provider history first, then the locally saved daily archive.
-        try {
-          const id = await resolveSecurityId(symbol);
-          if (!id) throw new Error(`Security id not found for ${symbol}`);
-          const history = await cached(`adv-hist:${symbol}`, 30_000, () =>
-            safeNepseCall(() => getPriceHistoryById(id, 2000), `History ${symbol}`),
-          );
-          const content = ((history as { content?: unknown[] })?.content ?? []) as Array<{
-            businessDate: string;
-            openPrice: number;
-            highPrice: number;
-            lowPrice: number;
-            closePrice: number;
-            totalTradedQuantity: number;
-          }>;
-          const usable = content.filter(
-            (c) => c && c.openPrice > 0 && c.highPrice > 0 && c.lowPrice > 0 && c.closePrice > 0,
-          );
+          // Fallback: index_daily archive (legacy).
+          const rows = await getIndexDaily("NEPSE Index", 400).catch(() => []);
+          const usable = rows.filter((r) => r.open > 0 && r.high > 0 && r.low > 0 && r.close > 0);
           if (usable.length > 0) {
             bars = usable
-              .map((c) => ({
-                t: Math.floor(new Date(c.businessDate).getTime() / 1000),
-                o: c.openPrice,
-                h: c.highPrice,
-                l: c.lowPrice,
-                c: c.closePrice,
-                v: Number(c.totalTradedQuantity) || 0,
+              .map((r) => ({
+                t: nptDayStartSec(r.tradeDate),
+                o: r.open,
+                h: r.high,
+                l: r.low,
+                c: r.close,
+                v: 0,
               }))
               .sort((a, b) => a.t - b.t);
-            source = "nepse price history";
+            source = "index_daily (saved daily archive)";
+          } else {
+            notes.push(
+              `The NEPSE index daily archive has ${rows.length} day(s) with no genuine open price yet, so a daily candle cannot be drawn.`,
+            );
           }
-        } catch (e) {
-          notes.push(`NEPSE price history unavailable: ${(e as Error).message}`);
         }
+      } else {
+        // Single source of truth: chart DB (NEPSE-verified synced bars) first.
+        const chartBars = await getDailyBars(symbol, 0, 0, 2000).catch(() => []);
+        const usableChart = chartBars.filter((c) => (c.open ?? 0) > 0 && (c.high ?? 0) > 0 && (c.low ?? 0) > 0 && (c.close ?? 0) > 0);
+        if (usableChart.length > 0) {
+          bars = usableChart
+            .map((c) => ({
+              t: nptDayStartFromRaw(String(c.tradeDate)),
+              o: c.open ?? 0,
+              h: c.high ?? 0,
+              l: c.low ?? 0,
+              c: c.close ?? 0,
+              v: c.volume ?? 0,
+            }))
+            .sort((a, b) => a.t - b.t);
+          source = "chart_db (synced)";
+        } else {
+          // Fallback: NEPSE price history.
+          try {
+            const id = await resolveSecurityId(symbol);
+            if (!id) throw new Error(`Security id not found for ${symbol}`);
+            const history = await cached(`adv-hist:${symbol}`, 30_000, () =>
+              getPriceHistoryById(id, 2000),
+            );
+            const content = ((history as { content?: unknown[] })?.content ?? []) as Array<{
+              businessDate: string;
+              openPrice: number;
+              highPrice: number;
+              lowPrice: number;
+              closePrice: number;
+              totalTradedQuantity: number;
+            }>;
+            const usable = content.filter(
+              (c) => c && c.openPrice > 0 && c.highPrice > 0 && c.lowPrice > 0 && c.closePrice > 0,
+            );
+            if (usable.length > 0) {
+              bars = usable
+                .map((c) => ({
+                  t: nptDayStartFromRaw(String(c.businessDate)),
+                  o: c.openPrice,
+                  h: c.highPrice,
+                  l: c.lowPrice,
+                  c: c.closePrice,
+                  v: Number(c.totalTradedQuantity) || 0,
+                }))
+                .sort((a, b) => a.t - b.t);
+              source = "nepse price history";
+            }
+          } catch (e) {
+            notes.push(`NEPSE price history unavailable: ${(e as Error).message}`);
+          }
 
-        if (bars.length === 0) {
-          const dbBars = await getCandlesFromDb(symbol, 2000).catch(() => []);
-          if (dbBars.length > 0) {
-            bars = dbBars
-              .map((c) => ({
-                t: Math.floor(new Date(c.tradeDate).getTime() / 1000),
-                o: c.open,
-                h: c.high,
-                l: c.low,
-                c: c.close,
-                v: c.volume,
-              }))
-              .sort((a, b) => a.t - b.t);
-            source = "stock_daily_ohlcv (saved daily archive)";
+          if (bars.length === 0) {
+            const dbBars = await getCandlesFromDb(symbol, 2000).catch(() => []);
+            if (dbBars.length > 0) {
+              bars = dbBars
+                .map((c) => ({
+                  t: nptDayStartFromRaw(String(c.tradeDate)),
+                  o: c.open,
+                  h: c.high,
+                  l: c.low,
+                  c: c.close,
+                  v: c.volume,
+                }))
+                .sort((a, b) => a.t - b.t);
+              source = "stock_daily_ohlcv (saved daily archive)";
+            }
           }
         }
       }

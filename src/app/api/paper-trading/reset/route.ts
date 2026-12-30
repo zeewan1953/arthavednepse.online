@@ -10,7 +10,8 @@ export async function POST(req: Request) {
     if (!confirmation) {
       return Response.json({ error: "Confirmation required. Set confirmation: true to proceed." }, { status: 400 });
     }
-    const account = await ensureAccount();
+    const uid = req.headers.get("x-user-id") || "default";
+    const account = await ensureAccount(uid);
     const result = await resetAccount(account.id, true);
     if (!result.ok) return Response.json({ error: result.error }, { status: 400 });
     return Response.json({ ok: true, message: "Account reset. Holdings cleared, orders cancelled, cash restored." });

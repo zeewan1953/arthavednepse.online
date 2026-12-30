@@ -7,13 +7,14 @@ export const dynamic = "force-dynamic";
 
 const RISK_PCT = 0.01; // 1% of capital per trade
 
-export async function POST() {
+export async function POST(req: Request) {
   try {
+    const uid = req.headers.get("x-user-id") || "default";
     const res = await fetch(new URL("/api/paper-trading/consensus", process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000").toString(), { cache: "no-store" });
     const data = await res.json();
     if (data.s !== "ok") throw new Error(data.error ?? "Consensus failed");
 
-    const account = await ensureAccount();
+    const account = await ensureAccount(uid);
     const ltpMap = await resolveLtpMap();
 
     const qualified = (data.consensus ?? []) as Array<{ symbol: string; direction: string; supporting: string[]; buyVotes: number; sellVotes: number }>;

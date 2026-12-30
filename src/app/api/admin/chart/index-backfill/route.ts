@@ -4,6 +4,7 @@ import { upsertDailyBars, logQuality, chartDbTarget, saveSnapshot, type DailyBar
 import { isNepseTradingDay } from "@/lib/charting/calendar";
 import { validateDailyBar } from "@/lib/charting/validate";
 import { getNepse, safeNepseCall } from "@/lib/nepse";
+import { fetchShareHubRecentDaily } from "@/lib/dual-source";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -112,6 +113,26 @@ async function handler(req: Request) {
     }
 
     const written = await upsertDailyBars(rows);
+    let shareHubWritten = 0;
+    if (symbol === "NEPSE INDEX") {
+      const shareHubRows = await fetchShareHubRecentDaily("NEPSE", 3).catch(() => []);
+      shareHubWritten = await upsertDailyBars(shareHubRows
+        .filter((r) => r.turnover > 0 && r.close > 0)
+        .map((r) => ({
+          symbol,
+          tradeDate: r.tradeDate,
+          open: r.open,
+          high: r.high,
+          low: r.low,
+          close: r.close,
+          prevClose: null,
+          volume: r.turnover,
+          turnover: r.turnover,
+          trades: null,
+          source: "sharehub index history",
+          status: "ok" as const,
+        })));
+    }
     if (quality.length > 0) await logQuality(quality.slice(0, 500));
 
     return Response.json({
@@ -121,7 +142,7 @@ async function handler(req: Request) {
       exchangeIndexId,
       sourceRows: content.length,
       rawSnapshotSaved: snapshot.stored,
-      barsWritten: written,
+      barsWritten: written + shareHubWritten,
       flagged,
       quarantined,
       firstDate: rows[0]?.tradeDate ?? null,

@@ -1,4 +1,6 @@
 import "server-only";
+import { normalizeIndexSymbol } from "@/lib/charting/intraday-points";
+import { nptDateOfSec } from "@/lib/charting/daily-time";
 import fs from "node:fs";
 import path from "node:path";
 import type { Database as SqliteDb } from "better-sqlite3";
@@ -35,6 +37,8 @@ let lite: SqliteDb | null = null;
 let libsql: import("@libsql/client").Client | null = null;
 
 export function chartDbTarget(): { engine: Engine; target: string } {
+  assertNotProdDb(process.env.CHART_DATABASE_URL, "CHART_DATABASE_URL");
+  assertNotProdDb(process.env.CHART_TURSO_DATABASE_URL, "CHART_TURSO_DATABASE_URL");
   const url = process.env.CHART_DATABASE_URL;
   if (url) return { engine: "pg", target: url.replace(/:\/\/[^@]+@/, "://***@") };
   const turl = process.env.CHART_TURSO_DATABASE_URL || process.env.CHART_DATABASE_URL;
@@ -43,8 +47,35 @@ export function chartDbTarget(): { engine: Engine; target: string } {
   return { engine: "sqlite", target: path.join(process.cwd(), "data", "chart.db") };
 }
 
+const PROD_CHART_HOST = "nepali-bajar-zeewan1953.aws-ap-south-1.turso.io";
+
+// ─── Startup diagnostic (no secrets) ─────────────────────────────────────
+function chartDbClassification(url: string | undefined): string {
+  if (!url) return "local-sqlite";
+  if (url.includes(PROD_CHART_HOST)) return "PRODUCTION";
+  if (url.includes("dev") || url.includes("-dev")) return "development";
+  return "unknown";
+}
+
+const chartNodeEnv = process.env.NODE_ENV || "development";
+const chartUrl = process.env.CHART_TURSO_DATABASE_URL || process.env.CHART_DATABASE_URL;
+const chartDbType = chartUrl ? (chartUrl.startsWith("libsql://") ? "turso" : "postgres") : "local-sqlite";
+const chartClassification = chartDbClassification(chartUrl);
+console.log(`[CHART DB] env=${chartNodeEnv} type=${chartDbType} classification=${chartClassification}`);
+
+function assertNotProdDb(url: string | undefined, label: string): void {
+  if (process.env.NODE_ENV !== "production" && url && url.includes(PROD_CHART_HOST)) {
+    throw new Error(
+      `[DB ISOLATION] ${label} points to the PRODUCTION database in a non-production environment. ` +
+      `Set a separate dev database URL or leave it empty to use local SQLite.`,
+    );
+  }
+}
+
 async function init(): Promise<void> {
   if (engine) return;
+  assertNotProdDb(process.env.CHART_DATABASE_URL, "CHART_DATABASE_URL");
+  assertNotProdDb(process.env.CHART_TURSO_DATABASE_URL, "CHART_TURSO_DATABASE_URL");
   if (process.env.CHART_DATABASE_URL) {
     const { Pool } = await import("pg");
     pool = new Pool({
@@ -250,15 +281,32 @@ export async function upsertDailyBars(rows: DailyBarRow[]): Promise<number> {
 
   if (engine === "pg" && pool) {
     for (const r of usable) {
-      await pool.query(
-        `INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status)
+      const sql = r.source === "nepse index history" || r.source === "sharehub index history" || r.source === "sharehub stock history"
+        ? `INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+           ON CONFLICT (symbol, trade_date) DO UPDATE SET
+             open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low, close = EXCLUDED.close,
+             prev_close = EXCLUDED.prev_close, volume = EXCLUDED.volume, turnover = EXCLUDED.turnover,
+             trades = EXCLUDED.trades, source = EXCLUDED.source, fetched_at = EXCLUDED.fetched_at,
+             status = EXCLUDED.status
+           WHERE ohlcv_daily.source IS NULL OR ohlcv_daily.source <> 'nepse-verified'`
+        : `INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
          ON CONFLICT (symbol, trade_date) DO UPDATE SET
-           open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low, close = EXCLUDED.close,
-           prev_close = EXCLUDED.prev_close, volume = EXCLUDED.volume, turnover = EXCLUDED.turnover,
-           trades = EXCLUDED.trades, source = EXCLUDED.source, fetched_at = EXCLUDED.fetched_at,
+           open = CASE WHEN ohlcv_daily.open IS NOT NULL THEN ohlcv_daily.open ELSE EXCLUDED.open END,
+           high = CASE WHEN ohlcv_daily.high IS NOT NULL AND ohlcv_daily.high > EXCLUDED.high THEN ohlcv_daily.high ELSE EXCLUDED.high END,
+           low = CASE WHEN ohlcv_daily.low IS NOT NULL AND ohlcv_daily.low < EXCLUDED.low THEN ohlcv_daily.low ELSE EXCLUDED.low END,
+           close = EXCLUDED.close,
+           prev_close = COALESCE(EXCLUDED.prev_close, ohlcv_daily.prev_close),
+           volume = CASE WHEN ohlcv_daily.volume IS NOT NULL AND ohlcv_daily.volume > EXCLUDED.volume THEN ohlcv_daily.volume ELSE EXCLUDED.volume END,
+           turnover = EXCLUDED.turnover,
+           trades = COALESCE(EXCLUDED.trades, ohlcv_daily.trades),
+           source = EXCLUDED.source, fetched_at = EXCLUDED.fetched_at,
            status = EXCLUDED.status
-         WHERE EXCLUDED.fetched_at > ohlcv_daily.fetched_at`,
+         WHERE EXCLUDED.fetched_at > ohlcv_daily.fetched_at
+           AND (ohlcv_daily.source IS NULL OR ohlcv_daily.source NOT IN ('nepse-verified', 'sharehub index history', 'sharehub stock history'))`;
+      await pool.query(
+        sql,
         [r.symbol, r.tradeDate, r.open, r.high, r.low, r.close, r.prevClose, r.volume, r.turnover, r.trades, r.source, fetchedAt, r.status],
       );
     }
@@ -266,33 +314,84 @@ export async function upsertDailyBars(rows: DailyBarRow[]): Promise<number> {
   }
 
   if (engine === "libsql" && libsql) {
-    const batch = usable.map((r) => ({
-      sql: `INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status)
+    const batch = usable.map((r) => {
+      const sql = r.source === "nepse index history" || r.source === "sharehub index history" || r.source === "sharehub stock history"
+        ? `INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(symbol, trade_date) DO UPDATE SET
-          open = excluded.open, high = excluded.high, low = excluded.low, close = excluded.close,
-          prev_close = excluded.prev_close, volume = excluded.volume, turnover = excluded.turnover,
-          trades = excluded.trades, source = excluded.source, fetched_at = excluded.fetched_at,
+          open=excluded.open, high=excluded.high, low=excluded.low, close=excluded.close,
+          prev_close=excluded.prev_close, volume=excluded.volume, turnover=excluded.turnover,
+          trades=excluded.trades, source=excluded.source, fetched_at=excluded.fetched_at,
+          status=excluded.status
+        WHERE ohlcv_daily.source IS NULL OR ohlcv_daily.source <> 'nepse-verified'`
+        : `INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(symbol, trade_date) DO UPDATE SET
+          open = CASE WHEN ohlcv_daily.open IS NOT NULL THEN ohlcv_daily.open ELSE excluded.open END,
+          high = CASE WHEN ohlcv_daily.high IS NOT NULL AND ohlcv_daily.high > excluded.high THEN ohlcv_daily.high ELSE excluded.high END,
+          low = CASE WHEN ohlcv_daily.low IS NOT NULL AND ohlcv_daily.low < excluded.low THEN ohlcv_daily.low ELSE excluded.low END,
+          close = excluded.close,
+          prev_close = COALESCE(excluded.prev_close, ohlcv_daily.prev_close),
+          volume = CASE WHEN ohlcv_daily.volume IS NOT NULL AND ohlcv_daily.volume > excluded.volume THEN ohlcv_daily.volume ELSE excluded.volume END,
+          turnover = excluded.turnover,
+          trades = COALESCE(excluded.trades, ohlcv_daily.trades),
+          source = excluded.source, fetched_at = excluded.fetched_at,
           status = excluded.status
-        WHERE excluded.fetched_at > ohlcv_daily.fetched_at`,
-      args: [r.symbol, r.tradeDate, r.open, r.high, r.low, r.close, r.prevClose, r.volume, r.turnover, r.trades, r.source, fetchedAt, r.status] as any,
-    }));
+        WHERE excluded.fetched_at > ohlcv_daily.fetched_at
+          AND (ohlcv_daily.source IS NULL OR ohlcv_daily.source NOT IN ('nepse-verified', 'sharehub index history', 'sharehub stock history'))`;
+      return {
+        sql,
+        args: [r.symbol, r.tradeDate, r.open, r.high, r.low, r.close, r.prevClose, r.volume, r.turnover, r.trades, r.source, fetchedAt, r.status] as any,
+      };
+    });
     await libsql.batch(batch, "write");
     return usable.length;
   }
 
-  const stmt = lite!.prepare(
+  const officialStmt = lite!.prepare(
     `INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(symbol, trade_date) DO UPDATE SET
+     ON CONFLICT (symbol, trade_date) DO UPDATE SET
        open = excluded.open, high = excluded.high, low = excluded.low, close = excluded.close,
        prev_close = excluded.prev_close, volume = excluded.volume, turnover = excluded.turnover,
        trades = excluded.trades, source = excluded.source, fetched_at = excluded.fetched_at,
        status = excluded.status
-     WHERE excluded.fetched_at > ohlcv_daily.fetched_at`,
+     WHERE ohlcv_daily.source IS NULL OR ohlcv_daily.source NOT IN ('nepse-verified', 'sharehub index history')`,
+  );
+  const shareHubStmt = lite!.prepare(
+    `INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (symbol, trade_date) DO UPDATE SET
+       open = excluded.open, high = excluded.high, low = excluded.low, close = excluded.close,
+       prev_close = excluded.prev_close, volume = excluded.volume, turnover = excluded.turnover,
+       trades = excluded.trades, source = excluded.source, fetched_at = excluded.fetched_at,
+       status = excluded.status
+     WHERE ohlcv_daily.source IS NULL OR ohlcv_daily.source <> 'nepse-verified'`,
+  );
+  const normalStmt = lite!.prepare(
+    `INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(symbol, trade_date) DO UPDATE SET
+       open = CASE WHEN ohlcv_daily.open IS NOT NULL THEN ohlcv_daily.open ELSE excluded.open END,
+       high = CASE WHEN ohlcv_daily.high IS NOT NULL AND ohlcv_daily.high > excluded.high THEN ohlcv_daily.high ELSE excluded.high END,
+       low = CASE WHEN ohlcv_daily.low IS NOT NULL AND ohlcv_daily.low < excluded.low THEN ohlcv_daily.low ELSE excluded.low END,
+       close = excluded.close,
+       prev_close = COALESCE(excluded.prev_close, ohlcv_daily.prev_close),
+       volume = CASE WHEN ohlcv_daily.volume IS NOT NULL AND ohlcv_daily.volume > excluded.volume THEN ohlcv_daily.volume ELSE excluded.volume END,
+       turnover = excluded.turnover,
+       trades = COALESCE(excluded.trades, ohlcv_daily.trades),
+       source = excluded.source, fetched_at = excluded.fetched_at,
+       status = excluded.status
+     WHERE excluded.fetched_at > ohlcv_daily.fetched_at
+       AND (ohlcv_daily.source IS NULL OR ohlcv_daily.source NOT IN ('nepse-verified', 'sharehub index history', 'sharehub stock history'))`,
   );
   const tx = lite!.transaction((list: DailyBarRow[]) => {
     for (const r of list) {
+      const stmt = r.source === "sharehub index history" || r.source === "sharehub stock history"
+        ? shareHubStmt
+        : r.source === "nepse index history"
+          ? officialStmt
+          : normalStmt;
       stmt.run(r.symbol, r.tradeDate, r.open, r.high, r.low, r.close, r.prevClose, r.volume, r.turnover, r.trades, r.source, fetchedAt, r.status);
     }
   });
@@ -300,7 +399,146 @@ export async function upsertDailyBars(rows: DailyBarRow[]): Promise<number> {
   return usable.length;
 }
 
-/* ── raw source snapshots ── */
+export type VerifiedSyncResult = {
+  inserted: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  failures: Array<{ symbol: string; tradeDate: string; error: string }>;
+  changed: Array<{ symbol: string; tradeDate: string; before: Record<string, unknown> | null; after: Record<string, unknown> }>;
+};
+
+export async function syncVerifiedDailyBars(
+  rows: DailyBarRow[],
+  fetchedAt: string = new Date().toISOString(),
+): Promise<VerifiedSyncResult> {
+  const res: VerifiedSyncResult = { inserted: 0, updated: 0, skipped: 0, failed: 0, failures: [], changed: [] };
+  const usable = rows.filter((r) => r.status !== "quarantined");
+  if (usable.length === 0) return res;
+  await init();
+
+  const readExisting = async (batch: DailyBarRow[]): Promise<Map<string, Record<string, unknown>>> => {
+    const m = new Map<string, Record<string, unknown>>();
+    if (batch.length === 0) return m;
+    if (engine === "pg" && pool) {
+      const params: unknown[] = [];
+      const tuples: string[] = [];
+      let i = 1;
+      for (const r of batch) {
+        tuples.push(`($${i}, $${i + 1})`);
+        params.push(r.symbol, r.tradeDate);
+        i += 2;
+      }
+      const q = await pool.query(
+        `SELECT symbol, trade_date, open, high, low, close, volume, source, fetched_at FROM ohlcv_daily WHERE (symbol, trade_date) IN (${tuples.join(",")})`,
+        params,
+      );
+      for (const row of q.rows || []) m.set(`${row.symbol}|${row.trade_date}`, row);
+      return m;
+    }
+    if (engine === "libsql" && libsql) {
+      const params: unknown[] = [];
+      const tuples: string[] = [];
+      let i = 1;
+      for (const r of batch) {
+        tuples.push(`(?, ?)`);
+        params.push(r.symbol, r.tradeDate);
+      }
+      // libsql supports (symbol, trade_date) IN (...) via row values
+      const q = await libsql.execute({ sql: `SELECT symbol, trade_date, open, high, low, close, volume, source, fetched_at FROM ohlcv_daily WHERE (symbol, trade_date) IN (${tuples.join(",")})`, args: params as any });
+      for (const row of (q.rows || [])) m.set(`${(row as any).symbol}|${(row as any).trade_date}`, row as Record<string, unknown>);
+      return m;
+    }
+    if (engine === "sqlite" && lite) {
+      for (const r of batch) {
+        const row = lite.prepare(`SELECT symbol, trade_date, open, high, low, close, volume, source, fetched_at FROM ohlcv_daily WHERE symbol=? AND trade_date=?`).get(r.symbol, r.tradeDate);
+        if (row) m.set(`${r.symbol}|${r.tradeDate}`, row as Record<string, unknown>);
+      }
+      return m;
+    }
+    return m;
+  };
+
+  const CHUNK = 200;
+  for (let ci = 0; ci < usable.length; ci += CHUNK) {
+    const chunk = usable.slice(ci, ci + CHUNK);
+    let existingMap: Map<string, Record<string, unknown>>;
+    try {
+      existingMap = await readExisting(chunk);
+    } catch (e) {
+      for (const r of chunk) {
+        res.failed++;
+        res.failures.push({ symbol: r.symbol, tradeDate: r.tradeDate, error: `read: ${(e as Error).message}` });
+      }
+      continue;
+    }
+
+    const toWrite: DailyBarRow[] = [];
+    for (const r of chunk) {
+      const ex = existingMap.get(`${r.symbol}|${r.tradeDate}`);
+      const isVerified = ex && String(ex.source) === "nepse-verified";
+      const exFetched = ex ? String(ex.fetched_at ?? "") : "";
+      if (isVerified && exFetched > fetchedAt) {
+        res.skipped++;
+        continue;
+      }
+      toWrite.push(r);
+      (r as any).__before = ex ? { ...ex } : null;
+    }
+
+    if (toWrite.length === 0) continue;
+
+    try {
+      if (engine === "pg" && pool) {
+        const params: unknown[] = [];
+        const tuples: string[] = [];
+        let i = 1;
+        for (const r of toWrite) {
+          tuples.push(`($${i},$${i+1},$${i+2},$${i+3},$${i+4},$${i+5},$${i+6},$${i+7},$${i+8},$${i+9},$${i+10},$${i+11},$${i+12})`);
+          params.push(r.symbol, r.tradeDate, r.open, r.high, r.low, r.close, r.prevClose, r.volume, r.turnover, r.trades, r.source, fetchedAt, r.status);
+          i += 13;
+        }
+        await pool.query(
+          `INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status)
+           VALUES ${tuples.join(",")}
+           ON CONFLICT (symbol, trade_date) DO UPDATE SET
+             open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low, close = EXCLUDED.close,
+             prev_close = EXCLUDED.prev_close, volume = EXCLUDED.volume, turnover = EXCLUDED.turnover,
+             trades = EXCLUDED.trades, source = EXCLUDED.source, fetched_at = EXCLUDED.fetched_at, status = EXCLUDED.status
+           WHERE ohlcv_daily.source <> 'nepse-verified' OR ohlcv_daily.fetched_at <= EXCLUDED.fetched_at`,
+          params,
+        );
+      } else if (engine === "libsql" && libsql) {
+        const placeholders = toWrite.map(() => "(?,?,?,?,?,?,?,?,?,?,?,?,?)").join(",");
+        const params: unknown[] = [];
+        for (const r of toWrite) params.push(r.symbol, r.tradeDate, r.open, r.high, r.low, r.close, r.prevClose, r.volume, r.turnover, r.trades, r.source, fetchedAt, r.status);
+        await libsql.execute({ sql: `INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status) VALUES ${placeholders} ON CONFLICT(symbol, trade_date) DO UPDATE SET open=excluded.open, high=excluded.high, low=excluded.low, close=excluded.close, prev_close=excluded.prev_close, volume=excluded.volume, turnover=excluded.turnover, trades=excluded.trades, source=excluded.source, fetched_at=excluded.fetched_at, status=excluded.status WHERE ohlcv_daily.source <> 'nepse-verified' OR ohlcv_daily.fetched_at <= excluded.fetched_at`, args: params as any });
+      } else if (engine === "sqlite" && lite) {
+        const placeholders = toWrite.map(() => "(?,?,?,?,?,?,?,?,?,?,?,?,?)").join(",");
+        const params: unknown[] = [];
+        for (const r of toWrite) params.push(r.symbol, r.tradeDate, r.open, r.high, r.low, r.close, r.prevClose, r.volume, r.turnover, r.trades, r.source, fetchedAt, r.status);
+        lite.prepare(`INSERT INTO ohlcv_daily (symbol, trade_date, open, high, low, close, prev_close, volume, turnover, trades, source, fetched_at, status) VALUES ${placeholders} ON CONFLICT(symbol, trade_date) DO UPDATE SET open=excluded.open, high=excluded.high, low=excluded.low, close=excluded.close, prev_close=excluded.prev_close, volume=excluded.volume, turnover=excluded.turnover, trades=excluded.trades, source=excluded.source, fetched_at=excluded.fetched_at, status=excluded.status WHERE ohlcv_daily.source <> 'nepse-verified' OR ohlcv_daily.fetched_at <= excluded.fetched_at`).run(...(params as any));
+      } else {
+        throw new Error("No DB engine initialized");
+      }
+
+      for (const r of toWrite) {
+        const ex = existingMap.get(`${r.symbol}|${r.tradeDate}`);
+        if (ex) res.updated++; else res.inserted++;
+        res.changed.push({ symbol: r.symbol, tradeDate: r.tradeDate, before: (r as any).__before, after: { open: r.open, high: r.high, low: r.low, close: r.close, volume: r.volume, source: r.source, fetched_at: fetchedAt } });
+      }
+    } catch (e) {
+      for (const r of toWrite) {
+        res.failed++;
+        res.failures.push({ symbol: r.symbol, tradeDate: r.tradeDate, error: (e as Error).message });
+      }
+    }
+  }
+
+  return res;
+}
+
+/* ── raw source snapshots ── *//* ── raw source snapshots ── *//* ── raw source snapshots ── *//* ── raw source snapshots ── */
 
 let snapshotReady = false;
 
@@ -421,9 +659,7 @@ export type SymbolInfo = {
 
 /** Chart symbol for an index comes from the source as "NEPSE INDEX". */
 export function canonicalSymbol(input: string): string {
-  const s = input.trim().toUpperCase();
-  if (s === "NEPSE" || s === "NEPSE:INDEX") return "NEPSE INDEX";
-  return s;
+  return normalizeIndexSymbol(input);
 }
 
 export async function findSymbol(input: string): Promise<SymbolInfo | null> {
@@ -500,13 +736,12 @@ export async function getDailyBars(
   toSec: number,
   countback?: number,
 ): Promise<BarRow[]> {
-  const iso = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
-  const toDate = iso(toSec || Math.floor(Date.now() / 1000));
-  const fromDate = fromSec > 0 ? iso(fromSec) : "0000-01-01";
+  const toDate = nptDateOfSec(toSec || Math.floor(Date.now() / 1000));
+  const fromDate = fromSec > 0 ? nptDateOfSec(fromSec) : "0000-01-01";
 
   if (countback && countback > 0) {
     const rows = (await query(
-      "SELECT trade_date, open, high, low, close, volume FROM ohlcv_daily WHERE symbol = ? AND trade_date <= ? ORDER BY trade_date DESC LIMIT ?",
+      "SELECT trade_date, open, high, low, close, volume FROM ohlcv_daily WHERE symbol = ? AND trade_date <= ? AND (status IS NULL OR status <> 'quarantined') ORDER BY trade_date DESC LIMIT ?",
       [symbol, toDate, countback],
     )) as any[];
     return rows
@@ -522,7 +757,7 @@ export async function getDailyBars(
   }
 
   const rows = (await query(
-    "SELECT trade_date, open, high, low, close, volume FROM ohlcv_daily WHERE symbol = ? AND trade_date >= ? AND trade_date <= ? ORDER BY trade_date ASC",
+    "SELECT trade_date, open, high, low, close, volume FROM ohlcv_daily WHERE symbol = ? AND trade_date >= ? AND trade_date <= ? AND (status IS NULL OR status <> 'quarantined') ORDER BY trade_date ASC",
     [symbol, fromDate, toDate],
   )) as any[];
   return rows.map((r) => ({

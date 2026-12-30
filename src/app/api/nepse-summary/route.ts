@@ -611,7 +611,12 @@ export async function GET() {
         try {
           const rows = await getDailyBars("NEPSE INDEX", 0, 0, 4000);
           if (rows.length >= 35) {
-            const valid = rows.filter((r) => r.close != null && r.close > 0);
+            const valid = rows.filter((r) => {
+            const o = Number(r.open), h = Number(r.high), l = Number(r.low), c = Number(r.close);
+            return r.close != null && Number.isFinite(c) && c > 0 &&
+              Number.isFinite(o) && o > 0 && Number.isFinite(h) && h > 0 && Number.isFinite(l) && l > 0 &&
+              h >= Math.max(o, c) && l <= Math.min(o, c) && h >= l;
+          });
             history = valid.map((r) => [Date.parse(`${r.tradeDate}T15:00:00+05:45`), Number(r.close)] as Point);
             atrBars = valid.map((r) => {
               const c = Number(r.close);

@@ -6,8 +6,9 @@ import InstallAppPrompt from "@/components/InstallAppPrompt";
 import TermsBanner from "@/components/TermsBanner";
 import CosmicUniverse from "@/components/cosmic/CosmicUniverse";
 import NepseTradingSummary from "@/components/NepseTradingSummary";
-import SectorHeatmapPanel from "@/components/SectorHeatmapPanel";
+
 import { readCache, writeCache } from "@/lib/clientCache";
+import { isNepseSessionMinute } from "@/lib/charting/intraday-calendar";
 import { subscribeUnifiedStream } from "@/lib/useMarketStream";
 import type { UniverseStats } from "@/components/cosmic/universeStats";
 import type { NepseIndex } from "@/lib/types";
@@ -226,7 +227,7 @@ function MetricSummaryCard({
       </div>
       <div className="min-w-0 flex-1">
         <div className="truncate text-[11px] font-medium text-[#526581]">{label}</div>
-        <div className="mt-0.5 truncate text-[16px] font-extrabold leading-tight tabular-nums text-[#10264B]">
+        <div className="mt-0.5 truncate text-[16px] font-extrabold leading-tight tabular-nums text-[#10264B]" suppressHydrationWarning>
           {value}
         </div>
         {subText ? (
@@ -269,14 +270,19 @@ function DashboardContent({
   const viewMode = searchParams?.get("view");
   const focusParam = searchParams?.get("focus");
 
-  const [movers, setMovers] = useState<MoversResp | null>(() => initialMovers ?? readCache<MoversResp>("dash:movers"));
-  const [summary, setSummary] = useState<Summary | null>(() => readCache<Summary>("dash:summary"));
-  const [indices, setIndices] = useState<NepseIndex[]>(() => readCache<NepseIndex[]>("dash:indices") ?? []);
-  const [news, setNews] = useState<NewsItem[]>(() => readCache<NewsItem[]>("dash:news") ?? []);
+  const [movers, setMovers] = useState<MoversResp | null>(() => initialMovers ?? null);
+  const [summary, setSummary] = useState<Summary | null>(() => null);
+  const [mounted, setMounted] = useState(false);
+  const [indices, setIndices] = useState<NepseIndex[]>(() => []);
+  const [news, setNews] = useState<NewsItem[]>(() => []);
   const [socketNepse, setSocketNepse] = useState<{ ltp: number; pct: number | null; volume: number | null; value: number | null } | null>(null);
   const [moverTab, setMoverTab] = useState<"gainers" | "losers" | "volume" | "turnover">(
     focusParam === "losers" ? "losers" : "gainers",
   );
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (focusParam === "gainers" || focusParam === "losers") setMoverTab(focusParam);
@@ -299,6 +305,16 @@ function DashboardContent({
 
   // Load initial snapshots once + calm 60s background refresh (paused when tab hidden).
   useEffect(() => {
+    // Hydrate from client cache after mount to avoid SSR/client mismatch.
+    const cachedMovers = readCache<MoversResp>("dash:movers");
+    if (cachedMovers) setMovers((prev) => prev ?? cachedMovers);
+    const cachedSummary = readCache<Summary>("dash:summary");
+    if (cachedSummary) setSummary(cachedSummary);
+    const cachedIndices = readCache<NepseIndex[]>("dash:indices");
+    if (cachedIndices) setIndices(cachedIndices);
+    const cachedNews = readCache<NewsItem[]>("dash:news");
+    if (cachedNews) setNews(cachedNews);
+
     let alive = true;
     const loadAll = () => {
       fetch("/api/nepse-summary", { cache: "no-store" })
@@ -374,8 +390,18 @@ function DashboardContent({
     );
   }
 
-  const liveNepseValue = socketNepse?.ltp ?? summary?.nepseIndex ?? 0;
-  const liveNepsePct = socketNepse?.pct ?? summary?.changePct ?? 0;
+  // When the market is closed the socket (gateway) serves stale DB data, so
+  // prefer the fresh API value (NEPSE direct) instead. When the market is open
+  // prefer the socket for real-time SSE updates.
+  const marketOpen = isNepseSessionMinute(Math.floor(Date.now() / 1000));
+  const liveNepseValue = mounted
+    ? marketOpen
+      ? (socketNepse?.ltp ?? summary?.nepseIndex ?? 0)
+      : (summary?.nepseIndex ?? socketNepse?.ltp ?? 0)
+    : 0;
+  const liveNepsePct = marketOpen
+    ? (socketNepse?.pct ?? summary?.changePct ?? 0)
+    : (summary?.changePct ?? socketNepse?.pct ?? 0);
   const liveNepseChange =
     summary?.previousClose && liveNepseValue > 0
       ? liveNepseValue - summary.previousClose
@@ -400,7 +426,7 @@ function DashboardContent({
       {/* Row 1: 4 Compact Market Summary Cards (2×2 on mobile, 4-col on desktop) */}
       <div className="grid grid-cols-2 gap-2.5">
         <MetricSummaryCard
-          label="NEPSE Index"
+          label={marketOpen ? "NEPSE Index (Live)" : "NEPSE Index (Last Close)"}
           value={liveNepseValue > 0 ? fmt(liveNepseValue) : "—"}
           subText={
             liveNepseValue > 0
@@ -743,8 +769,6 @@ function DashboardContent({
       {/* Preserved existing trading summary panel */}
       <NepseTradingSummary />
 
-      {/* Sector Heatmap (auto-loaded at bottom of dashboard, no nav entry) */}
-      <SectorHeatmapPanel />
 
       <InstallAppPrompt />
     </div>

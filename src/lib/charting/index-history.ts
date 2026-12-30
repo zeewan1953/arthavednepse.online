@@ -113,7 +113,11 @@ export async function getArchivedIndexDays(indexName: string, limit = 2000): Pro
     return rows
       .map((r) => ({
         date: r.tradeDate,
-        o: num(r.open) ?? 0,
+        // Do NOT fall back open to close: an archived row with open=0 is
+        // incomplete/corrupt and must not be drawn as a flat candle (e.g.
+        // Non Life Insurance Dec 28 showed 8963.65 as a flat candle). Such
+        // rows are filtered out below.
+        o: (Number(r.open) > 0 ? Number(r.open) : Number(r.close)) || 0,
         h: num(r.high) ?? 0,
         l: num(r.low) ?? 0,
         c: num(r.close) ?? 0,
@@ -156,23 +160,23 @@ export async function getIndexDailyHistory(symbol: string): Promise<IndexDayBar[
     }
   } catch { /* chart DB optional */ }
 
-  // Today's real graph from NEPSE (per-index graph; main index has its own call).
-  const providerId = await getProviderId(symbol.toUpperCase()).catch(() => null);
-  if (providerId && providerId !== 58) {
-    const graph = await cached(`idx-graph-${providerId}`, 60_000, () =>
-      safeNepseCall(() => getNepse().getIndexDailyGraph(providerId as never), `Index graph ${providerId}`),
-    ).catch(() => null);
-    if (Array.isArray(graph)) {
-      for (const b of aggregateIndexGraph(graph as Array<[number, number]>)) byDay.set(b.date, b);
+  // Today's real bar from ShareHub index candles (Cloudflare-compatible; no WASM).
+  // Replaces the NEPSE graph which requires a WASM module unavailable on Workers.
+  try {
+    const { fetchShareHubIndexCandles } = await import("@/lib/dual-source");
+    const candles = await fetchShareHubIndexCandles(symbol).catch(() => []);
+    if (candles.length) {
+      const o = candles[0].open;
+      const c = candles[candles.length - 1].close;
+      const h = Math.max(...candles.map((x) => x.high));
+      const l = Math.min(...candles.map((x) => x.low));
+      const v = candles.reduce((s, x) => s + (Number.isFinite(x.volume) ? x.volume : 0), 0);
+      const today = nptDateOf(candles[0].ts);
+      if (isNepseTradingDay(today) && o > 0 && c > 0 && h >= Math.max(o, c) && l <= Math.min(o, c)) {
+        byDay.set(today, { date: today, o, h, l, c, v: v > 0 ? v : null });
+      }
     }
-  } else if (providerId === 58) {
-    const graph = await cached("idx-graph-nepse", 60_000, () =>
-      safeNepseCall(() => getNepse().getNepseIndexDailyGraph(), "NEPSE index graph"),
-    ).catch(() => null);
-    if (Array.isArray(graph)) {
-      for (const b of aggregateIndexGraph(graph as Array<[number, number]>)) byDay.set(b.date, b);
-    }
-  }
+  } catch { /* ShareHub optional */ }
 
   return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));
 }

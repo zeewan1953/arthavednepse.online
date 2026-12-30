@@ -50,7 +50,7 @@ function todayStartNpt(): number {
 
 function getBaseUrl(): string {
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3002";
+  return process.env.NEXT_PUBLIC_BASE_URL || `http://127.0.0.1:${process.env.PORT || 3000}`;
 }
 
 async function fetchPrice(symbol: string): Promise<number | null> {

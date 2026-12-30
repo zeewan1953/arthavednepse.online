@@ -14,6 +14,7 @@ type TvSubscription = {
 type TvChart = {
   symbol(): string;
   resolution(): string;
+  resetData?(): void;
   getAllShapes(): Array<{ id: string; name: string }>;
   getAllStudies(): Array<{ id: string; name: string }>;
   getShapeById(id: string): {
@@ -301,23 +302,39 @@ function avShapeIds(chart: TvChart): string[] {
  *
  * Returns a short note for stale or almost empty symbols, else null.
  */
-async function focusStoredHistory(chart: TvChart): Promise<{ note: string | null; bars: number }> {
+function fmtVol(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v) || v <= 0) return "—";
+  if (v >= 1e9) return `${(v / 1e9).toFixed(2)}B`;
+  if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
+  if (v >= 1e3) return `${(v / 1e3).toFixed(2)}K`;
+  return String(Math.round(v));
+}
+
+async function focusStoredHistory(
+  chart: TvChart,
+  adjust: "adj" | "unadj" = "adj",
+): Promise<{ note: string | null; bars: number; lastDate: string | null; lastVol: number | null }> {
   const symbol = normalizeSymbol(chart.symbol());
   const resolution = chart.resolution();
-  // Lightweight check (countback=5) instead of re-downloading 4000 bars —
+  // Lightweight check (countback=30 for daily) instead of re-downloading 4000 bars —
   // TradingView's own getBars() handles full historical data once.
   const params = new URLSearchParams({
     symbol,
     resolution,
-    countback: "5",
-    adjust: "adj",
+    countback: resolution === "1D" ? "500" : "30",
+    adjust,
   });
-  const res = await fetch(`/api/chart/udf/history?${params}`);
-  if (!res.ok) return { note: null, bars: -1 };
-  const data = (await res.json()) as { s?: string; t?: number[] };
+  const res = await fetch(`/api/chart/udf/history?${params}`, {
+    cache: "no-store",
+    credentials: "include",
+  });
+  if (!res.ok) return { note: null, bars: -1, lastDate: null, lastVol: null };
+  const data = (await res.json()) as { s?: string; t?: number[]; v?: number[]; lastMinuteAt?: number; incomplete?: boolean };
   const times = Array.isArray(data.t) ? data.t.map(Number).filter(Number.isFinite) : [];
-  if (!times.length) return { note: `No stored bars for ${symbol}.`, bars: 0 };
+  const vols = Array.isArray(data.v) ? data.v.map(Number) : [];
+  if (!times.length) return { note: `No stored bars for ${symbol}.`, bars: 0, lastDate: null, lastVol: null };
   const last = times[times.length - 1];
+  const lastVol = vols.length ? (Number.isFinite(vols[vols.length - 1]) ? vols[vols.length - 1] : null) : null;
   const first = times[0];
   const step = times.length > 1 ? (last - first) / (times.length - 1) : 86_400;
   const intraday = /^\d+$/.test(resolution);
@@ -325,19 +342,44 @@ async function focusStoredHistory(chart: TvChart): Promise<{ note: string | null
   const age = Date.now() / 1000 - last;
   const date = new Date(last * 1000).toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });
   const count = times.length;
-  // Always frame the recent bars so the price axis auto-fits the recent range:
-  // otherwise 5000+ years of history compresses every recent candle to a dot.
-  const span = Math.max(step * 90, 7 * 86_400);
+  // Always frame the recent bars with breathing room on the right so the latest
+  // candle and volume bar are never jammed against the price scale.
+  // Frame the recent bars so the last candle sits near the right edge with
+  // a little breathing room. Use the actual span of the fetched bars (not
+  // step*90, which over-zooms out when weekends create gaps between bars).
+  // Bar timestamps in the chart are UTC-shifted (NPT + 5:45) so the chart's
+  // UTC axis displays the correct NPT date. Adjust the visible-range bounds
+  // by the same offset.
+  // Show ALL fetched bars on screen so no candle or volume bar is hidden.
+  const NPT_OFFSET = 5 * 3600 + 45 * 60;
+  const from = times[0] + NPT_OFFSET;
+  const to = last + NPT_OFFSET + Math.max(step, 86_400) * 2;
   try {
-    chart.setVisibleRange({ from: Math.floor(last - span), to: Math.ceil(last + step * 5) });
+    chart.setVisibleRange({ from: Math.floor(from), to: Math.ceil(to) });
   } catch {
     /* the widget may reject a range before it has bars */
   }
-  if (age < staleAfter) return { note: null, bars: count };
+  // An intraday series that stopped before the session ended must say so. The
+  // last candle stays real, but it is not the current price, and the daily bar
+  // may carry a different close.
+  if (intraday && data.incomplete && data.lastMinuteAt) {
+    const hm = new Date(Number(data.lastMinuteAt) * 1000).toLocaleTimeString("en-GB", {
+      timeZone: "Asia/Kathmandu",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    return {
+      note: `${symbol}: ${resolution}m data stops at ${hm} NPT. The session is not complete in the database, so the daily close can differ from this last candle.`,
+      bars: count,
+      lastDate: date,
+      lastVol,
+    };
+  }
+  if (age < staleAfter) return { note: null, bars: count, lastDate: date, lastVol };
   const note = count < 5
     ? `${symbol}: only ${count} stored bar${count === 1 ? "" : "s"} (last ${date}).`
     : `${symbol}: latest stored bar is ${date}. Showing history up to that day.`;
-  return { note, bars: count };
+  return { note, bars: count, lastDate: date, lastVol };
 }
 
 async function drawSrLevels(chart: TvChart, time: number, levels: SrLevel[]): Promise<number> {
@@ -380,11 +422,18 @@ export default function TradingViewAdvancedChart({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<TvChart | null>(null);
+  const datafeedRef = useRef<NepseDatafeed | null>(null);
   const srRef = useRef<SrSettings>({ lookback: 240, sensitivity: 3 });
   // Actively mount the single shared WebSocket/SSE stream on /chart so
   // NepseDatafeed receives live ticks directly without polling.
   const stream = useMarketStream();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [loadingBars, setLoadingBars] = useState(false);
+  const [lastBarMeta, setLastBarMeta] = useState<{ date: string | null; vol: number | null; close: number | null }>({
+    date: null,
+    vol: null,
+    close: null,
+  });
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState<{ label: string; at: string | null; active: boolean }>({
     label: "Connecting",
@@ -400,7 +449,43 @@ export default function TradingViewAdvancedChart({
   const [dataNote, setDataNote] = useState<string | null>(null);
   const [sparseBars, setSparseBars] = useState(false);
   const [rebuildKey, setRebuildKey] = useState(0);
-  const [adjustMode, setAdjustMode] = useState<"adj" | "unadj">("adj");
+  const [adjustMode, setAdjustMode] = useState<"adj" | "unadj">(() => {
+    try {
+      const v = window.localStorage.getItem("av-adjust-mode");
+      return v === "unadj" ? "unadj" : "adj";
+    } catch {
+      return "adj";
+    }
+  });
+
+  const adjustModeRef = useRef<"adj" | "unadj">(adjustMode);
+  useEffect(() => {
+    adjustModeRef.current = adjustMode;
+    try {
+      window.localStorage.setItem("av-adjust-mode", adjustMode);
+    } catch {
+      /* storage can be unavailable */
+    }
+    // Smooth in-place switch: update the datafeed and refresh bars without
+    // destroying and reloading the entire TradingView iframe.
+    if (datafeedRef.current && chartRef.current) {
+      datafeedRef.current.setAdjustMode(adjustMode);
+      setLoadingBars(true);
+      try {
+        chartRef.current.resetData?.();
+      } catch {
+        /* ignore */
+      }
+      void focusStoredHistory(chartRef.current, adjustMode)
+        .then((result) => {
+          setDataNote(result.note);
+          setSparseBars(result.bars === 0 || result.bars === 1);
+          setLastBarMeta((prev) => ({ date: result.lastDate ?? prev.date, vol: result.lastVol ?? prev.vol, close: prev.close }));
+        })
+        .catch(() => undefined)
+        .finally(() => setLoadingBars(false));
+    }
+  }, [adjustMode]);
   const [showAdjustmentBottom, setShowAdjustmentBottom] = useState(true);
   const [srDraft, setSrDraft] = useState<SrSettings>({ lookback: 240, sensitivity: 3 });
   const autoSrRef = useRef(true);
@@ -459,11 +544,12 @@ export default function TradingViewAdvancedChart({
         chartRef.current = widget.activeChart();
         ready = true;
         setStatus("ready");
-        void focusStoredHistory(chartRef.current)
+        void focusStoredHistory(chartRef.current, adjustModeRef.current)
           .then((result) => {
             if (disposed) return;
             setDataNote(result.note);
             setSparseBars(result.bars === 0 || result.bars === 1);
+            setLastBarMeta((prev) => ({ date: result.lastDate ?? prev.date, vol: result.lastVol ?? prev.vol, close: prev.close }));
           })
           .catch(() => undefined);
       } catch {
@@ -490,7 +576,21 @@ export default function TradingViewAdvancedChart({
         mark("tv:library-loaded");
         if (disposed || !window.TradingView) return;
 
-        const datafeed = new NepseDatafeed(adjustMode);
+        const datafeed = new NepseDatafeed(adjustModeRef.current, {
+          onLoadingChange: (loading) => {
+            if (!disposed) setLoadingBars(loading);
+          },
+          onBarUpdate: ({ bar }) => {
+            if (disposed) return;
+            const d = new Date(bar.time).toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });
+            setLastBarMeta({
+              date: d,
+              vol: bar.volume != null && Number.isFinite(bar.volume) && bar.volume > 0 ? bar.volume : null,
+              close: Number.isFinite(bar.close) ? bar.close : null,
+            });
+          },
+        });
+        datafeedRef.current = datafeed;
         const options: Record<string, unknown> = {
           container: host,
           library_path: "/charting_library/",
@@ -502,16 +602,45 @@ export default function TradingViewAdvancedChart({
           theme: "light",
           autosize: true,
           withdateranges: true,
-          // A moderate first view: fewer bars, so each candle and the volume
-          // histogram stay clearly visible. Wheel zoom keeps TradingView's
-          // normal 2D behaviour and its own min/max limits.
+          // Balanced layout: clear candles + dedicated lower Volume pane with
+          // breathing room on the right edge so the latest bar is crisp.
           volumePaneSize: "large",
           timeScale: {
-            // No empty bars on the right: volume bars span the full width.
-            rightOffset: 0,
-            barSpacing: 14,
+            rightOffset: 6,
+            barSpacing: 10,
             minBarSpacing: 1,
             maxBarSpacing: 40,
+          },
+          overrides: {
+            "mainSeriesProperties.candleStyle.upColor": "#00FF00",
+            "mainSeriesProperties.candleStyle.downColor": "#FF0033",
+            "mainSeriesProperties.candleStyle.borderUpColor": "#00FF00",
+            "mainSeriesProperties.candleStyle.borderDownColor": "#FF0033",
+            "mainSeriesProperties.candleStyle.wickUpColor": "#00FF00",
+            "mainSeriesProperties.candleStyle.wickDownColor": "#FF0033",
+            "mainSeriesProperties.hollowCandleStyle.upColor": "#00FF00",
+            "mainSeriesProperties.hollowCandleStyle.downColor": "#FF0033",
+            "mainSeriesProperties.hollowCandleStyle.borderUpColor": "#00FF00",
+            "mainSeriesProperties.hollowCandleStyle.borderDownColor": "#FF0033",
+            "mainSeriesProperties.hollowCandleStyle.wickUpColor": "#00FF00",
+            "mainSeriesProperties.hollowCandleStyle.wickDownColor": "#FF0033",
+            "mainSeriesProperties.barStyle.upColor": "#00C800",
+            "mainSeriesProperties.barStyle.downColor": "#FF0033",
+            "paneProperties.background": "#FFFFFF",
+            "paneProperties.backgroundType": "solid",
+            "paneProperties.vertGridProperties.color": "#EEF2F7",
+            "paneProperties.horzGridProperties.color": "#EEF2F7",
+            "paneProperties.crossHairProperties.color": "#64748B",
+            "scalesProperties.textColor": "#334155",
+            "scalesProperties.lineColor": "#CBD5E1",
+            "scalesProperties.fontSize": 11,
+          },
+          studies_overrides: {
+            "volume.volume.color.0": "#FF0033",
+            "volume.volume.color.1": "#00FF00",
+            "volume.volume.transparency": 0,
+            "volume.precision": 2,
+            "volume.volume.lineWidth": 2,
           },
           // This library build reads hide_left_toolbar; the older name is kept
           // for other builds.
@@ -563,27 +692,36 @@ export default function TradingViewAdvancedChart({
           }
           setStatus("ready");
           try {
-            chart.setBarSpacing?.(14);
+            chart.setBarSpacing?.(10);
           } catch {
             /* spacing is cosmetic */
           }
-          // Volume is auto-created by the library in its own lower pane
-          // (volume_force_overlay is disabled). Do NOT call createStudy here:
-          // that would add a duplicate Volume pane. OBV was removed per request.
-          // Note: a logarithmic volume scale was attempted via the Price Scale
-          // API (setMode(1)), but this library build reports success without
-          // rendering log mode on the volume pane, so it is not applied.
+          // Guarantee the lower Volume pane exists (with Billion/Million/K
+          // formatting natively from TradingView) without creating duplicates.
+          const ensureVolumeStudy = () => {
+            if (disposed) return;
+            try {
+              const existing = chart.getAllStudies?.() ?? [];
+              if (!existing.some((s) => /volume/i.test(s.name))) {
+                void chart.createStudy("Volume", false, false, { "volume.volume.color.0": "#FF0033", "volume.volume.color.1": "#00FF00" }).catch(() => undefined);
+              }
+            } catch {
+              /* optional */
+            }
+          };
+          window.setTimeout(ensureVolumeStudy, 400);
           const refreshNote = () => {
             try {
               setActiveSym(normalizeSymbol(chart.symbol()));
             } catch {
               /* ignore */
             }
-            void focusStoredHistory(chart)
+            void focusStoredHistory(chart, adjustModeRef.current)
               .then((result) => {
                 if (disposed) return;
                 setDataNote(result.note);
                 setSparseBars(result.bars === 0 || result.bars === 1);
+                setLastBarMeta((prev) => ({ date: result.lastDate ?? prev.date, vol: result.lastVol ?? prev.vol, close: prev.close }));
               })
               .catch(() => undefined);
           };
@@ -599,7 +737,12 @@ export default function TradingViewAdvancedChart({
           (widget as unknown as { chartReady: () => Promise<void> })
             .chartReady()
             .then(handleChartReady)
-            .catch(() => handleChartReady());
+            .catch((e) => {
+              if (disposed) return;
+              window.clearTimeout(timeout);
+              setStatus("error");
+              setError((e as Error)?.message ?? "The chart engine did not become ready.");
+            });
         } else {
           widget.onChartReady(handleChartReady);
         }
@@ -616,6 +759,7 @@ export default function TradingViewAdvancedChart({
       window.clearTimeout(timeout);
       window.clearTimeout(readyFallback);
       chartRef.current = null;
+      datafeedRef.current = null;
       if (window.tvWidget === widget) delete window.tvWidget;
       try {
         widget?.remove();
@@ -623,7 +767,7 @@ export default function TradingViewAdvancedChart({
         /* already removed */
       }
     };
-  }, [initialSymbol, initialInterval, rebuildKey, adjustMode]);
+  }, [initialSymbol, initialInterval, rebuildKey]);
 
 
   return (
@@ -637,9 +781,25 @@ export default function TradingViewAdvancedChart({
           ←
         </a>
         <Logo size={24} className="hidden min-[400px]:inline-flex" />
-        <span className="truncate rounded bg-[#EAF2FF] px-2 py-0.5 text-[11px] font-bold text-[#0757C8]">
+        <span className="shrink-0 whitespace-nowrap rounded bg-[#EAF2FF] px-2 py-0.5 text-[11px] font-bold text-[#0757C8]">
           {activeSym}
         </span>
+        {lastBarMeta.vol != null && (
+          <span
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[#DCE6F5] bg-[#F8FBFF] px-1.5 py-0.5 text-[10.5px] font-bold text-[#10264B]"
+            title={lastBarMeta.date ? `Volume on ${lastBarMeta.date} (raw: ${Math.round(lastBarMeta.vol).toLocaleString("en-US")})` : undefined}
+          >
+            <span className="text-[#526581]">Vol</span>
+            <span>{fmtVol(lastBarMeta.vol)}</span>
+            {lastBarMeta.date && <span className="hidden text-[9.5px] font-medium text-[#64748B] sm:inline">· {lastBarMeta.date.slice(5)}</span>}
+          </span>
+        )}
+        {loadingBars && status === "ready" && (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EAF2FF] px-2 py-0.5 text-[10px] font-semibold text-[#0757C8]">
+            <span className="h-2 w-2 animate-spin rounded-full border border-[#0866E8] border-t-transparent" />
+            Syncing…
+          </span>
+        )}
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {headerBadge}

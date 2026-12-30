@@ -140,7 +140,7 @@ export function SettingsDialog({
           </div>
           <Toggle checked={settings.gridVisible} onChange={(v) => set("gridVisible", v)} label="Show grid lines" />
           <Field label="Watermark text" hint="Empty = no watermark. Shown faintly behind candles.">
-            <input value={settings.watermark} onChange={(e) => set("watermark", e.target.value)} maxLength={30} placeholder="e.g. NEPAL AXION" className={inputCls} />
+            <input value={settings.watermark} onChange={(e) => set("watermark", e.target.value)} maxLength={30} placeholder="e.g. ARTHAVED NEPSE" className={inputCls} />
           </Field>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium">Theme</span>
