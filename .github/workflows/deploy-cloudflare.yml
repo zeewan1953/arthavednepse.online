@@ -20,11 +20,11 @@ jobs:
           mkdir -p ~/.config/.wrangler/config
           cat > ~/.config/.wrangler/config/default.toml <<EOF
           oauth_token = "${{ secrets.CF_OAUTH_TOKEN }}"
+          expiration_time = "2020-01-01T00:00:00.000Z"
           refresh_token = "${{ secrets.CF_REFRESH_TOKEN }}"
           scopes = ["account:read","workers:write","workers_kv:write","workers_routes:write","workers_scripts:write"]
           EOF
       - name: Build and deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_OAUTH_TOKEN }}
         run: npm run deploy
