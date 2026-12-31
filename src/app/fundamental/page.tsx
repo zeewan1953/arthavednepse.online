@@ -126,6 +126,10 @@ function SearchView({ onSelect }: { onSelect: (s: string) => void }) {
               Search any NEPSE-listed company for EPS, P/E, Book Value, Dividend, and Quarterly Financials.
             </p>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/ai-analysis" className="rounded-[6px] bg-[#0866E8] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#0757C8]">AI Stock Analysis</Link>
+            <Link href="/about-stock" className="rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] px-3 py-1.5 text-[12px] font-semibold text-[#10264B] hover:bg-[#EAF2FF]">About Stock</Link>
+          </div>
           <div className="flex w-full max-w-md items-center gap-2 rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] px-3.5 py-2 focus-within:border-[#0866E8]">
             <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#526581" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M11 11m-7 0a7 7 0 1014 0 7 7 0 10-14 0M21 21l-4.3-4.3" />
