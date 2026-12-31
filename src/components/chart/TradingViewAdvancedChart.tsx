@@ -347,11 +347,13 @@ async function focusStoredHistory(
   // Frame the recent bars so the last candle sits near the right edge with
   // a little breathing room. Use the actual span of the fetched bars (not
   // step*90, which over-zooms out when weekends create gaps between bars).
-  // The datafeed passes through the exact UDF timestamps, so keep this range
-  // on that same unshifted timeline.
+  // Bar timestamps in the chart are UTC-shifted (NPT + 5:45) so the chart's
+  // UTC axis displays the correct NPT date. Adjust the visible-range bounds
+  // by the same offset.
   // Show ALL fetched bars on screen so no candle or volume bar is hidden.
-  const from = times[0];
-  const to = last + Math.max(step, 86_400) * 2;
+  const NPT_OFFSET = 5 * 3600 + 45 * 60;
+  const from = times[0] + NPT_OFFSET;
+  const to = last + NPT_OFFSET + Math.max(step, 86_400) * 2;
   try {
     chart.setVisibleRange({ from: Math.floor(from), to: Math.ceil(to) });
   } catch {
