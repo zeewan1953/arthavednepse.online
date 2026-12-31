@@ -1,7 +1,7 @@
 import { isChartAdmin } from "@/lib/charting/admin";
 import { clientKey, rateLimit } from "@/lib/charting/rate-limit";
 import { listChartSymbols, listSymbolsMissingBars, getProviderId, upsertDailyBars, logQuality, type DailyBarRow, type QualityRow, chartDbTarget } from "@/lib/charting/store";
-import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { isNepseWeekday } from "@/lib/charting/calendar";
 import { validateDailyBar } from "@/lib/charting/validate";
 import { getPriceHistoryById, resolveSecurityId, safeNepseCall } from "@/lib/nepse";
 import { fetchShareHubRecentDaily } from "@/lib/dual-source";
@@ -116,7 +116,7 @@ export async function POST(req: Request) {
             turnover: Number.isFinite(Number(c.totalTradedValue)) ? Number(c.totalTradedValue) : null,
             trades: Number.isFinite(Number(c.totalTrades)) ? Number(c.totalTrades) : null,
           };
-          const result = validateDailyBar(bar, { isTradingDay: isNepseTradingDay(tradeDate) });
+          const result = validateDailyBar(bar, { isTradingDay: isNepseWeekday(tradeDate) });
           if (result.status === "quarantined") {
             quarantined++;
             quality.push({

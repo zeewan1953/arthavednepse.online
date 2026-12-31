@@ -4,7 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createClient, type Client } from "@libsql/client";
 import { queryRows } from "../charting/store";
-import { isNepseTradingDay } from "../charting/calendar";
+import { isNepseWeekday } from "../charting/calendar";
 import { cleanBars, SCANNER_RULES_VERSION } from "../scanner2/entry";
 import { simulatePortfolio, type Candidate, type DayBars, type Signals } from "../scanner2/portfolio";
 import type { Bar } from "../scanner2/types";
@@ -61,7 +61,7 @@ export async function tickEnginePaper():Promise<PaperOverview> {
     // On Vercel the schema is installed explicitly after a database backup.
     await c.execute("SELECT book_version FROM engine_paper_state LIMIT 1");
     const overview=await getEngineOverview(),date=overview.dataDate;
-    if(!overview.fresh||!date||!isNepseTradingDay(date)) {
+    if(!overview.fresh||!date||!isNepseWeekday(date)) {
       shared.__enginePaperMessage="Waiting for matching, recent completed stock and index data.";return readEnginePaper();
     }
     const old=await c.execute({sql:"SELECT last_date FROM engine_paper_state WHERE book_version=?",args:[BOOK_VERSION]});
@@ -73,7 +73,7 @@ export async function tickEnginePaper():Promise<PaperOverview> {
       ORDER BY d.trade_date,d.symbol`,[last??date,date]);
     const byDate=new Map<string,[string,Bar][]>();
     for(const r of rows) {
-      const d=String(r.trade_date);if((last&&d<=last)||!isNepseTradingDay(d))continue;
+      const d=String(r.trade_date);if((last&&d<=last)||!isNepseWeekday(d))continue;
       const b={date:d,o:Number(r.open),h:Number(r.high),l:Number(r.low),c:Number(r.close),v:Number(r.volume??0)};
       if(!cleanBars([b]).length)continue;
       const a=byDate.get(d)??[];a.push([String(r.symbol),b]);byDate.set(d,a);

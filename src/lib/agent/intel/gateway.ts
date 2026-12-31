@@ -15,7 +15,7 @@
  */
 
 import { aggregateRealIntraday } from "@/lib/charting/intraday-calendar";
-import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { isNepseWeekday } from "@/lib/charting/calendar";
 import { runRequest, type ControllerResult, type DataRequest } from "./controller";
 import type { CandidateRecord, VerifiedRecord } from "./verify";
 import type { DatasetId } from "./datasets";
@@ -116,7 +116,7 @@ function secToDate(sec: number): string {
 export function latestTradingDayOnOrBefore(date: string): string {
   let d = date;
   for (let i = 0; i < 10; i++) {
-    if (isNepseTradingDay(d)) return d;
+    if (isNepseWeekday(d)) return d;
     const prev = new Date(`${d}T00:00:00Z`);
     prev.setUTCDate(prev.getUTCDate() - 1);
     d = prev.toISOString().slice(0, 10);

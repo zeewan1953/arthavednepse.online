@@ -1,6 +1,6 @@
 import "server-only";
 import { queryRows } from "../charting/store";
-import { isNepseTradingDay } from "../charting/calendar";
+import { isNepseWeekday } from "../charting/calendar";
 import { createClient } from "@libsql/client";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
@@ -55,7 +55,7 @@ async function load():Promise<EngineOverview> {
   ]);
   const grouped=new Map<string,{symbol:string;sector:string;bars:Bar[]}>(),index:Bar[]=[];
   const days=new Map<string,boolean>();
-  const trading=(d:string)=>{let v=days.get(d);if(v==null){v=isNepseTradingDay(d);days.set(d,v);}return v;};
+  const trading=(d:string)=>{let v=days.get(d);if(v==null){v=isNepseWeekday(d);days.set(d,v);}return v;};
   for(const r of rows) {
     const date=String(r.trade_date);if(!trading(date))continue;
     const b={date,o:Number(r.open),h:Number(r.high),l:Number(r.low),c:Number(r.close),v:Number(r.volume??0)};

@@ -4,7 +4,7 @@ import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { upsertDailyBars, queryRows, getProviderId, type DailyBarRow } from "@/lib/charting/store";
 import { validateDailyBar } from "@/lib/charting/validate";
-import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { isNepseWeekday } from "@/lib/charting/calendar";
 import { getNepse, getPriceHistoryById, resolveSecurityId, safeNepseCall } from "@/lib/nepse";
 import { db } from "@/lib/db";
 import { CANONICAL_BENCHMARK } from "@/lib/gateway/benchmark";
@@ -63,7 +63,7 @@ function addDays(iso: string, n: number): string {
 /** Calendar sessions between two dates, inclusive (app's own rule). */
 function expectedSessions(from: string, to: string): string[] {
   const out: string[] = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) if (isNepseTradingDay(d)) out.push(d);
+  for (let d = from; d <= to; d = addDays(d, 1)) if (isNepseWeekday(d)) out.push(d);
   return out;
 }
 
@@ -210,7 +210,7 @@ export async function runDailyCatchup(opts: {
             turnover: Number.isFinite(Number(c.totalTradedValue)) ? Number(c.totalTradedValue) : null,
             trades: Number.isFinite(Number(c.totalTrades)) ? Number(c.totalTrades) : null,
           };
-          const check = validateDailyBar(bar, { isTradingDay: isNepseTradingDay(tradeDate) });
+          const check = validateDailyBar(bar, { isTradingDay: isNepseWeekday(tradeDate) });
           if (check.status === "quarantined") continue;
           rows.push({ ...bar, source: "nepse price history (catch-up)", status: check.status });
         }
@@ -257,7 +257,7 @@ export async function runDailyCatchup(opts: {
             turnover: Number.isFinite(Number(c.turnoverValue)) ? Number(c.turnoverValue) : null,
             trades: Number.isFinite(Number(c.totalTransaction)) ? Number(c.totalTransaction) : null,
           };
-          const check = validateDailyBar(bar, { isTradingDay: isNepseTradingDay(tradeDate), skipTurnoverCheck: true });
+          const check = validateDailyBar(bar, { isTradingDay: isNepseWeekday(tradeDate), skipTurnoverCheck: true });
           if (check.status === "quarantined") continue;
           rows.push({ ...bar, source: "nepse index history (catch-up)", status: check.status });
         }

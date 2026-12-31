@@ -32,7 +32,7 @@ export async function GET(req: Request) {
       ticker: info.symbol,
       description: info.name,
       type: KIND_TO_TYPE[info.kind] ?? "stock",
-      session: "1100-1500",
+      session: "1100-1500:123456",
       session_holidays: [],
       timezone: "Asia/Kathmandu",
       exchange: "NEPSE",

@@ -2,7 +2,7 @@ import "server-only";
 import { safeNepseCall, getNepse, cached } from "@/lib/nepse";
 import { getProviderId, findSymbol, getDailyBars } from "@/lib/charting/store";
 import { getIndexDaily } from "@/lib/db";
-import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { isNepseWeekday } from "@/lib/charting/calendar";
 import { isValidIndexBar } from "@/lib/charting/index-bar-validation";
 
 /**
@@ -45,7 +45,7 @@ export function aggregateIndexGraph(points: Array<[number, number]>): IndexDayBa
       cur.c = p;
     }
   }
-  return [...byDay.values()].filter((b) => isNepseTradingDay(b.date)).sort((a, b) => a.date.localeCompare(b.date));
+  return [...byDay.values()].filter((b) => isNepseWeekday(b.date)).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** Today's raw real tick points [epochSec, price] for one index, from NEPSE.
@@ -122,7 +122,7 @@ export async function getArchivedIndexDays(indexName: string, limit = 2000): Pro
         c: num(r.close) ?? 0,
         v: r.volume,
       }))
-      .filter((b) => isValidIndexBar(b) && isNepseTradingDay(b.date))
+      .filter((b) => isValidIndexBar(b) && isNepseWeekday(b.date))
       .sort((a, b) => a.date.localeCompare(b.date));
   } catch {
     return [];
@@ -171,7 +171,7 @@ export async function getIndexDailyHistory(symbol: string): Promise<IndexDayBar[
       const l = Math.min(...candles.map((x) => x.low));
       const v = candles.reduce((s, x) => s + (Number.isFinite(x.volume) ? x.volume : 0), 0);
       const today = nptDateOf(candles[0].ts);
-      if (isNepseTradingDay(today) && o > 0 && c > 0 && h >= Math.max(o, c) && l <= Math.min(o, c)) {
+      if (isNepseWeekday(today) && o > 0 && c > 0 && h >= Math.max(o, c) && l <= Math.min(o, c)) {
         byDay.set(today, { date: today, o, h, l, c, v: v > 0 ? v : null });
       }
     }

@@ -1,5 +1,5 @@
 import { queryRows, findSymbol } from "@/lib/charting/store";
-import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { isNepseWeekday } from "@/lib/charting/calendar";
 import { validateDailyBar } from "@/lib/charting/validate";
 import { clientKey, rateLimit } from "@/lib/charting/rate-limit";
 import { getMarketSession, getNPTNow } from "@/lib/market-hours";
@@ -125,7 +125,7 @@ export async function GET(req: Request) {
           volume: r.volume == null ? null : Number(r.volume),
           turnover: r.turnover == null ? null : Number(r.turnover),
         },
-        { isTradingDay: isNepseTradingDay(date), skipTurnoverCheck: true },
+        { isTradingDay: isNepseWeekday(date), skipTurnoverCheck: true },
       );
       if (res.status === "quarantined") invalid++;
       else valid++;

@@ -5,7 +5,7 @@
 // never cross a day. Only real session minutes on trading days ever form a
 // candle: minutes list is exactly what exists in the real 1m store; nothing
 // is padded, forward-filled or fabricated when older data is absent.
-import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { isNepseWeekday } from "@/lib/charting/calendar";
 
 export const NPT_OFFSET_SEC = 5 * 3600 + 45 * 60; // UTC+5:45
 export const SESSION_OPEN_MIN = 11 * 60; // 11:00 NPT
@@ -24,7 +24,7 @@ export function isNepseSessionMinute(tsSec: number): boolean {
   const d = new Date((tsSec + NPT_OFFSET_SEC) * 1000);
   const mins = d.getUTCHours() * 60 + d.getUTCMinutes();
   if (mins < SESSION_OPEN_MIN || mins >= SESSION_CLOSE_MIN) return false;
-  return isNepseTradingDay(nptDayKey(tsSec));
+  return isNepseWeekday(nptDayKey(tsSec));
 }
 
 /** True from 10:40 NPT on a trading day until close. Collection and the
@@ -34,7 +34,7 @@ export function isNepsePreOpenMinute(tsSec: number): boolean {
   const d = new Date((tsSec + NPT_OFFSET_SEC) * 1000);
   const mins = d.getUTCHours() * 60 + d.getUTCMinutes();
   if (mins < PRE_OPEN_MIN || mins >= SESSION_CLOSE_MIN) return false;
-  return isNepseTradingDay(nptDayKey(tsSec));
+  return isNepseWeekday(nptDayKey(tsSec));
 }
 
 /**
@@ -44,7 +44,7 @@ export function isNepsePreOpenMinute(tsSec: number): boolean {
  * the date alone never creates a candle. Past completed days pass as-is.
  */
 export function canFormDailyCandle(tradeDate: string, nowSec: number): boolean {
-  if (!isNepseTradingDay(tradeDate)) return false;
+  if (!isNepseWeekday(tradeDate)) return false;
   const today = nptDayKey(nowSec);
   if (tradeDate < today) return true;
   if (tradeDate > today) return false;

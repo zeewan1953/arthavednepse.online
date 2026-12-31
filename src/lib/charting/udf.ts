@@ -4,14 +4,14 @@ import { getDailyBars, oldestBarDate, newestBarDate, findSymbol, getCorporateAct
 
 import { getIntradayCandles } from "@/lib/db";
 
-import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { isNepseWeekday } from "@/lib/charting/calendar";
 
 import { isIndexKind, getArchivedIndexDays } from "@/lib/charting/index-history";
 import { getNepse, safeNepseCall } from "@/lib/nepse";
 import { nptDayKey, canFormDailyCandle } from "@/lib/charting/intraday-calendar";
 
 import { getStockDailyDirect, getIndexDailyDirect } from "@/lib/charting/nepse-direct";
-import { nptDateOfSec } from "@/lib/charting/daily-time";
+import { nptDateOfSec, nptDayStartSec } from "@/lib/charting/daily-time";
 
 import { fetchShareHubRecentDaily, fetchShareHubIndexCandles, fetchShareHubCompanyTicks } from "@/lib/dual-source";
 
@@ -133,7 +133,7 @@ function monthKey(isoDate: string): string {
 
 function realDailyRows(rows: BarRow[]): BarRow[] {
   return rows.filter((r) => {
-    if (!isNepseTradingDay(r.tradeDate)) return false;
+    if (!isNepseWeekday(r.tradeDate)) return false;
     const { open: o, high: h, low: l, close: c } = r;
     return o != null && h != null && l != null && c != null &&
       [o, h, l, c].every((n) => Number.isFinite(n) && n > 0) &&
@@ -183,7 +183,8 @@ export function aggregateDaily(rows: BarRow[], resolution: "1D" | "1W" | "1M"): 
 
     if (!cur) {
 
-      groups.set(key, { ...bar });
+      const groupTime = resolution === "1W" ? barTime(key) : bar.t;
+      groups.set(key, { ...bar, t: groupTime });
 
     } else {
 
@@ -343,7 +344,7 @@ async function mergedDaily(symbol: string, isIndex: boolean, fromSec: number = 0
     ? await getDailyBars(symbol.toUpperCase(), 0, toSec, Math.max(countback + 50, 300)).catch(() => [] as BarRow[])
     : fromSec > 0
       ? await getDailyBars(symbol.toUpperCase(), fromSec, toSec, undefined).catch(() => [] as BarRow[])
-      : await getDailyBars(symbol.toUpperCase(), 0, 0, 2000).catch(() => [] as BarRow[]);
+      : await getDailyBars(symbol.toUpperCase(), 0, 0, 0).catch(() => [] as BarRow[]);
 
   const byDate = new Map<string, BarRow>();
 
@@ -363,7 +364,7 @@ async function mergedDaily(symbol: string, isIndex: boolean, fromSec: number = 0
 
   for (const r of realDailyRows(stored)) { if (!fakeFlat(r) && canFormDailyCandle(r.tradeDate, nowSec)) byDate.set(r.tradeDate, r); }
 
-  for (const d of [...byDate.keys()]) if (!isNepseTradingDay(d) || !canFormDailyCandle(d, nowSec)) byDate.delete(d);
+  for (const d of [...byDate.keys()]) if (!isNepseWeekday(d) || !canFormDailyCandle(d, nowSec)) byDate.delete(d);
 
   return [...byDate.values()].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate));
 
@@ -473,6 +474,35 @@ export async function buildHistory(
 
   if (!info) return { s: "error", errmsg: `Unknown symbol: ${symbolInput}` };
 
+  // Adjust date range for weekly/monthly aggregation so the first/last
+  // weekly/monthly bar includes all its constituent daily bars, even when
+  // the requested window starts mid-week or mid-month (e.g. after a holiday).
+  if (resolution === "1W" || resolution === "1M") {
+    if (fromSec > 0) {
+      const fd = nptDateOfSec(fromSec);
+      if (resolution === "1W") {
+        fromSec = nptDayStartSec(weekKey(fd));
+      } else {
+        fromSec = nptDayStartSec(fd.slice(0, 7) + "-01");
+      }
+    }
+    if (toSec > 0) {
+      const td = nptDateOfSec(toSec);
+      if (resolution === "1W") {
+        const sun = weekKey(td);
+        const d = new Date(sun + "T12:00:00+05:45");
+        d.setUTCDate(d.getUTCDate() + 6);
+        const sat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+        toSec = nptDayStartSec(sat) + 86400;
+      } else {
+        const [y, m] = td.split("-").map(Number);
+        const lastDay = new Date(y, m, 0).getDate();
+        const lastDate = `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+        toSec = nptDayStartSec(lastDate) + 86400;
+      }
+    }
+  }
+
   if (isIntraday(resolution)) {
     const indexName = isIndexKind(info.kind)
       ? (SHAREHUB_INDEX_NAMES[info.symbol.toUpperCase()] ?? info.symbol.replace(/ INDEX$| SUBINDEX$/, ""))
@@ -495,7 +525,7 @@ export async function buildHistory(
     // still read the requested window through the full limit.
     const small = countback != null && countback <= 200;
     const storedLimit = small ? Math.max(countback + 50, 300) : 10000;
-    const archiveLimit = small ? Math.max(countback + 200, 400) : 2000;
+    const archiveLimit = small ? Math.max(countback + 200, 400) : 10000;
     const useCountback = countback != null && countback > 0;
 
     // Index history comes from the chart database and the archived index days
@@ -523,7 +553,9 @@ export async function buildHistory(
     // drawn as a real candle on a day the archive does not cover.
     for (const r of storedDays) {
       const o = Number(r.open), h = Number(r.high), l = Number(r.low), c = Number(r.close);
-      if (fakeFlatBar(r)) continue;
+      // Index bars may legitimately be flat (open=high=low=close) with no
+      // volume on older history where only the close was recorded. Keep them;
+      // only the stock path skips flat zero-volume bars (suspended symbols).
       const validStored =
         r.close != null && Number.isFinite(c) && c > 0 &&
         Number.isFinite(o) && o > 0 && Number.isFinite(h) && h > 0 && Number.isFinite(l) && l > 0 &&
@@ -545,10 +577,10 @@ export async function buildHistory(
 
     const nowSec = Math.floor(Date.now() / 1000);
 
-    const days = [...byDate.values()].filter((d) => isNepseTradingDay(d.tradeDate) && canFormDailyCandle(d.tradeDate, nowSec)).sort((a, b) => a.tradeDate.localeCompare(b.tradeDate));
+    const days = [...byDate.values()].filter((d) => isNepseWeekday(d.tradeDate) && canFormDailyCandle(d.tradeDate, nowSec)).sort((a, b) => a.tradeDate.localeCompare(b.tradeDate));
+
 
     const fromDate = fromSec > 0 ? nptDateOfSec(fromSec) : "0000-01-01";
-
     const toDate = nptDateOfSec(toSec || Math.floor(Date.now() / 1000));
 
     let rows: BarRow[] = days
@@ -608,7 +640,10 @@ export async function buildHistory(
 
   });
 
-  if (dailyCount && rows.length > dailyCount) rows = rows.slice(-dailyCount);
+  // Only trim to the requested bar count for a full-history (fromSec=0)
+  // request. A scrolled range request must keep every bar in its window,
+  // otherwise older chunks lose their leading bars.
+  if (fromSec <= 0 && dailyCount && rows.length > dailyCount) rows = rows.slice(-dailyCount);
 
   if (rows.length === 0) {
 

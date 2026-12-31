@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
 import { queryRows } from "../charting/store";
-import { isNepseTradingDay } from "../charting/calendar";
+import { isNepseWeekday } from "../charting/calendar";
 import { cleanBars, SCANNER_RULES_VERSION } from "./entry";
 import { completedSessionDate } from "./session";
 import { getSetupScan } from "./service";
@@ -38,7 +38,7 @@ export async function tickScannerPaper():Promise<void> {
   const status=(state:string,latestDate:string|null,message:string)=>{shared.__scannerPaperState={state,latestDate,message};};
   try {
     const scan=await getSetupScan(),date=scan.diagnostics.indexDate,cutoff=completedSessionDate();
-    if(!date||date!==scan.dataDate||date>cutoff||!isNepseTradingDay(date)) {
+    if(!date||date!==scan.dataDate||date>cutoff||!isNepseWeekday(date)) {
       status("waiting",date,"Waiting for matching completed stock and index data.");return;
     }
     if((Date.parse(cutoff+"T00:00:00Z")-Date.parse(date+"T00:00:00Z"))/86400000>7) {
@@ -64,7 +64,7 @@ export async function tickScannerPaper():Promise<void> {
       ORDER BY d.trade_date,d.symbol`,[last??date,date]);
     const grouped=new Map<string,[string,Bar][]>();
     for(const r of rows) {
-      const d=String(r.trade_date);if((last&&d<=last)||!isNepseTradingDay(d))continue;
+      const d=String(r.trade_date);if((last&&d<=last)||!isNepseWeekday(d))continue;
       const b={date:d,o:Number(r.open),h:Number(r.high),l:Number(r.low),c:Number(r.close),v:Number(r.volume??0)};
       if(!cleanBars([b]).length)continue;
       const a=grouped.get(d)??[];a.push([String(r.symbol),b]);grouped.set(d,a);

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { CONFIGS, features, indexGate, signalAt, validBar } from "./engine";
 import { advanceLedger, newLedger, type Candidate, type Ledger } from "./ledger";
-import { isNepseTradingDay } from "../charting/calendar";
+import { isNepseWeekday } from "../charting/calendar";
 import type { Bar } from "../scanner2/types";
 
 const DATA=path.join(process.cwd(),"data");
@@ -61,7 +61,7 @@ export async function tickPaperAutomation():Promise<Status> {
     recent=new Database(path.join(DATA,"darisir.db"),{readonly:true,fileMustExist:true});
     const clock=localClock();
     const cutoff=clock.minutes>=930?clock.date:new Date(Date.parse(clock.date+"T00:00:00Z")-86400000).toISOString().slice(0,10);
-    const completed=(recent.prepare("SELECT s.tradeDate d FROM stock_daily_ohlcv s WHERE s.tradeDate<=? AND EXISTS (SELECT 1 FROM index_daily i WHERE i.indexName='NEPSE Index' AND i.tradeDate=s.tradeDate) GROUP BY s.tradeDate HAVING COUNT(DISTINCT s.symbol)>=100 ORDER BY s.tradeDate DESC").all(cutoff) as {d:string}[]).filter(r=>isNepseTradingDay(r.d));
+    const completed=(recent.prepare("SELECT s.tradeDate d FROM stock_daily_ohlcv s WHERE s.tradeDate<=? AND EXISTS (SELECT 1 FROM index_daily i WHERE i.indexName='NEPSE Index' AND i.tradeDate=s.tradeDate) GROUP BY s.tradeDate HAVING COUNT(DISTINCT s.symbol)>=100 ORDER BY s.tradeDate DESC").all(cutoff) as {d:string}[]).filter(r=>isNepseWeekday(r.d));
     const latest={d:completed[0]?.d??null};
     if(!latest.d) return status("waiting",null,"No completed matching stock and index session.");
     if(ageDays(clock.date,latest.d)>7) return status("stale",latest.d,"Daily data is older than seven calendar days. New paper fills are paused.");
@@ -74,7 +74,7 @@ export async function tickPaperAutomation():Promise<Status> {
     const mergedIndex=new Map([...cIndex,...rIndex].filter(validBar).map(b=>[b.date,b]));
     const gate=indexGate([...mergedIndex.values()].sort((a,b)=>a.date.localeCompare(b.date)));
     const sessions=(recent.prepare("SELECT tradeDate d FROM stock_daily_ohlcv WHERE tradeDate<=? AND tradeDate>? GROUP BY tradeDate HAVING COUNT(DISTINCT symbol)>=100 ORDER BY tradeDate").all(latest.d,current.lastDate??"") as {d:string}[])
-      .map(r=>r.d).filter(d=>gate.has(d)&&isNepseTradingDay(d));
+      .map(r=>r.d).filter(d=>gate.has(d)&&isNepseWeekday(d));
     const dates=current.lastDate?sessions:[latest.d];
     const symbols=(chart.prepare("SELECT symbol FROM symbols WHERE instrument_type='Equity'").all() as {symbol:string}[]);
     const hist=chart.prepare("SELECT trade_date date,open o,high h,low l,close c,volume v FROM ohlcv_daily WHERE symbol=? AND trade_date<=? ORDER BY trade_date DESC LIMIT 260");

@@ -46,6 +46,19 @@ function nptWeekday(isoDate: string): number {
  *    Sunday (0) is a trading day.
  *  - new era (>= 2026-04-06, Mon–Fri week): Saturday (6) and Sunday (0) closed.
  */
+export function isNepseWeekday(isoDate: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
+  if (isoDate === "2019-03-09") return true;
+  const dow = new Date(`${isoDate}T12:00:00+05:45`).getUTCDay();
+  if (isoDate < MON_FRI_ERA_START) {
+    if (dow === 6) return false;
+    if (dow === 5 && !(isoDate >= "2022-05-01" && isoDate <= "2022-09-30")) return false;
+  } else {
+    if (dow === 0 || dow === 6) return false;
+  }
+  return true;
+}
+
 export function isNepseTradingDay(isoDate: string, holidayList: Set<string> = new Set()): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
   if (SPECIAL_SESSIONS.has(isoDate)) return true;

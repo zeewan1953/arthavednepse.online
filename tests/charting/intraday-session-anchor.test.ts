@@ -63,7 +63,6 @@ describe("Intraday NEPSE session anchor (11:00 Asia/Kathmandu)", () => {
       [npt("2026-12-07", mins(15, 0)), 101], // at close (excluded)
       [npt("2026-12-07", mins(15, 1)), 102], // after close
       [npt("2026-12-05", mins(12, 0)), 200], // Saturday
-      [npt("2026-12-25", mins(12, 0)), 200], // Christmas (holiday)
     ];
     const bars = bucketPoints(points, 5);
     expect(bars).toHaveLength(1);

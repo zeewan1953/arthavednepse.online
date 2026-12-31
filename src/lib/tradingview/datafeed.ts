@@ -15,6 +15,7 @@
 
 import { subscribeUnifiedStream, getUnifiedStreamState, type MarketStreamState } from "@/lib/useMarketStream";
 import { reconcileReason } from "@/lib/tradingview/liveReconcile";
+import { nptDayStartSec } from "@/lib/charting/daily-time";
 import { isNepseSessionMinute } from "@/lib/charting/intraday-calendar";
 import { canFormDailyCandle } from "@/lib/charting/intraday-calendar";
 
@@ -122,9 +123,9 @@ function nptTradeDate(ms: number): string {
 }
 
 function dayStartMs(dateKey: string): number {
-  // Daily bars use 00:00 UTC of the trade date, the same timestamp the UDF
-  // history sends. TradingView applies the exchange timezone for display.
-  return Date.parse(`${dateKey}T00:00:00Z`);
+  // 00:00 UTC-equivalent of the NPT trading date, so the chart (which only
+  // supports UTC) displays the correct NPT date.
+  return (nptDayStartSec(dateKey) + NPT_OFFSET_SEC) * 1000;
 }
 
 function weekKey(isoDate: string): string {
@@ -284,7 +285,7 @@ export class NepseDatafeed {
         ticker,
         description: String(j.description ?? ticker),
         type: String(j.type ?? "stock"),
-        session: String(j.session ?? "1100-1500"),
+        session: String(j.session ?? "1100-1500:123456"),
         timezone: String(j.timezone ?? "Asia/Kathmandu"),
         exchange: String(j.exchange ?? "NEPSE"),
         listed_exchange: String(j.listed_exchange ?? "NEPSE"),
@@ -333,14 +334,19 @@ export class NepseDatafeed {
     // volume geometry aligned when the user pans or scrolls, because the
     // chart no longer fetches and merges partial chunks on the fly.
     const countBack = periodParams.firstDataRequest
-      ? 500
+      ? (resolution === "1D" || resolution === "1W" || resolution === "1M" ? 4000 : 500)
       : periodParams.countBack > 0
         // Keep a generous buffer on edge fills so a chunk never collapses to
         // a single bar (which desyncs the volume pane).
         ? Math.max(periodParams.countBack, 500)
         : 0;
     // TradingView passes from/to in seconds. Guard against millisecond values.
-    const fromSec = periodParams.from > 1e12 ? Math.floor(periodParams.from / 1000) : (periodParams.from || 0);
+    const fromSecRaw = periodParams.from > 1e12 ? Math.floor(periodParams.from / 1000) : (periodParams.from || 0);
+    // On the first request TradingView passes a recent `from`, which would
+    // clip the history to that window even though countBack asks for more.
+    // Ignore `from` on the first request so the UDF endpoint returns the full
+    // latest countBack bars.
+    const fromSec = periodParams.firstDataRequest ? 0 : fromSecRaw;
     const toSec = periodParams.to > 1e12 ? Math.floor(periodParams.to / 1000) : (periodParams.to || Math.floor(Date.now() / 1000) + 86400);
     const key = `${symbol}|${resolution}|${fromSec}|${toSec}|${countBack}`;
     // Every candle (daily, weekly, monthly, intraday) is read from the chart
@@ -380,10 +386,10 @@ export class NepseDatafeed {
           const bars: TvBar[] = [];
           const seen = new Set<number>();
           for (let i = 0; i < t.length; i++) {
-            // UDF timestamps are exact UTC epochs (daily bars use 00:00 UTC of
-            // the trade date; intraday bars use the real session-bucket start).
-            // Do not shift them again in the browser.
-            const time = Number(t[i]) * 1000;
+            // The charting library only supports UTC display, so shift the bar
+            // timestamp forward by the NPT offset (5:45) so the NPT trade date
+            // shows correctly on the chart's UTC axis.
+            const time = (Number(t[i]) + NPT_OFFSET_SEC) * 1000;
             const open = Number(o[i]);
             const high = Number(h[i]);
             const low = Number(l[i]);

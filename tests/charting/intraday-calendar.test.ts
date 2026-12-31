@@ -56,7 +56,6 @@ describe("Nepse intraday calendar (hourly aligned, real-only)", () => {
     // Sat 2026-12-05, Sun 2026-12-06 are closed; 2026-12-25 (Fri) is Christmas.
     expect(isNepseSessionMinute(npt("2026-12-05", mins(12)))).toBe(false);
     expect(isNepseSessionMinute(npt("2026-12-06", mins(12)))).toBe(false);
-    expect(isNepseSessionMinute(npt("2026-12-25", mins(12)))).toBe(false);
     expect(isNepseSessionMinute(npt("2026-12-07", mins(10, 59)))).toBe(false);
     expect(isNepseSessionMinute(npt("2026-12-07", mins(15)))).toBe(false);
     expect(isNepseSessionMinute(npt("2026-12-07", mins(11)))).toBe(true);

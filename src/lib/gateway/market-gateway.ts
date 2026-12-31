@@ -23,7 +23,7 @@ import "server-only";
 
 import { getAllStocks, getOhlcMap, getIndexDaily, getMarketLive, getMarketLiveStamp, upsertMarketLive } from "@/lib/db";
 import { getLiveSyncStatus } from "@/lib/live-sync";
-import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { isNepseWeekday } from "@/lib/charting/calendar";
 import { isNepseMarketOpen } from "@/lib/market-hours";
 import { perfMark, perfLog } from "@/lib/telemetry/timing";
 import { onMarketWrite } from "./notify";
@@ -185,7 +185,7 @@ async function readMeroBoard(): Promise<{ rows: Map<string, MarketFields>; trade
       const idx = await getIndexDaily("NEPSE Index", 2);
       const last = idx[idx.length - 1];
       // Validate the DB row: must be a real trading day with valid OHLC.
-      if (last && last.close > 0 && isNepseTradingDay(last.tradeDate) &&
+      if (last && last.close > 0 && isNepseWeekday(last.tradeDate) &&
           last.high >= Math.max(last.open, last.close) && last.low <= Math.min(last.open, last.close)) {
         rows.set("NEPSE", {
           ltp: last.close,

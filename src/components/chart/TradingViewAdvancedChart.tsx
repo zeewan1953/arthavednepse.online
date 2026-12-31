@@ -350,9 +350,12 @@ async function focusStoredHistory(
   // Bar timestamps in the chart are UTC-shifted (NPT + 5:45) so the chart's
   // UTC axis displays the correct NPT date. Adjust the visible-range bounds
   // by the same offset.
-  // Show ALL fetched bars on screen so no candle or volume bar is hidden.
+  // Show a comfortable slice of the newest bars so candles are not crowded
+  // on either mobile or desktop. Older bars load when the user scrolls.
+  const visibleBars = Math.min(times.length, 75);
+  const firstVisible = times[times.length - visibleBars];
   const NPT_OFFSET = 5 * 3600 + 45 * 60;
-  const from = times[0] + NPT_OFFSET;
+  const from = firstVisible + NPT_OFFSET;
   const to = last + NPT_OFFSET + Math.max(step, 86_400) * 2;
   try {
     chart.setVisibleRange({ from: Math.floor(from), to: Math.ceil(to) });
@@ -607,8 +610,8 @@ export default function TradingViewAdvancedChart({
           volumePaneSize: window.matchMedia("(max-width: 640px)").matches ? "medium" : "large",
           timeScale: {
             rightOffset: 6,
-            barSpacing: 10,
-            minBarSpacing: 1,
+            barSpacing: 3,
+            minBarSpacing: 0.5,
             maxBarSpacing: 40,
           },
           overrides: {
@@ -725,7 +728,7 @@ export default function TradingViewAdvancedChart({
               })
               .catch(() => undefined);
           };
-          refreshNote();
+          window.setTimeout(refreshNote, 2000);
           try {
             chart.onSymbolChanged().subscribe(null, refreshNote);
             chart.onIntervalChanged().subscribe(null, refreshNote);
@@ -820,13 +823,23 @@ export default function TradingViewAdvancedChart({
           </span>
           <button
             type="button"
-            title="Toggle adjusted / unadjusted prices"
+            title="Show adjusted prices"
             aria-pressed={adjustMode === "adj"}
-            onClick={() => setAdjustMode((m) => (m === "adj" ? "unadj" : "adj"))}
-            className={`grid h-7 min-w-[72px] place-items-center rounded-[6px] border px-1 text-[10px] font-bold sm:min-w-[96px] sm:text-[10.5px] ${adjustMode === "adj" ? "border-[#0866E8] bg-[#0866E8] text-white" : "border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"}`}
+            onClick={() => setAdjustMode("adj")}
+            className={`grid h-7 min-w-[64px] place-items-center rounded-[6px] border px-1 text-[10px] font-bold sm:min-w-[80px] sm:text-[10.5px] ${adjustMode === "adj" ? "border-[#0866E8] bg-[#0866E8] text-white" : "border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"}`}
           >
-            <span className="sm:hidden">{adjustMode === "adj" ? "Adj" : "Raw"}</span>
-            <span className="hidden sm:inline">{adjustMode === "adj" ? "Adjusted" : "Unadjusted"}</span>
+            <span className="sm:hidden">Adj</span>
+            <span className="hidden sm:inline">Adjusted</span>
+          </button>
+          <button
+            type="button"
+            title="Show unadjusted prices"
+            aria-pressed={adjustMode === "unadj"}
+            onClick={() => setAdjustMode("unadj")}
+            className={`grid h-7 min-w-[64px] place-items-center rounded-[6px] border px-1 text-[10px] font-bold sm:min-w-[80px] sm:text-[10.5px] ${adjustMode === "unadj" ? "border-[#0866E8] bg-[#0866E8] text-white" : "border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"}`}
+          >
+            <span className="sm:hidden">Raw</span>
+            <span className="hidden sm:inline">Unadjusted</span>
           </button>
           <button
             type="button"

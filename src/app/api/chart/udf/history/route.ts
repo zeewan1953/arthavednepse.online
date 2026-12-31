@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     // v10: daily bars now use 00:00 UTC of the trade date (no one-day shift).
     // Bump this key whenever the chart history changes so an already-running
     // browser cannot retain pre-fix candles.
-    const key = `hist:v10:${symbol.toUpperCase()}:${resolution}:${from}:${to}:${countback ?? 0}:${adjust}`;
+    const key = `hist:v13:${symbol.toUpperCase()}:${resolution}:${from}:${to}:${countback ?? 0}:${adjust}`;
     const payload = await cachedJson(key, isIntraday(resolution) ? 3_000 : 10_000,
       () => buildHistory(symbol, resolution, from, to, countback, adjust));
     // Backward-compatible metadata: old clients read s/t/o/h/l/c/v and ignore

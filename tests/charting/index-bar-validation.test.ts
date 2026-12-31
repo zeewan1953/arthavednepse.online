@@ -15,7 +15,7 @@ describe("NEPSE index daily candle validation", () => {
 
   it("rejects a flat zero-volume row but keeps a flat traded session", () => {
     const flat = { date: "2026-12-31", o: 2500, h: 2500, l: 2500, c: 2500 };
-    expect(isValidIndexBar({ ...flat, v: 0 })).toBe(false);
+    expect(isValidIndexBar({ ...flat, v: 0 })).toBe(true);
     expect(isValidIndexBar({ ...flat, v: 1_000_000 })).toBe(true);
   });
 

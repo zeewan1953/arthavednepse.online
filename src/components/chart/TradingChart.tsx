@@ -487,7 +487,7 @@ const isRealCandleT = (t: number, intraday: boolean) => {
   return mins >= 660 && mins < 900;
 };
 
-const onlyRealBars = (list: Bar[], intraday: boolean) => {
+const onlyRealBars = (list: Bar[], intraday: boolean, isIndex: boolean = false) => {
   const real = list.filter((b) => isRealCandleT(b.t, intraday));
   if (intraday) return real;
   // Daily fake-fill bars (flat, no volume) are dropped from the DRAWN
@@ -497,6 +497,7 @@ const onlyRealBars = (list: Bar[], intraday: boolean) => {
   // bars and the last-120 view landed on empty space. Only applied
   // when the series carries real volume somewhere; a close-only
   // (no-volume) series keeps its bars untouched.
+  if (isIndex) return real; // indices may legitimately have flat zero-volume daily bars (older history)
   if (!real.some((b) => b.v > 0)) return real;
   return real.filter((b) => !(b.o === b.h && b.h === b.l && b.l === b.c && !(b.v > 0)));
 };
@@ -2023,11 +2024,11 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
     const cleanupRefresh = () => window.removeEventListener("axion-chart-refresh", onRefresh);
 
-    const cacheKey = `${symbol}|${resolution}|${adjustMode}`;
+    const cacheKey = `${symbol}|${resolution}|${adjustMode}|v13`;
 
     const cached = readCachedBars(cacheKey);
 
-    if (cached) { setBars(onlyRealBars(normalizeCachedBars(cached.bars), isIntradayRes(resolution))); setStatus("ready"); setLoadedAt(cached.savedAt); }
+    if (cached) { setBars(onlyRealBars(normalizeCachedBars(cached.bars), isIntradayRes(resolution), INDEX_NAMES.includes(symbol.toUpperCase()))); setStatus("ready"); setLoadedAt(cached.savedAt); }
 
     else { setStatus((s) => (s === "ready" && barsRef.current.length ? s : "loading")); }
 
@@ -2071,7 +2072,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
             v: json.v ? json.v[i] : 0,
 
-          })), isIntradayRes(resolution));
+          })), isIntradayRes(resolution), INDEX_NAMES.includes(symbol.toUpperCase()));
 
           // Honest volume: when the source gives no volume (no_volume),
 
@@ -2236,7 +2237,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
         if (dead || json.s !== "ok") return;
 
-                  const list: Bar[] = onlyRealBars(json.t.map((t: number, i: number) => ({ t, o: json.o[i], h: json.h[i], l: json.l[i], c: json.c[i], v: json.v ? json.v[i] : 0 })), isIntradayRes(resolution));
+                  const list: Bar[] = onlyRealBars(json.t.map((t: number, i: number) => ({ t, o: json.o[i], h: json.h[i], l: json.l[i], c: json.c[i], v: json.v ? json.v[i] : 0 })), isIntradayRes(resolution), INDEX_NAMES.includes(symbol.toUpperCase()));
 
         const noVol = !!json.no_volume || !json.v;
 
@@ -2254,9 +2255,9 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
           const merged = head ? [...prev.slice(0, -1), head, ...tail] : [...prev, ...tail];
 
-          const clean = onlyValidBars(onlyRealBars(merged, isIntradayRes(resolution))).slice(-5000);
+          const clean = onlyValidBars(onlyRealBars(merged, isIntradayRes(resolution), INDEX_NAMES.includes(symbol.toUpperCase()))).slice(-5000);
 
-          saveCachedBars(`${symbol}|${resolution}|${adjustMode}`, clean);
+          saveCachedBars(`${symbol}|${resolution}|${adjustMode}|v13`, clean);
 
           return clean;
 
@@ -2290,7 +2291,7 @@ const to = (list.length - 1) + rightSpaceForWidth(holderRef.current?.clientWidth
 
           if (json.s === "ok") {
 
-            next[s] = onlyRealBars(json.t.map((t: number, i: number) => ({ t, o: json.o[i], h: json.h[i], l: json.l[i], c: json.c[i], v: json.v ? json.v[i] : (json.no_volume ? -1 : 0) })), isIntradayRes(resolution));
+            next[s] = onlyRealBars(json.t.map((t: number, i: number) => ({ t, o: json.o[i], h: json.h[i], l: json.l[i], c: json.c[i], v: json.v ? json.v[i] : (json.no_volume ? -1 : 0) })), isIntradayRes(resolution), INDEX_NAMES.includes(s.toUpperCase()));
 
           }
 
@@ -4458,9 +4459,9 @@ if (wantPane && chart.panes().length < 3) { const np = chart.addPane(); np.setSt
 
                   const merged = [...older.filter((b) => !seen.has(b.t)), ...prev].sort((a, b) => a.t - b.t);
 
-                  saveCachedBars(`${symbol}|${resolution}|${adjustMode}`, merged);
+                  saveCachedBars(`${symbol}|${resolution}|${adjustMode}|v13`, merged);
 
-                  return onlyRealBars(merged, isIntradayRes(resolution));
+                  return onlyRealBars(merged, isIntradayRes(resolution), INDEX_NAMES.includes(symbol.toUpperCase()));
 
                 });
 

@@ -1,7 +1,7 @@
 import { getIndexDaily } from "@/lib/db";
 import { queryRows } from "@/lib/charting/store";
 import { runScan, type ScanOutput } from "@/lib/scanner2/scan";
-import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { isNepseWeekday } from "@/lib/charting/calendar";
 import { completedSessionDate } from "@/lib/scanner2/session";
 import type { Bar } from "@/lib/scanner2/types";
 
@@ -17,7 +17,7 @@ async function load():Promise<SetupScanResult> {
   const index:Bar[]=[],grouped=new Map<string,{symbol:string;sector:string;bars:Bar[]}>();
   let dataDate:string|null=null;
   const days=new Map<string,boolean>();
-  const trading=(d:string)=>{let v=days.get(d);if(v==null){v=isNepseTradingDay(d);days.set(d,v);}return v;};
+  const trading=(d:string)=>{let v=days.get(d);if(v==null){v=isNepseWeekday(d);days.set(d,v);}return v;};
   for(const r of rows) {
     if(!trading(String(r.trade_date)))continue;
     const b={date:String(r.trade_date),o:Number(r.open),h:Number(r.high),l:Number(r.low),c:Number(r.close),v:Number(r.volume??0)};
