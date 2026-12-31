@@ -16,7 +16,7 @@
 import { subscribeUnifiedStream, getUnifiedStreamState, type MarketStreamState } from "@/lib/useMarketStream";
 import { reconcileReason } from "@/lib/tradingview/liveReconcile";
 import { nptDayStartSec } from "@/lib/charting/daily-time";
-import { isNepseSessionMinute } from "@/lib/charting/intraday-calendar";
+import { isNepseSessionMinute, isNepsePreOpenMinute } from "@/lib/charting/intraday-calendar";
 import { canFormDailyCandle } from "@/lib/charting/intraday-calendar";
 
 export type TvBar = {
@@ -673,7 +673,7 @@ export class NepseDatafeed {
     // A closed-session poll may contain an older summary or end-of-day snapshot.
     // It must never create or rewrite today's live chart candle.
     const nowSec = Math.floor(Date.now() / 1000);
-    if (!isNepseSessionMinute(nowSec)) return;
+    if (!isNepsePreOpenMinute(nowSec)) return;
     const now = Date.now();
     if (!state.connected) {
       this.wasConnected = false;
@@ -695,7 +695,7 @@ export class NepseDatafeed {
     // timeframe and every symbol. Historical bars are never rewritten;
     // only the current bar is updated.
     const nowMs = Date.now();
-    const liveSessionMinute = isNepseSessionMinute(nowSec);
+    const liveSessionMinute = isNepsePreOpenMinute(nowSec);
     for (const sub of this.subs.values()) {
       if (!liveSessionMinute) continue;
       const row = state.rows.get(liveRowSymbol(sub.symbol));
