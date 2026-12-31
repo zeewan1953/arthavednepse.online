@@ -306,20 +306,6 @@ function DetailPanel({ symbol, onBack }: { symbol: string; onBack: () => void })
                   {f.last_traded_on && <span className="text-[#7C8BA3]">Last traded: {f.last_traded_on}</span>}
                 </div>
               )}
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Link
-                  href={`/ai-analysis?symbol=${encodeURIComponent(f.symbol)}`}
-                  className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0866E8] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#0757C8]"
-                >
-                  AI Stock Analysis →
-                </Link>
-                <Link
-                  href={`/stock/${encodeURIComponent(f.symbol)}`}
-                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] px-3 py-1.5 text-[12px] font-semibold text-[#10264B] hover:bg-[#EAF2FF]"
-                >
-                  About Stock →
-                </Link>
-              </div>
             </div>
           </div>
 
@@ -395,6 +381,12 @@ function DetailPanel({ symbol, onBack }: { symbol: string; onBack: () => void })
               </svg>
               Price Chart &amp; Trading Data
             </h2>
+            <Link
+              href={`/chart?symbol=${encodeURIComponent(f.symbol)}`}
+              className="rounded-[6px] bg-[#0866E8] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#0757C8]"
+            >
+              Open Advanced Chart →
+            </Link>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <HighlightTile label="Paid-Up Capital" value={f.paid_up_capital !== null ? fmt(f.paid_up_capital) : "\u2014"} neutral />
@@ -481,6 +473,7 @@ function DetailPanel({ symbol, onBack }: { symbol: string; onBack: () => void })
               { label: "Stock vs Industry", href: "/fundamental/stock-vs-industry" },
               { label: "Compare Stocks", href: "/fundamental/compare" },
               { label: "Price Chart", href: `/chart?symbol=${encodeURIComponent(f.symbol)}` },
+              { label: "Company Overview", href: `/stock/${encodeURIComponent(f.symbol)}` },
             ].map((item) => (
               <Link
                 key={item.href}
