@@ -37,12 +37,10 @@ export const PREMIUM_NAV_GROUPS: PremiumNavGroup[] = [
     icon: "chart",
     items: [
       { id: "fundamental", label: "Fundamental", href: "/fundamental", icon: "fundamental", matchPath: "/fundamental" },
-      { id: "about-stock", label: "About Stock", href: "/about-stock", icon: "search", matchPath: "/about-stock" },
       { id: "advanced-chart", label: "Advanced Chart", href: "/chart", icon: "chart", matchPath: "/chart" },
       { id: "vsa-sensor", label: "VSA Sensor", href: "/vsa-sensor", icon: "activity", matchPath: "/vsa-sensor" },
       { id: "price-action", label: "Price Action", href: "/price-action", icon: "chart", matchPath: "/price-action" },
       { id: "data-analysis", label: "Data Analysis", href: "/data-analysis", icon: "activity", matchPath: "/data-analysis" },
-      { id: "ai-analysis", label: "AI Stock Analysis", href: "/ai-analysis", icon: "sparkles", matchPath: "/ai-analysis" },
       { id: "compare-stocks", label: "Compare Stocks", href: "/compare", icon: "compare", matchPath: "/compare" },
     ],
   },
