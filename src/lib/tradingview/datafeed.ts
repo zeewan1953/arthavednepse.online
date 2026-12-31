@@ -386,10 +386,12 @@ export class NepseDatafeed {
           const bars: TvBar[] = [];
           const seen = new Set<number>();
           for (let i = 0; i < t.length; i++) {
-            // The charting library only supports UTC display, so shift the bar
-            // timestamp forward by the NPT offset (5:45) so the NPT trade date
-            // shows correctly on the chart's UTC axis.
-            const time = (Number(t[i]) + NPT_OFFSET_SEC) * 1000;
+            // Daily/weekly/monthly bars are shifted by the NPT offset so the
+            // NPT trade date shows on the chart's UTC axis. Intraday bars keep
+            // their real UTC timestamps; the widget's Asia/Kathmandu timezone
+            // formats them as NPT.
+            const isIntradayBar = /^\d+$/.test(resolution);
+            const time = (Number(t[i]) + (isIntradayBar ? 0 : NPT_OFFSET_SEC)) * 1000;
             const open = Number(o[i]);
             const high = Number(h[i]);
             const low = Number(l[i]);
