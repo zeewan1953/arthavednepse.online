@@ -527,6 +527,10 @@ function DashboardContent({
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-3">
       <TermsBanner />
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href="/ai-analysis" className="rounded-[6px] bg-[#0866E8] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#0757C8]">AI Stock Analysis</Link>
+        <Link href="/about-stock" className="rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] px-3 py-1.5 text-[12px] font-semibold text-[#10264B] hover:bg-[#EAF2FF]">About Stock</Link>
+      </div>
 
       {/* Row 1: 4 Compact Market Summary Cards (2×2 on mobile, 4-col on desktop) */}
       <div className="grid grid-cols-2 gap-2.5">
