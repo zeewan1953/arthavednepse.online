@@ -352,7 +352,7 @@ async function focusStoredHistory(
   // by the same offset.
   // Show a comfortable slice of the newest bars so candles are not crowded
   // on either mobile or desktop. Older bars load when the user scrolls.
-  const visibleBars = Math.min(times.length, 75);
+  const visibleBars = Math.min(times.length, 40);
   const firstVisible = times[times.length - visibleBars];
   const NPT_OFFSET = 5 * 3600 + 45 * 60;
   const from = firstVisible + NPT_OFFSET;
