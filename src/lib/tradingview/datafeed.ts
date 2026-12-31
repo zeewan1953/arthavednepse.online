@@ -15,8 +15,8 @@
 
 import { subscribeUnifiedStream, getUnifiedStreamState, type MarketStreamState } from "@/lib/useMarketStream";
 import { reconcileReason } from "@/lib/tradingview/liveReconcile";
-import { nptDayStartSec } from "@/lib/charting/daily-time";
 import { isNepseSessionMinute } from "@/lib/charting/intraday-calendar";
+import { canFormDailyCandle } from "@/lib/charting/intraday-calendar";
 
 export type TvBar = {
   time: number;
@@ -122,9 +122,9 @@ function nptTradeDate(ms: number): string {
 }
 
 function dayStartMs(dateKey: string): number {
-  // 00:00 UTC-equivalent of the NPT trading date, so the chart (which only
-  // supports UTC) displays the correct NPT date.
-  return (nptDayStartSec(dateKey) + NPT_OFFSET_SEC) * 1000;
+  // Daily bars use 00:00 UTC of the trade date, the same timestamp the UDF
+  // history sends. TradingView applies the exchange timezone for display.
+  return Date.parse(`${dateKey}T00:00:00Z`);
 }
 
 function weekKey(isoDate: string): string {
@@ -380,10 +380,10 @@ export class NepseDatafeed {
           const bars: TvBar[] = [];
           const seen = new Set<number>();
           for (let i = 0; i < t.length; i++) {
-            // The charting library only supports UTC display, so shift the bar
-            // timestamp forward by the NPT offset (5:45) so the NPT trade date
-            // shows correctly on the chart's UTC axis.
-            const time = (Number(t[i]) + NPT_OFFSET_SEC) * 1000;
+            // UDF timestamps are exact UTC epochs (daily bars use 00:00 UTC of
+            // the trade date; intraday bars use the real session-bucket start).
+            // Do not shift them again in the browser.
+            const time = Number(t[i]) * 1000;
             const open = Number(o[i]);
             const high = Number(h[i]);
             const low = Number(l[i]);
@@ -689,31 +689,37 @@ export class NepseDatafeed {
     // timeframe and every symbol. Historical bars are never rewritten;
     // only the current bar is updated.
     const nowMs = Date.now();
+    const liveSessionMinute = isNepseSessionMinute(nowSec);
     for (const sub of this.subs.values()) {
+      if (!liveSessionMinute) continue;
       const row = state.rows.get(liveRowSymbol(sub.symbol));
       if (!row || row.ltp == null || !Number.isFinite(row.ltp) || row.ltp <= 0) continue;
       const ltp = row.ltp;
       let bar: TvBar | null = null;
       if (isDailyResolution(sub.resolution)) {
         const dateKey = nptTradeDate(nowMs);
+        if (!canFormDailyCandle(dateKey, nowSec)) continue;
         // Weekly and monthly bars are grouped by week/month, not by day, so
         // the live tick must land on the same bucket the history uses.
         let bucketDate = dateKey;
         if (sub.resolution === "1W") bucketDate = weekKey(dateKey);
         else if (sub.resolution === "1M") bucketDate = `${monthKey(dateKey)}-01`;
         const start = dayStartMs(bucketDate);
+        const dayOpen = row.open != null && Number.isFinite(row.open) && row.open > 0 ? row.open : ltp;
+        const dayHigh = row.high != null && Number.isFinite(row.high) && row.high > 0 ? Math.max(row.high, ltp) : ltp;
+        const dayLow = row.low != null && Number.isFinite(row.low) && row.low > 0 ? Math.min(row.low, ltp) : ltp;
         if (sub.lastBar && sub.lastBar.time >= start) {
           bar = {
             ...sub.lastBar,
-            high: Math.max(sub.lastBar.high, ltp),
-            low: Math.min(sub.lastBar.low, ltp),
+            high: Math.max(sub.lastBar.high, dayHigh),
+            low: Math.min(sub.lastBar.low, dayLow),
             close: ltp,
             ...(sub.resolution === "1D" && row.volume != null && row.volume > 0
               ? { volume: Math.max(Number(sub.lastBar.volume ?? 0), row.volume) }
               : {}),
           };
         } else if (!sub.lastBar || sub.lastBar.time < start) {
-          bar = { time: start, open: ltp, high: ltp, low: ltp, close: ltp };
+          bar = { time: start, open: dayOpen, high: dayHigh, low: dayLow, close: ltp };
         }
       } else {
         const minutes = Number(sub.resolution);

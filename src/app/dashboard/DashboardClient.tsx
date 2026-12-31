@@ -114,27 +114,26 @@ function AreaSparkline({
   );
 }
 
-// ─── Clean SVG Index Trend Chart from real /api/nepse-summary sparkline ──────
+// ─── Clean SVG Index Trend Chart (real series: 1D sparkline or daily closes) ──
 function IndexTrendChart({
   values,
   isUp,
   previousClose,
+  labels,
+  caption,
 }: {
   values: number[];
   isUp: boolean;
   previousClose?: number;
+  /** Date labels for daily ranges (first..last), used on the x axis. */
+  labels?: string[];
+  caption?: string;
 }) {
   if (!values || values.length < 2) {
     return (
-      <div className="flex h-[240px] flex-col items-center justify-center rounded-[8px] border border-dashed border-[#DCE6F5] bg-[#F4F8FF] text-center">
+      <div className="flex h-[220px] flex-col items-center justify-center rounded-[10px] border border-dashed border-[#DCE6F5] bg-[#F7FAFF] text-center">
         <p className="text-sm font-semibold text-[#10264B]">Index chart data loading or unavailable</p>
-        <p className="mt-1 text-xs text-[#7C8BA3]">Open the full licensed TradingView Advanced Chart for interactive candles.</p>
-        <Link
-          href="/chart?symbol=NEPSE"
-          className="mt-3 rounded-[8px] bg-[#0866E8] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0757C8]"
-        >
-          Open Advanced Chart
-        </Link>
+        <p className="mt-1 text-xs text-[#7C8BA3]">{caption ?? "Waiting for real NEPSE index prices."}</p>
       </div>
     );
   }
@@ -143,8 +142,8 @@ function IndexTrendChart({
   const h = 230;
   const padL = 12;
   const padR = 64;
-  const padT = 16;
-  const padB = 22;
+  const padT = 18;
+  const padB = 26;
   const min = Math.min(...values, previousClose && previousClose > 0 ? previousClose : Infinity);
   const max = Math.max(...values, previousClose && previousClose > 0 ? previousClose : -Infinity);
   const span = max - min || 1;
@@ -153,39 +152,77 @@ function IndexTrendChart({
   const yOf = (v: number) => padT + (1 - (v - min) / span) * plotH;
   const xOf = (i: number) => padL + (i / (values.length - 1)) * plotW;
 
-  const linePts = values.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
-  const areaPts = `${padL},${padT + plotH} ${linePts} ${padL + plotW},${padT + plotH}`;
+  // Smooth curve through the real points (no invented values between them).
+  const pts = values.map((v, i) => ({ x: xOf(i), y: yOf(v) }));
+  let linePath = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const c1x = p1.x + (p2.x - p0.x) / 6;
+    const c1y = p1.y + (p2.y - p0.y) / 6;
+    const c2x = p2.x - (p3.x - p1.x) / 6;
+    const c2y = p2.y - (p3.y - p1.y) / 6;
+    linePath += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  const areaPath = `${linePath} L ${(padL + plotW).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${padL} ${(padT + plotH).toFixed(1)} Z`;
   const stroke = isUp ? "#0AA64F" : "#E53945";
-  const fillColor = isUp ? "rgba(10, 166, 79, 0.12)" : "rgba(229, 57, 69, 0.12)";
+  const fillTop = isUp ? "rgba(10, 166, 79, 0.26)" : "rgba(229, 57, 69, 0.26)";
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => min + (1 - t) * span);
+  const lastPt = pts[pts.length - 1];
+  const firstPt = pts[0];
+  const lastVal = values[values.length - 1];
+  const gradId = "dash-index-area";
 
   return (
-    <div className="w-full overflow-hidden">
-      <svg viewBox={`0 0 ${w} ${h}`} className="h-[185px] w-full" preserveAspectRatio="none">
+    <div className="relative w-full overflow-hidden rounded-[10px] border border-[#E7EEF9] bg-gradient-to-b from-[#F9FBFF] to-white">
+      <svg viewBox={`0 0 ${w} ${h}`} className="h-[200px] w-full" preserveAspectRatio="none" role="img" aria-label={`NEPSE Index line chart, latest ${lastVal.toFixed(2)}`}>
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={fillTop} />
+            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+          </linearGradient>
+        </defs>
         {ticks.map((tv, i) => {
           const y = yOf(tv);
           return (
             <g key={i}>
-              <line x1={padL} x2={w - padR} y1={y} y2={y} stroke="#E7EDF5" strokeWidth={1} />
-              <text x={w - padR + 8} y={y + 4} fill="#526581" fontSize="11" fontWeight="500">
+              <line x1={padL} x2={w - padR} y1={y} y2={y} stroke="#EDF2F9" strokeWidth={1} />
+              <text x={w - padR + 8} y={y + 4} fill="#7C8BA3" fontSize="11" fontWeight="500">
                 {tv.toFixed(0)}
               </text>
             </g>
           );
         })}
         {previousClose && previousClose > 0 && previousClose >= min && previousClose <= max && (
-          <line
-            x1={padL}
-            x2={w - padR}
-            y1={yOf(previousClose)}
-            y2={yOf(previousClose)}
-            stroke="#7C8BA3"
-            strokeWidth={1}
-            strokeDasharray="4 4"
-          />
+          <g>
+            <line
+              x1={padL}
+              x2={w - padR}
+              y1={yOf(previousClose)}
+              y2={yOf(previousClose)}
+              stroke="#94A3B8"
+              strokeWidth={1}
+              strokeDasharray="4 4"
+            />
+            <text x={padL + 4} y={yOf(previousClose) - 4} fill="#94A3B8" fontSize="9.5" fontWeight="600">
+              Prev close {previousClose.toFixed(2)}
+            </text>
+          </g>
         )}
-        <polygon points={areaPts} fill={fillColor} />
-        <polyline points={linePts} fill="none" stroke={stroke} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={areaPath} fill={`url(#${gradId})`} />
+        <path d={linePath} fill="none" stroke={stroke} strokeWidth={2.3} strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={firstPt.x} cy={firstPt.y} r={2.4} fill={stroke} />
+        <circle cx={lastPt.x} cy={lastPt.y} r={7} fill={stroke} opacity={0.16} />
+        <circle cx={lastPt.x} cy={lastPt.y} r={3.6} fill="#fff" stroke={stroke} strokeWidth={2.2} />
+        {labels && labels.length === values.length && labels.length >= 2 && (
+          <g fill="#7C8BA3" fontSize="10" fontWeight="500">
+            <text x={padL} y={h - 7} textAnchor="start">{labels[0]}</text>
+            <text x={padL + plotW / 2} y={h - 7} textAnchor="middle">{labels[Math.floor(labels.length / 2)]}</text>
+            <text x={padL + plotW} y={h - 7} textAnchor="end">{labels[labels.length - 1]}</text>
+          </g>
+        )}
       </svg>
     </div>
   );
@@ -259,6 +296,11 @@ function MetricSummaryCard({
 
 type IndexResp = { index?: NepseIndex[]; subIndices?: NepseIndex[] };
 
+const INDEX_TIMEFRAMES = ["1D", "1W", "1M", "3M", "6M", "1Y"] as const;
+type IndexTimeframe = (typeof INDEX_TIMEFRAMES)[number];
+// Number of real daily bars shown for each range (trading days).
+const INDEX_TF_BARS: Record<Exclude<IndexTimeframe, "1D">, number> = { "1W": 5, "1M": 22, "3M": 66, "6M": 132, "1Y": 252 };
+
 function DashboardContent({
   initialMovers,
   initialStats,
@@ -279,6 +321,61 @@ function DashboardContent({
   const [moverTab, setMoverTab] = useState<"gainers" | "losers" | "volume" | "turnover">(
     focusParam === "losers" ? "losers" : "gainers",
   );
+  // Index chart timeframe: 1D uses today's real sparkline; longer ranges load
+  // real daily closes from the chart history API.
+  const [indexTf, setIndexTf] = useState<IndexTimeframe>("1D");
+  // Nepal (NPT) clock shown in place of the broken timeframe buttons.
+  const [nepalNow, setNepalNow] = useState<Date>(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNepalNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const nepalTime = nepalNow.toLocaleTimeString("en-US", {
+    timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true,
+  });
+  const nepalDate = nepalNow.toLocaleDateString("en-US", {
+    timeZone: "Asia/Kathmandu", weekday: "short", day: "2-digit", month: "short", year: "numeric",
+  });
+  const [tfDaily, setTfDaily] = useState<{ tf: IndexTimeframe; values: number[]; labels: string[] } | null>(null);
+  const [tfError, setTfError] = useState<string | null>(null);
+  const [tfLoading, setTfLoading] = useState(false);
+
+  useEffect(() => {
+    if (indexTf === "1D") {
+      setTfError(null);
+      setTfLoading(false);
+      return;
+    }
+    const bars = INDEX_TF_BARS[indexTf];
+    let alive = true;
+    setTfLoading(true);
+    setTfError(null);
+    fetch(`/api/chart/udf/history?symbol=${encodeURIComponent("NEPSE INDEX")}&resolution=1D&countback=${bars}&adjust=unadj`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Chart data unavailable (${r.status})`))))
+      .then((j) => {
+        if (!alive) return;
+        const values = Array.isArray(j?.c) ? (j.c as unknown[]).map(Number).filter((n) => Number.isFinite(n)) : [];
+        if (j?.s !== "ok" || values.length < 2) {
+          throw new Error(j?.errmsg || "No real index history found for this range.");
+        }
+        const times = Array.isArray(j?.t) ? (j.t as number[]) : [];
+        const labels = times.map((t) =>
+          new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "UTC", day: "2-digit", month: "short" }),
+        );
+        setTfDaily({ tf: indexTf, values, labels });
+      })
+      .catch((e) => {
+        if (!alive) return;
+        setTfDaily(null);
+        setTfError(e instanceof Error ? e.message : "Chart data unavailable");
+      })
+      .finally(() => {
+        if (alive) setTfLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [indexTf]);
 
   useEffect(() => {
     setMounted(true);
@@ -409,6 +506,14 @@ function DashboardContent({
   const nepseUp = liveNepsePct >= 0;
   const activeMovers = (movers?.[moverTab] ?? []).slice(0, 6);
   const spark = summary?.sparkline ?? [];
+  const isDailyTf = indexTf !== "1D";
+  const tfMatch = isDailyTf && tfDaily?.tf === indexTf ? tfDaily : null;
+  const chartValues = isDailyTf ? (tfMatch?.values ?? []) : spark;
+  const chartUp = isDailyTf
+    ? chartValues.length >= 2
+      ? chartValues[chartValues.length - 1] >= chartValues[0]
+      : nepseUp
+    : nepseUp;
 
   const moverHeading = useMemo(() => {
     switch (moverTab) {
@@ -525,37 +630,50 @@ function DashboardContent({
               </svg>
               NEPSE Index Chart
             </h2>
-            <div className="ref-tabs-scroll flex max-w-full items-center gap-1 pb-0.5">
-              {["1D", "1W", "1M", "3M", "6M", "1Y"].map((tf) => (
-                <Link
-                  key={tf}
-                  href={`/chart?symbol=NEPSE&interval=${tf}`}
-                  className="shrink-0 rounded-[6px] px-2.5 py-1 text-[11px] font-semibold transition-colors"
-                  style={
-                    tf === "1D"
-                      ? { background: "#0866E8", color: "#FFFFFF" }
-                      : { background: "#F4F8FF", color: "#526581" }
-                  }
-                >
-                  {tf}
-                </Link>
-              ))}
+            <div className="flex items-center gap-1.5">
+              <div className="rounded-[8px] border border-[#DCE6F5] bg-[#F4F8FF] px-2.5 py-1 text-right shadow-sm">
+                <div className="text-[11px] font-bold tabular-nums text-[#10264B]">{nepalTime}</div>
+                <div className="text-[9px] font-medium text-[#526581]">{nepalDate} · NPT</div>
+              </div>
+              <Link
+                href="/chart?symbol=NEPSE"
+                title="Open full chart"
+                aria-label="Open full chart"
+                className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-[#DCE6F5] bg-white px-2 text-[10.5px] font-bold text-[#10264B] transition-colors hover:border-[#0866E8] hover:text-[#0866E8]"
+              >
+                <svg width={12} height={12} viewBox="0 0 12 12" aria-hidden="true">
+                  <rect x="1" y="3" width="2" height="6" fill="#FF0000" />
+                  <rect x="5" y="1" width="2" height="8" fill="#008000" />
+                  <rect x="9" y="4" width="2" height="5" fill="#FF0000" />
+                </svg>
+                Chart
+              </Link>
             </div>
           </div>
           <IndexTrendChart
-            values={spark}
-            isUp={nepseUp}
-            previousClose={summary?.previousClose}
+            values={chartValues}
+            isUp={chartUp}
+            previousClose={isDailyTf ? undefined : summary?.previousClose}
+            labels={isDailyTf ? tfMatch?.labels : undefined}
+            caption={
+              isDailyTf
+                ? tfLoading
+                  ? "Loading real index history..."
+                  : tfError ?? "No real index history found for this range."
+                : undefined
+            }
           />
+          {isDailyTf && tfError && !tfLoading && (
+            <p className="mt-1.5 text-[11px] font-medium text-[#E53945]">
+              {tfError}
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE6F5] pt-2.5 text-[12px] text-[#526581]">
             <div className="flex flex-wrap items-center gap-4">
               <span>52W High: <strong className="tabular-nums text-[#10264B]">{fmt(summary?.week52High)}</strong></span>
               <span>52W Low: <strong className="tabular-nums text-[#10264B]">{fmt(summary?.week52Low)}</strong></span>
               <span>Unchanged: <strong className="tabular-nums text-[#10264B]">{fmtInt(summary?.flatCount)}</strong></span>
             </div>
-            <Link href="/chart?symbol=NEPSE" className="font-semibold text-[#0866E8] hover:underline">
-              Open Full TradingView Chart →
-            </Link>
           </div>
         </section>
 

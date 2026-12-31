@@ -313,6 +313,14 @@ export const MAIN_NAV: MainNavDef[] = [
     subTabs: [],
   },
   {
+    id: "ict-analysis",
+    label: "ICT Analysis",
+    href: "/ict-analysis",
+    icon: "activity",
+    matchPaths: ["/ict-analysis"],
+    subTabs: [],
+  },
+  {
     id: "data-analysis",
     label: "Data Analysis",
     href: "/data-analysis",

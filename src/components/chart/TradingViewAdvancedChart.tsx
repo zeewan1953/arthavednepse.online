@@ -347,13 +347,11 @@ async function focusStoredHistory(
   // Frame the recent bars so the last candle sits near the right edge with
   // a little breathing room. Use the actual span of the fetched bars (not
   // step*90, which over-zooms out when weekends create gaps between bars).
-  // Bar timestamps in the chart are UTC-shifted (NPT + 5:45) so the chart's
-  // UTC axis displays the correct NPT date. Adjust the visible-range bounds
-  // by the same offset.
+  // The datafeed passes through the exact UDF timestamps, so keep this range
+  // on that same unshifted timeline.
   // Show ALL fetched bars on screen so no candle or volume bar is hidden.
-  const NPT_OFFSET = 5 * 3600 + 45 * 60;
-  const from = times[0] + NPT_OFFSET;
-  const to = last + NPT_OFFSET + Math.max(step, 86_400) * 2;
+  const from = times[0];
+  const to = last + Math.max(step, 86_400) * 2;
   try {
     chart.setVisibleRange({ from: Math.floor(from), to: Math.ceil(to) });
   } catch {
@@ -604,7 +602,7 @@ export default function TradingViewAdvancedChart({
           withdateranges: true,
           // Balanced layout: clear candles + dedicated lower Volume pane with
           // breathing room on the right edge so the latest bar is crisp.
-          volumePaneSize: "large",
+          volumePaneSize: window.matchMedia("(max-width: 640px)").matches ? "medium" : "large",
           timeScale: {
             rightOffset: 6,
             barSpacing: 10,
@@ -612,20 +610,20 @@ export default function TradingViewAdvancedChart({
             maxBarSpacing: 40,
           },
           overrides: {
-            "mainSeriesProperties.candleStyle.upColor": "#00FF00",
-            "mainSeriesProperties.candleStyle.downColor": "#FF0033",
-            "mainSeriesProperties.candleStyle.borderUpColor": "#00FF00",
-            "mainSeriesProperties.candleStyle.borderDownColor": "#FF0033",
-            "mainSeriesProperties.candleStyle.wickUpColor": "#00FF00",
-            "mainSeriesProperties.candleStyle.wickDownColor": "#FF0033",
-            "mainSeriesProperties.hollowCandleStyle.upColor": "#00FF00",
-            "mainSeriesProperties.hollowCandleStyle.downColor": "#FF0033",
-            "mainSeriesProperties.hollowCandleStyle.borderUpColor": "#00FF00",
-            "mainSeriesProperties.hollowCandleStyle.borderDownColor": "#FF0033",
-            "mainSeriesProperties.hollowCandleStyle.wickUpColor": "#00FF00",
-            "mainSeriesProperties.hollowCandleStyle.wickDownColor": "#FF0033",
-            "mainSeriesProperties.barStyle.upColor": "#00C800",
-            "mainSeriesProperties.barStyle.downColor": "#FF0033",
+            "mainSeriesProperties.candleStyle.upColor": "#008000",
+            "mainSeriesProperties.candleStyle.downColor": "#FF0000",
+            "mainSeriesProperties.candleStyle.borderUpColor": "#008000",
+            "mainSeriesProperties.candleStyle.borderDownColor": "#FF0000",
+            "mainSeriesProperties.candleStyle.wickUpColor": "#008000",
+            "mainSeriesProperties.candleStyle.wickDownColor": "#FF0000",
+            "mainSeriesProperties.hollowCandleStyle.upColor": "#008000",
+            "mainSeriesProperties.hollowCandleStyle.downColor": "#FF0000",
+            "mainSeriesProperties.hollowCandleStyle.borderUpColor": "#008000",
+            "mainSeriesProperties.hollowCandleStyle.borderDownColor": "#FF0000",
+            "mainSeriesProperties.hollowCandleStyle.wickUpColor": "#008000",
+            "mainSeriesProperties.hollowCandleStyle.wickDownColor": "#FF0000",
+            "mainSeriesProperties.barStyle.upColor": "#008000",
+            "mainSeriesProperties.barStyle.downColor": "#FF0000",
             "paneProperties.background": "#FFFFFF",
             "paneProperties.backgroundType": "solid",
             "paneProperties.vertGridProperties.color": "#EEF2F7",
@@ -636,8 +634,8 @@ export default function TradingViewAdvancedChart({
             "scalesProperties.fontSize": 11,
           },
           studies_overrides: {
-            "volume.volume.color.0": "#FF0033",
-            "volume.volume.color.1": "#00FF00",
+            "volume.volume.color.0": "#FF0000",
+            "volume.volume.color.1": "#008000",
             "volume.volume.transparency": 0,
             "volume.precision": 2,
             "volume.volume.lineWidth": 2,
@@ -703,7 +701,7 @@ export default function TradingViewAdvancedChart({
             try {
               const existing = chart.getAllStudies?.() ?? [];
               if (!existing.some((s) => /volume/i.test(s.name))) {
-                void chart.createStudy("Volume", false, false, { "volume.volume.color.0": "#FF0033", "volume.volume.color.1": "#00FF00" }).catch(() => undefined);
+                void chart.createStudy("Volume", false, false, { "volume.volume.color.0": "#FF0000", "volume.volume.color.1": "#008000" }).catch(() => undefined);
               }
             } catch {
               /* optional */
@@ -772,7 +770,7 @@ export default function TradingViewAdvancedChart({
 
   return (
     <div className="flex h-[100dvh] min-h-0 flex-1 flex-col bg-white text-[#10264B]">
-      <header className="chart-toolbar flex h-[44px] shrink-0 items-center gap-2 border-b border-[#DCE6F5] bg-white px-2">
+      <header className="chart-toolbar flex h-[44px] shrink-0 items-center gap-2 overflow-x-hidden border-b border-[#DCE6F5] bg-white px-2">
         <a
           href="/dashboard"
           className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-sm font-bold text-[#10264B] hover:bg-[#EAF2FF]"
@@ -781,7 +779,7 @@ export default function TradingViewAdvancedChart({
           ←
         </a>
         <Logo size={24} className="hidden min-[400px]:inline-flex" />
-        <span className="shrink-0 whitespace-nowrap rounded bg-[#EAF2FF] px-2 py-0.5 text-[11px] font-bold text-[#0757C8]">
+        <span className="max-w-[88px] shrink-0 truncate whitespace-nowrap rounded bg-[#EAF2FF] px-2 py-0.5 text-[11px] font-bold text-[#0757C8]">
           {activeSym}
         </span>
         {lastBarMeta.vol != null && (
@@ -823,9 +821,10 @@ export default function TradingViewAdvancedChart({
             title="Toggle adjusted / unadjusted prices"
             aria-pressed={adjustMode === "adj"}
             onClick={() => setAdjustMode((m) => (m === "adj" ? "unadj" : "adj"))}
-            className={`grid h-7 min-w-[96px] place-items-center rounded-[6px] border text-[10.5px] font-bold ${adjustMode === "adj" ? "border-[#0866E8] bg-[#0866E8] text-white" : "border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"}`}
+            className={`grid h-7 min-w-[72px] place-items-center rounded-[6px] border px-1 text-[10px] font-bold sm:min-w-[96px] sm:text-[10.5px] ${adjustMode === "adj" ? "border-[#0866E8] bg-[#0866E8] text-white" : "border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"}`}
           >
-            {adjustMode === "adj" ? "Adjusted" : "Unadjusted"}
+            <span className="sm:hidden">{adjustMode === "adj" ? "Adj" : "Raw"}</span>
+            <span className="hidden sm:inline">{adjustMode === "adj" ? "Adjusted" : "Unadjusted"}</span>
           </button>
           <button
             type="button"
@@ -847,7 +846,12 @@ export default function TradingViewAdvancedChart({
       </header>
 
       <div className="relative min-h-0 flex-1">
-        <div ref={hostRef} className="absolute inset-0 [&_iframe]:!h-full [&_iframe]:!w-full" style={{ transition: "none" }} aria-label={`${CHART_NAME} — ${SECTION_NAME}`} />
+        <div
+          ref={hostRef}
+          className="absolute inset-0 overscroll-contain [&_iframe]:!h-full [&_iframe]:!w-full"
+          style={{ transition: "none" }}
+          aria-label={`${CHART_NAME} — ${SECTION_NAME}`}
+        />
 
         {status === "loading" && (
           <div className="absolute inset-0 z-20 grid place-items-center bg-white">

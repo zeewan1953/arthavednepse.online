@@ -11,7 +11,7 @@ import { getNepse, safeNepseCall } from "@/lib/nepse";
 import { nptDayKey, canFormDailyCandle } from "@/lib/charting/intraday-calendar";
 
 import { getStockDailyDirect, getIndexDailyDirect } from "@/lib/charting/nepse-direct";
-import { nptDayStartSec, nptDateOfSec } from "@/lib/charting/daily-time";
+import { nptDateOfSec } from "@/lib/charting/daily-time";
 
 import { fetchShareHubRecentDaily, fetchShareHubIndexCandles, fetchShareHubCompanyTicks } from "@/lib/dual-source";
 
@@ -95,11 +95,16 @@ export function aggregateIntraday(rows: { ts: number; open: number; high: number
 
 }
 
-/** UDF daily bar time: 00:00 NPT (Asia/Kathmandu) of the trade date. */
-
+/** UDF daily bar time: 00:00 UTC of the trade date.
+ *  TradingView reads daily bar timestamps as UTC midnight and applies the
+ *  symbol timezone (Asia/Kathmandu) only for display. Sending 00:00 NPT
+ *  (18:15 UTC the day before) shifted every candle one day back, so 29 Dec
+ *  appeared on 28 Dec and 23 Dec merged into 22 Dec. */
 export function barTime(tradeDate: string): number {
 
-  return nptDayStartSec(tradeDate);
+  const utc = Date.parse(`${tradeDate}T00:00:00Z`);
+
+  return Number.isFinite(utc) ? Math.floor(utc / 1000) : NaN;
 
 }
 
@@ -134,6 +139,12 @@ function realDailyRows(rows: BarRow[]): BarRow[] {
       [o, h, l, c].every((n) => Number.isFinite(n) && n > 0) &&
       h >= Math.max(o, c) && l <= Math.min(o, c) && h >= l;
   }).sort((a, b) => a.tradeDate.localeCompare(b.tradeDate));
+}
+
+function fakeFlatBar(r: BarRow): boolean {
+  if (r.open == null || r.high == null || r.low == null || r.close == null) return true;
+  const o = Number(r.open), h = Number(r.high), l = Number(r.low), c = Number(r.close);
+  return o === h && h === l && l === c && !(r.volume != null && Number(r.volume) > 0);
 }
 
 export function aggregateDaily(rows: BarRow[], resolution: "1D" | "1W" | "1M"): AggBar[] {
@@ -271,10 +282,10 @@ async function realIntraday(symbol: string, indexName: string | null, minutes: n
 
 const SHAREHUB_INDEX_NAMES: Record<string, string> = {
   "NEPSE INDEX": "NEPSE", "BANKING SUBINDEX": "BANKING",
-  "DEVELOPMENT BANK INDEX": "DEVELOPMENT BANK", "HYDROPOWER INDEX": "HYDROPOWER",
-  "FINANCE INDEX": "FINANCE", "HOTELS AND TOURISM INDEX": "HOTEL",
-  "LIFE INSURANCE": "LIFE INSURANCE", "MANUFACTURING AND PROCESSING": "MANUFACTURING",
-  "MICROFINANCE INDEX": "MICROFINANCE", "NON LIFE INSURANCE": "NON LIFE INSURANCE",
+  "DEVELOPMENT BANK INDEX": "DEVBANK", "HYDROPOWER INDEX": "HYDROPOWER",
+  "FINANCE INDEX": "FINANCE", "HOTELS AND TOURISM INDEX": "HOTELS",
+  "LIFE INSURANCE": "LIFEINSU", "MANUFACTURING AND PROCESSING": "MANUFACTURE",
+  "MICROFINANCE INDEX": "MICROFINANCE", "NON LIFE INSURANCE": "NONLIFEINSU",
   "OTHERS INDEX": "OTHERS", "TRADING INDEX": "TRADING",
 };
 
@@ -512,6 +523,7 @@ export async function buildHistory(
     // drawn as a real candle on a day the archive does not cover.
     for (const r of storedDays) {
       const o = Number(r.open), h = Number(r.high), l = Number(r.low), c = Number(r.close);
+      if (fakeFlatBar(r)) continue;
       const validStored =
         r.close != null && Number.isFinite(c) && c > 0 &&
         Number.isFinite(o) && o > 0 && Number.isFinite(h) && h > 0 && Number.isFinite(l) && l > 0 &&

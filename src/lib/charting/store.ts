@@ -644,7 +644,13 @@ export async function logQuality(rows: QualityRow[]): Promise<void> {
 /** Symbols the chart can show: listed stocks and indices. */
 export async function listChartSymbols(limit = 500): Promise<Array<{ symbol: string; kind: string; name: string }>> {
   return (await query(
-    "SELECT symbol, kind, name FROM symbols WHERE listed = TRUE OR listed = 1 ORDER BY CASE kind WHEN 'index' THEN 0 WHEN 'sector_index' THEN 1 ELSE 2 END, symbol LIMIT ?",
+    `SELECT symbol, kind, name FROM symbols
+     WHERE (listed = TRUE OR listed = 1)
+       AND (kind IN ('index','sector_index') OR EXISTS (SELECT 1 FROM ohlcv_daily d WHERE d.symbol = symbols.symbol))
+       AND LOWER(COALESCE(name,'')) NOT LIKE '%promoter%'
+       AND LOWER(COALESCE(name,'')) NOT LIKE '%promotor%'
+       AND LOWER(COALESCE(name,'')) NOT LIKE '%preference%'
+     ORDER BY CASE kind WHEN 'index' THEN 0 WHEN 'sector_index' THEN 1 ELSE 2 END, symbol LIMIT ?`,
     [limit],
   )) as Array<{ symbol: string; kind: string; name: string }>;
 }
@@ -680,7 +686,12 @@ export async function searchChartSymbols(q: string, limit = 30): Promise<SymbolI
   if (!term) return [];
   const rows = (await query(
     `SELECT symbol, name, kind, sector, listed FROM symbols
-     WHERE symbol LIKE ? OR UPPER(name) LIKE ?
+     WHERE (symbol LIKE ? OR UPPER(name) LIKE ?)
+       AND (listed = TRUE OR listed = 1)
+       AND (kind IN ('index','sector_index') OR EXISTS (SELECT 1 FROM ohlcv_daily d WHERE d.symbol = symbols.symbol))
+       AND LOWER(COALESCE(name,'')) NOT LIKE '%promoter%'
+       AND LOWER(COALESCE(name,'')) NOT LIKE '%promotor%'
+       AND LOWER(COALESCE(name,'')) NOT LIKE '%preference%'
      ORDER BY CASE WHEN kind IN ('index','sector_index') THEN 0 WHEN symbol LIKE ? THEN 1 ELSE 2 END, symbol
      LIMIT ?`,
     [`${term}%`, `%${term}%`, `${term}%`, limit],

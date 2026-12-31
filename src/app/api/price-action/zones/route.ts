@@ -11,6 +11,8 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const symbol = (url.searchParams.get("symbol") ?? "NABIL").toUpperCase();
   const tf = url.searchParams.get("tf") ?? "Daily";
+  const wantFib = url.searchParams.get("fib") !== "0";
+  const wantPivot = url.searchParams.get("pivot") !== "0";
   try {
     const rows = await getDailyBars(symbol, 0, 0, 300);
     const agg = aggregate(rows, tf);
@@ -40,12 +42,36 @@ export async function GET(req: Request) {
     }
     const sup = cluster(supports); const res = cluster(resistances);
     const lastClose = agg.length? agg[agg.length-1].close : null;
+    const periodHigh = agg.length? Math.max(...agg.map((r:any)=>r.high)) : null;
+    const periodLow = agg.length? Math.min(...agg.map((r:any)=>r.low)) : null;
+    const lastBar = agg.length? agg[agg.length-1] : null;
+    // Fibonacci levels (returned as `levels` so the chart draws them)
+    const fibLevels = (wantFib && periodHigh != null && periodLow != null)
+      ? [0,23.6,38.2,50,61.8,78.6,100].map(p => +(periodLow! + ((periodHigh!-periodLow!)*p/100)).toFixed(2))
+      : [];
+    // Pivot points (returned as `extra.levels`)
+    const pivotLevels = (wantPivot && lastBar)
+      ? (() => {
+          const pp = (lastBar.high+lastBar.low+lastBar.close)/3;
+          return [
+            +(lastBar.high + 2*(pp-lastBar.low)).toFixed(2),
+            +(pp + (lastBar.high-lastBar.low)).toFixed(2),
+            +(2*pp - lastBar.low).toFixed(2),
+            +pp.toFixed(2),
+            +(2*pp - lastBar.high).toFixed(2),
+            +(pp - (lastBar.high-lastBar.low)).toFixed(2),
+            +(lastBar.low - 2*(lastBar.high-pp)).toFixed(2),
+          ];
+        })()
+      : [];
     return Response.json({
       s: agg.length>=10?"ok":"pending", symbol, timeframe: tf, bars: agg.length,
       atr: +lastAtr.toFixed(2), zoneWidth: +zoneWidth.toFixed(2),
       supports: sup.map(x=>({level:+x.level.toFixed(2),touches:x.touches})),
       resistances: res.map(x=>({level:+x.level.toFixed(2),touches:x.touches})),
-      lastClose,
+      lastClose, periodHigh, periodLow, lastBar,
+      levels: fibLevels,
+      extra: { levels: pivotLevels },
     });
   } catch (e) {
     return Response.json({ s: "error", error: (e as Error)?.message ?? "Failed" }, { status: 502 });

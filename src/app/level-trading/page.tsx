@@ -148,7 +148,9 @@ export default function LevelTradingPage() {
 
 
       {/* TradingView-style interactive chart (stored data) */}
-      <TradingChart />
+      <div className="mb-3 h-[62vh] min-h-[320px] w-full overflow-hidden rounded-xl border border-border">
+        <TradingChart />
+      </div>
 
       {/* Market condition + last updated */}
       <div className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5">

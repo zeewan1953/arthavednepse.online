@@ -370,7 +370,7 @@ export default function TradingChart() {
     });
     chartRef.current = chart;
 
-    const candle = chart.addSeries(CandlestickSeries, { upColor: "#00FF00", downColor: "#FF0033", borderUpColor: "#00FF00", borderDownColor: "#FF0033", wickUpColor: "#00FF00", wickDownColor: "#FF0033" });
+    const candle = chart.addSeries(CandlestickSeries, { upColor: "#008000", downColor: "#FF0000", borderUpColor: "#008000", borderDownColor: "#FF0000", wickUpColor: "#008000", wickDownColor: "#FF0000" });
     const bar = chart.addSeries(BarSeries, { upColor: UP, downColor: DOWN, thinBars: false, visible: false });
     const line = chart.addSeries(LineSeries, { color: "#2962ff", lineWidth: 2, visible: false });
     const area = chart.addSeries(AreaSeries, { lineColor: "#2962ff", topColor: "rgba(41,98,255,0.25)", bottomColor: "rgba(41,98,255,0.02)", lineWidth: 2, visible: false });

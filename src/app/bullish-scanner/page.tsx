@@ -5,12 +5,14 @@ import {
   Chart as ChartJS,
   LinearScale,
   PointElement,
+  LineElement,
+  LineController,
   Tooltip,
   Legend,
 } from "chart.js";
 import { Scatter } from "react-chartjs-2";
 
-ChartJS.register(LinearScale, PointElement, Tooltip, Legend);
+ChartJS.register(LinearScale, PointElement, LineElement, LineController, Tooltip, Legend);
 
 type Row = {
   symbol: string;
@@ -106,7 +108,23 @@ export default function BullishScannerPage() {
       pointHoverBackgroundColor: COLOR_MAP[c],
       borderWidth: 0,
     }));
-    return { datasets };
+    // Three tier lines: bottom (very low), middle (somewhat bullish), top (strong).
+    const tierLines = [
+      { y: 25, label: "Very low", color: "#94a3b8" },
+      { y: 50, label: "Bullish", color: "#64748b" },
+      { y: 75, label: "Strong", color: "#334155" },
+    ].map((t) => ({
+      type: "line" as const,
+      label: t.label,
+      data: [{ x: 0, y: t.y }, { x: 100, y: t.y }],
+      borderColor: t.color,
+      borderDash: [6, 4],
+      borderWidth: 1.5,
+      pointRadius: 0,
+      fill: false,
+      tension: 0,
+    }));
+    return { datasets: [...datasets, ...tierLines] } as any;
   }, [rows]);
 
   const options = useMemo(() => ({

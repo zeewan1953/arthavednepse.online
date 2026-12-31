@@ -160,12 +160,6 @@ function PremiumSidebarInner({
       {groups.length === 0 && (
         <div className="px-3 py-6 text-center text-[12px] text-slate-400">No Results Found</div>
       )}
-      <div className="px-2 py-2 border-t border-slate-200">
-        <a href="/admin" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-slate-500 hover:bg-slate-100 hover:text-indigo-600 transition-all">
-          <span>⚙️</span>
-          <span>Admin Panel</span>
-        </a>
-      </div>
     </nav>
   );
 

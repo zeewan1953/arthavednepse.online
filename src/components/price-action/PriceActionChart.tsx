@@ -7,7 +7,7 @@ import {
 
 const RES: Record<string, string> = { Daily: "1D", Weekly: "1W", Monthly: "1M" };
 
-export default function PriceActionChart({ symbol, tf, height = 320, system }: { symbol: string; tf: string; height?: number; system?: string }) {
+export default function PriceActionChart({ symbol, tf, height = 320, system, showFib = true, showPivot = true }: { symbol: string; tf: string; height?: number; system?: string; showFib?: boolean; showPivot?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -36,9 +36,9 @@ export default function PriceActionChart({ symbol, tf, height = 320, system }: {
           timeScale: { borderColor: "#26344F" },
         });
         const series = chart.addSeries(CandlestickSeries, {
-          upColor: "#00FF00", downColor: "#FF0033",
-           borderUpColor: "#00FF00", borderDownColor: "#FF0033",
-           wickUpColor: "#00FF00", wickDownColor: "#FF0033",
+          upColor: "#008000", downColor: "#FF0000",
+           borderUpColor: "#008000", borderDownColor: "#FF0000",
+           wickUpColor: "#008000", wickDownColor: "#FF0000",
         });
         const data = j.t.map((t: number, i: number) => ({
           time: t as UTCTimestamp, open: j.o[i], high: j.h[i], low: j.l[i], close: j.c[i],
@@ -59,7 +59,7 @@ export default function PriceActionChart({ symbol, tf, height = 320, system }: {
         // System-specific fetch
         if (system) {
           try {
-            const r = await fetch(`/api/price-action/${system}?symbol=${encodeURIComponent(symbol)}&tf=${encodeURIComponent(tf)}`, { cache: "no-store", credentials: "include" });
+            const r = await fetch(`/api/price-action/${system}?symbol=${encodeURIComponent(symbol)}&tf=${encodeURIComponent(tf)}&fib=${showFib?1:0}&pivot=${showPivot?1:0}`, { cache: "no-store", credentials: "include" });
             const j = await r.json();
             if (j && j.s === "ok") {
               // zones: supports/resistances
@@ -130,7 +130,7 @@ export default function PriceActionChart({ symbol, tf, height = 320, system }: {
       window.removeEventListener("resize", onResize);
       if (chartRef.current) { chartRef.current.remove(); chartRef.current = null; }
     };
-  }, [symbol, tf, height, system]);
+  }, [symbol, tf, height, system, showFib, showPivot]);
 
   return (
     <div className="relative rounded-lg border border-border bg-surface overflow-hidden" style={{ height }}>

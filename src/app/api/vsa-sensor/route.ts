@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listStockSymbols, getDailyBars } from "@/lib/charting/store";
+import { queryRows, getDailyBars } from "@/lib/charting/store";
 import { detectVSA, computeSupportResistance, type Bar } from "@/lib/vsa";
 
 export const runtime = "nodejs";
@@ -14,7 +14,16 @@ type DataState = "valid" | "insufficient" | "no_data";
 
 export async function GET() {
   try {
-    const stocks = await listStockSymbols();
+    // Only normal equity shares: no debentures, mutual funds, promoter or
+    // preference shares. Those instruments are not analysed by VSA.
+    const stocks = (await queryRows(
+      `SELECT s.symbol, s.name, s.sector FROM symbols s
+        WHERE s.kind = 'stock' AND s.listed IN (1, TRUE) AND s.instrument_type = 'Equity'
+          AND LOWER(COALESCE(s.name, '')) NOT LIKE '%promoter%'
+          AND LOWER(COALESCE(s.name, '')) NOT LIKE '%promotor%'
+          AND LOWER(COALESCE(s.name, '')) NOT LIKE '%preference%'
+        ORDER BY s.symbol`,
+    )) as Array<{ symbol: string; name: string; sector: string | null }>;
     const indexBars = await getDailyBars("NEPSE INDEX", 0, 0, 30);
     const indexCloseNow = indexBars.length ? (indexBars[indexBars.length - 1].close ?? 0) : 0;
     const indexClose20 = indexBars.length >= 21 ? (indexBars[indexBars.length - 21].close ?? indexCloseNow) : indexCloseNow;
@@ -28,30 +37,16 @@ export async function GET() {
         batch.map(async (s) => {
           let bars: any[] = [];
           try {
-            bars = await getDailyBars(s.symbol, 0, 0, 60);
+            // Fetch enough history for the full 52-week high/low (252 bars).
+            bars = await getDailyBars(s.symbol, 0, 0, 300);
           } catch {
             bars = [];
           }
           if (!bars || bars.length === 0) {
-            return {
-              symbol: s.symbol,
-              name: s.name,
-              sector: s.sector,
-              dataState: "no_data" as DataState,
-              ltp: null,
-              high52: null,
-              low52: null,
-              dayHigh: null,
-              dayLow: null,
-              support: null,
-              resistance: null,
-              rs: null,
-              pattern: null,
-              bullish: null,
-              pressure: null,
-              note: "No historical daily bars available.",
-              asOf: null,
-            };
+            // Symbol has no real history in any source (old merged/delisted
+            // company). Leave it out of the table instead of showing a fake
+            // empty row; it is still counted in the report below.
+            return null;
           }
           if (bars.length < 5) {
             const last = bars[bars.length - 1];
@@ -125,7 +120,7 @@ export async function GET() {
       returned: rows.length,
       valid: rows.filter((r) => r.dataState === "valid").length,
       insufficient: rows.filter((r) => r.dataState === "insufficient").length,
-      noData: rows.filter((r) => r.dataState === "no_data").length,
+      noData: stocks.length - rows.length,
     };
 
     return NextResponse.json({ success: true, counts, data: rows });

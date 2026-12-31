@@ -86,16 +86,18 @@ if (tursoUrl && !DRY) {
 const INDEX_NAMES = {
   "NEPSE INDEX": "NEPSE",
   "BANKING SUBINDEX": "BANKING",
-  "DEVELOPMENT BANK INDEX": "DEVELOPMENT BANK",
+  "DEVELOPMENT BANK INDEX": "DEVBANK",
   "HYDROPOWER INDEX": "HYDROPOWER",
   "FINANCE INDEX": "FINANCE",
-  "HOTELS AND TOURISM INDEX": "HOTEL",
-  "LIFE INSURANCE": "LIFE INSURANCE",
-  "MANUFACTURING AND PROCESSING": "MANUFACTURING",
+  "HOTELS AND TOURISM INDEX": "HOTELS",
+  "LIFE INSURANCE": "LIFEINSU",
+  "MANUFACTURING AND PROCESSING": "MANUFACTURE",
   "MICROFINANCE INDEX": "MICROFINANCE",
-  "NON LIFE INSURANCE": "NON LIFE INSURANCE",
+  "NON LIFE INSURANCE": "NONLIFEINSU",
   "OTHERS INDEX": "OTHERS",
   "TRADING INDEX": "TRADING",
+  "MUTUAL FUND": "MUTUAL",
+  "SENSITIVE FLOAT INDEX": "SENFLOAT",
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -129,12 +131,18 @@ async function fetchDaily(chartSymbol, kind) {
       for (const r of rows) {
         const time = Number(r.time);
         const o = Number(r.open);
-        const h = Number(r.high);
-        const l = Number(r.low);
+        let h = Number(r.high);
+        let l = Number(r.low);
         const c = Number(r.close);
         if (![time, o, h, l, c].every((n) => Number.isFinite(n))) continue;
         if (o <= 0 || h <= 0 || l <= 0 || c <= 0) continue;
-        if (h < Math.max(o, c) || l > Math.min(o, c) || h < l) continue;
+        // Some source rows have high/low that do not contain open/close
+        // (e.g. NABIL 2012-01-02 low 882 > open 879). Dropping such a day
+        // left a hole in the middle of the chart. Widen only high/low so the
+        // real open and close stay exact, the same repair the chart uses.
+        h = Math.max(h, o, c);
+        l = Math.min(l, o, c);
+        if (h < l) continue;
         const v = Number(r.volume);
         bars.push({
           date: new Date(time).toISOString().slice(0, 10),

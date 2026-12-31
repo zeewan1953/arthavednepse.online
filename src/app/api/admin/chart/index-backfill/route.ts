@@ -83,7 +83,12 @@ async function handler(req: Request) {
         low: Number(c.lowIndex),
         close,
         prevClose: Number.isFinite(absChange) ? Number((close - absChange).toFixed(2)) : null,
-        volume: Number.isFinite(Number(c.turnoverVolume)) ? Number(c.turnoverVolume) : null,
+        // The chart's index volume is turnover in rupees, consistent with the
+        // ShareHub index feed. turnoverVolume is share quantity and is a
+        // different unit, which makes older bars disappear beside recent ones.
+        volume: Number.isFinite(Number(c.turnoverValue)) && Number(c.turnoverValue) > 0
+          ? Number(c.turnoverValue)
+          : null,
         turnover: Number.isFinite(Number(c.turnoverValue)) ? Number(c.turnoverValue) : null,
         trades: Number.isFinite(Number(c.totalTransaction)) ? Number(c.totalTransaction) : null,
       };

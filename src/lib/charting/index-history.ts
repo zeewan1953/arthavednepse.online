@@ -3,6 +3,7 @@ import { safeNepseCall, getNepse, cached } from "@/lib/nepse";
 import { getProviderId, findSymbol, getDailyBars } from "@/lib/charting/store";
 import { getIndexDaily } from "@/lib/db";
 import { isNepseTradingDay } from "@/lib/charting/calendar";
+import { isValidIndexBar } from "@/lib/charting/index-bar-validation";
 
 /**
  * Real index history for the chart.
@@ -113,17 +114,15 @@ export async function getArchivedIndexDays(indexName: string, limit = 2000): Pro
     return rows
       .map((r) => ({
         date: r.tradeDate,
-        // Do NOT fall back open to close: an archived row with open=0 is
-        // incomplete/corrupt and must not be drawn as a flat candle (e.g.
-        // Non Life Insurance Dec 28 showed 8963.65 as a flat candle). Such
-        // rows are filtered out below.
-        o: (Number(r.open) > 0 ? Number(r.open) : Number(r.close)) || 0,
+        // An archived row with no real open is incomplete/corrupt and must
+        // never become a flat candle by copying close into open.
+        o: Number(r.open) > 0 ? Number(r.open) : 0,
         h: num(r.high) ?? 0,
         l: num(r.low) ?? 0,
         c: num(r.close) ?? 0,
         v: r.volume,
       }))
-      .filter((b) => b.o>0&&b.l>0&&b.c>0&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c)&&isNepseTradingDay(b.date))
+      .filter((b) => isValidIndexBar(b) && isNepseTradingDay(b.date))
       .sort((a, b) => a.date.localeCompare(b.date));
   } catch {
     return [];
