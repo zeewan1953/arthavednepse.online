@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   const mode = (req.nextUrl.searchParams.get("mode") || "sector").toLowerCase();
   try {
     const datesRes = await execute(
-      `SELECT DISTINCT tradeDate FROM stock_daily_ohlcv ORDER BY tradeDate DESC LIMIT 2`,
+      `SELECT DISTINCT tradeDate FROM index_daily ORDER BY tradeDate DESC LIMIT 2`,
     );
     const dates = (datesRes.rows as any[]).map((r) => String(r.tradeDate).replace(/ .*$/, ""));
     const curDate = dates[0];
