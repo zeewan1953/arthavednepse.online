@@ -23,19 +23,20 @@ export async function GET(req: NextRequest) {
   const toTs = toStr ? parseInt(toStr) * 1000 : Date.now() + 86400000;
 
   try {
+    const fromDate = fromTs ? new Date(fromTs).toISOString().slice(0, 10) : "0000-00-00";
+    const toDate = new Date(toTs).toISOString().slice(0, 10);
     const result = await execute(
       `SELECT tradeDate, open, high, low, close, volume
        FROM stock_daily_ohlcv
        WHERE symbol = ?
          AND open > 0
+         AND tradeDate >= ?
+         AND tradeDate <= ?
        ORDER BY tradeDate ASC`,
-      [symbol]
+      [symbol, fromDate, toDate + " 23:59:59"]
     );
 
-    const rows = (result.rows as any[]).filter(r => {
-      const ts = new Date(r.tradeDate).getTime();
-      return ts >= fromTs && ts <= toTs;
-    });
+    const rows = result.rows as any[];
 
     if (rows.length === 0) {
       return NextResponse.json({ s: "no_data" });
