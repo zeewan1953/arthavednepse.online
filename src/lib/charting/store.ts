@@ -787,7 +787,7 @@ export async function getDailyBars(
  *  NEPSE INDEX a real volume series, since its own stored volume is sparse. */
 export async function getMarketDailyVolume(fromDate?: string, toDate?: string): Promise<Map<string, number>> {
   const rows = (await query(
-    "SELECT trade_date, COALESCE(SUM(volume), 0) AS v FROM ohlcv_daily WHERE symbol NOT LIKE '%INDEX%' AND trade_date >= ? AND trade_date <= ? GROUP BY trade_date",
+    "SELECT d.trade_date, COALESCE(SUM(d.volume), 0) AS v FROM ohlcv_daily d LEFT JOIN symbols s ON s.symbol = d.symbol WHERE (s.kind IS NULL OR s.kind NOT IN ('index','sector_index')) AND d.trade_date >= ? AND d.trade_date <= ? GROUP BY d.trade_date",
     [fromDate || "0000-01-01", toDate || "9999-12-31"],
   )) as any[];
   const m = new Map<string, number>();
