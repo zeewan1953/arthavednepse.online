@@ -432,10 +432,11 @@ export default function TradingViewAdvancedChart({
   const stream = useMarketStream();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [loadingBars, setLoadingBars] = useState(false);
-  const [lastBarMeta, setLastBarMeta] = useState<{ date: string | null; vol: number | null; close: number | null }>({
+  const [lastBarMeta, setLastBarMeta] = useState<{ date: string | null; vol: number | null; close: number | null; pct: number | null }>({
     date: null,
     vol: null,
     close: null,
+    pct: null,
   });
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState<{ label: string; at: string | null; active: boolean }>({
@@ -483,7 +484,7 @@ export default function TradingViewAdvancedChart({
         .then((result) => {
           setDataNote(result.note);
           setSparseBars(result.bars === 0 || result.bars === 1);
-          setLastBarMeta((prev) => ({ date: result.lastDate ?? prev.date, vol: result.lastVol ?? prev.vol, close: prev.close }));
+          setLastBarMeta((prev) => ({ date: result.lastDate ?? prev.date, vol: result.lastVol ?? prev.vol, close: prev.close, pct: prev.pct }));
         })
         .catch(() => undefined)
         .finally(() => setLoadingBars(false));
@@ -552,7 +553,7 @@ export default function TradingViewAdvancedChart({
             if (disposed) return;
             setDataNote(result.note);
             setSparseBars(result.bars === 0 || result.bars === 1);
-            setLastBarMeta((prev) => ({ date: result.lastDate ?? prev.date, vol: result.lastVol ?? prev.vol, close: prev.close }));
+            setLastBarMeta((prev) => ({ date: result.lastDate ?? prev.date, vol: result.lastVol ?? prev.vol, close: prev.close, pct: prev.pct }));
           })
           .catch(() => undefined);
       } catch {
@@ -583,13 +584,14 @@ export default function TradingViewAdvancedChart({
           onLoadingChange: (loading) => {
             if (!disposed) setLoadingBars(loading);
           },
-          onBarUpdate: ({ bar }) => {
+          onBarUpdate: ({ bar, pct }) => {
             if (disposed) return;
             const d = new Date(bar.time).toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });
             setLastBarMeta({
               date: d,
               vol: bar.volume != null && Number.isFinite(bar.volume) && bar.volume > 0 ? bar.volume : null,
               close: Number.isFinite(bar.close) ? bar.close : null,
+              pct: pct != null && Number.isFinite(pct) ? pct : null,
             });
           },
         });
@@ -724,7 +726,7 @@ export default function TradingViewAdvancedChart({
                 if (disposed) return;
                 setDataNote(result.note);
                 setSparseBars(result.bars === 0 || result.bars === 1);
-                setLastBarMeta((prev) => ({ date: result.lastDate ?? prev.date, vol: result.lastVol ?? prev.vol, close: prev.close }));
+                setLastBarMeta((prev) => ({ date: result.lastDate ?? prev.date, vol: result.lastVol ?? prev.vol, close: prev.close, pct: prev.pct }));
               })
               .catch(() => undefined);
           };
@@ -795,6 +797,18 @@ export default function TradingViewAdvancedChart({
             <span className="text-[#526581]">Vol</span>
             <span>{fmtVol(lastBarMeta.vol)}</span>
             {lastBarMeta.date && <span className="hidden text-[9.5px] font-medium text-[#64748B] sm:inline">· {lastBarMeta.date.slice(5)}</span>}
+          </span>
+        )}
+        {lastBarMeta.pct != null && (
+          <span
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10.5px] font-bold"
+            style={{
+              background: lastBarMeta.pct >= 0 ? "var(--positive-soft)" : "var(--negative-soft, #FDECEC)",
+              color: lastBarMeta.pct >= 0 ? "var(--positive)" : "var(--negative, #DC2626)",
+            }}
+            title="Day change from previous close (refreshes with each live tick)"
+          >
+            {lastBarMeta.pct >= 0 ? "+" : ""}{lastBarMeta.pct.toFixed(2)}%
           </span>
         )}
         {loadingBars && status === "ready" && (

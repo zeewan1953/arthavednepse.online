@@ -44,6 +44,7 @@ import { getIndexFirstOpens, repairIndexDailyOpens } from "@/lib/db";
 import { perfMark, perfLog } from "@/lib/telemetry/timing";
 import { upsertMarketLive } from "@/lib/db";
 import { marketWriteHappened } from "@/lib/gateway/notify";
+import { fetchNepseInsights, nepseInsightsToLiveRows, nepseInsightsTotals } from "@/lib/nepseinsights";
 
 /**
 
@@ -548,8 +549,17 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
 
       };
 
+      // Share volume total from NepseInsights (same source as price_live).
+      // The index volume bar now shows real traded shares, not turnover.
+      let indexShareVolume = 0;
+      try {
+        const niTotals = await fetchNepseInsights().then((ni) => (ni ? nepseInsightsTotals(ni) : null)).catch(() => null);
+        if (niTotals && niTotals.volume > 0) indexShareVolume = niTotals.volume;
+      } catch { /* keep 0 when the source is unavailable */ }
+
       if (mainRow) {
-      const r = mk("NEPSE Index", mainRow.current, mainRow.high, mainRow.low, mainRow.prevClose, mainRow.change, mainRow.perChange); if (r) indexRowsForHash.push(r);
+      const r = mk("NEPSE Index", mainRow.current, mainRow.high, mainRow.low, mainRow.prevClose, mainRow.change, mainRow.perChange);
+      if (r) { r.volume = indexShareVolume; indexRowsForHash.push(r); }
       state.lastIndex = {
         current: mainRow.current,
         change: mainRow.change,
@@ -703,6 +713,32 @@ export async function syncLiveOnce(reason = "timer"): Promise<{
       );
       marketWriteHappened("merolagani");
     } catch { /* the stocks and live_ohlc tables already hold the board */ }
+
+    // 1c) NepseInsights live board (new source: price_live + price_log joined
+    //     in one place). Stored in the same market_live table as its own
+    //     source, so every consumer reads one database instead of separate files.
+    try {
+      const ni = await fetchNepseInsights();
+      if (ni && ni.length) {
+        const niRows = nepseInsightsToLiveRows(ni);
+        await upsertMarketLive(
+          "nepseinsights",
+          niRows.map((r) => ({
+            symbol: r.symbol,
+            ltp: r.ltp,
+            pct: r.changePct,
+            volume: r.volume,
+            value: r.turnover,
+            open: r.open,
+            high: r.high,
+            low: r.low,
+            tradeDate,
+          })),
+          tradeDate,
+        );
+        marketWriteHappened("nepseinsights");
+      }
+    } catch { /* new source is best-effort and never blocks the sync */ }
     // 2) Today's daily OHLCV — ONLY the checked bars from the dual-source merge.
 
     //    Bad bars were dropped in buildCheckedDailyBars and are reported above.

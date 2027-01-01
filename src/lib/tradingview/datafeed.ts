@@ -162,7 +162,7 @@ type Sub = {
 
 export type DatafeedHooks = {
   onLoadingChange?: (loading: boolean) => void;
-  onBarUpdate?: (info: { symbol: string; resolution: string; bar: TvBar; count?: number }) => void;
+  onBarUpdate?: (info: { symbol: string; resolution: string; bar: TvBar; count?: number; pct?: number | null }) => void;
 };
 
 export class NepseDatafeed {
@@ -591,14 +591,17 @@ export class NepseDatafeed {
           // Also read totalValue (Rs turnover, matching NEPSE INDEX chart volume in Billions).
           let indexVal: number | null = null;
           let indexTurnover: number | null = null;
+          let indexVolume: number | null = null;
           try {
             const sr = await fetch("/api/nepse-summary", { cache: "no-store", credentials: "include", signal: AbortSignal.timeout(8_000) });
             if (sr.ok) {
-              const sj = (await sr.json()) as { nepseIndex?: number; totalValue?: number };
+              const sj = (await sr.json()) as { nepseIndex?: number; totalValue?: number; totalVolume?: number };
               const v = Number(sj?.nepseIndex);
               if (Number.isFinite(v) && v > 0) indexVal = v;
               const tv = Number(sj?.totalValue);
               if (Number.isFinite(tv) && tv > 0) indexTurnover = tv;
+              const tq = Number(sj?.totalVolume);
+              if (Number.isFinite(tq) && tq > 0) indexVolume = tq;
             }
           } catch { /* ignore */ }
           if (indexVal == null) {
@@ -616,7 +619,8 @@ export class NepseDatafeed {
             } catch { /* ignore */ }
           }
           if (indexVal != null) {
-            rows.set("NEPSE", { ltp: indexVal, pct: null, volume: indexTurnover, value: indexTurnover, open: null, high: null, low: null });
+            // Volume bar shows real traded SHARES; turnover value stays separate.
+            rows.set("NEPSE", { ltp: indexVal, pct: null, volume: indexVolume, value: indexTurnover, open: null, high: null, low: null });
           }
           if (!rows.size) return;
           const state: any = {
@@ -757,7 +761,7 @@ export class NepseDatafeed {
       if (!changed) continue;
             sub.lastBar = bar;
       sub.lastEmittedClose = bar.close;
-      this.hooks.onBarUpdate?.({ symbol: sub.symbol, resolution: sub.resolution, bar });
+      this.hooks.onBarUpdate?.({ symbol: sub.symbol, resolution: sub.resolution, bar, pct: row.pct ?? null });
       try {
         sub.onRealtime(bar);
       } catch {

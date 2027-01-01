@@ -2,6 +2,7 @@ import "server-only";
 import { getNepse, safeNepseCall } from "@/lib/nepse";
 import { fetchMeroLaganiSummary, calcMeroPercent, type MeroMarketSummary } from "@/lib/merolagani";
 import { summaryFromBoard, barsFromBoard, sampleWindow } from "@/lib/market/board-fallback";
+import { fetchNepseInsights, nepseInsightsToBoardRows } from "@/lib/nepseinsights";
 
 /**
  * Multi-source market data: NEPSE direct API + ShareHub public API + MeroLagani.
@@ -417,14 +418,23 @@ export async function buildCheckedDailyBars(opts: {
   const disagreements: BarIssue[] = [];
 
   if (!mero?.stock?.detail?.length) {
-    // Failover: MeroLagani gave no rows, but the official NEPSE direct board
-    // was already fetched in this tick. One dead provider must not freeze the
-    // board, the daily bars or the 1-minute collection. Same hard checks apply.
-    const fallbackSummary = summaryFromBoard(nepseLive, tradeDate);
+    // Failover: MeroLagani gave no rows. Try the official NEPSE direct board
+    // first, then the NepseInsights live feed (share volume + OHLC). One dead
+    // provider must not freeze the board, the daily bars or the 1-minute
+    // collection. Same hard checks apply to every source.
+    let boardRows = nepseLive;
+    let fallbackSummary = summaryFromBoard(boardRows, tradeDate);
+    if (!fallbackSummary) {
+      const ni = await fetchNepseInsights().catch(() => null);
+      if (ni && ni.length) {
+        boardRows = nepseInsightsToBoardRows(ni);
+        fallbackSummary = summaryFromBoard(boardRows, tradeDate);
+      }
+    }
     if (!fallbackSummary) {
       return { bars, rejected, disagreements, stats, date: tradeDate, mero, fallbackSummary: null };
     }
-    const fb = barsFromBoard(nepseLive, tradeDate);
+    const fb = barsFromBoard(boardRows, tradeDate);
     for (const b of fb.bars) {
       const issues = checkBar(b.symbol, b, tradeDate).filter(
         (i) => i !== "bad_volume" && i !== "bad_turnover",
@@ -440,6 +450,11 @@ export async function buildCheckedDailyBars(opts: {
     stats.nepseMatchedClose = bars.length;
     return { bars, rejected, disagreements, stats, date: tradeDate, mero, fallbackSummary };
   }
+
+  // Verify live board values against NepseInsights share volume when present.
+  // Disagreement is recorded; the primary (live board) value is kept.
+  const niLive = await fetchNepseInsights().catch(() => null);
+  const niBySymbol = new Map((niLive ?? []).map((r) => [r.symbol.toUpperCase(), r]));
 
   const turnoverBySymbol = new Map((mero.turnover?.detail ?? []).map((t) => [t.s, t]));
   const traded = mero.stock.detail.filter((s) => s.lp > 0 && s.q > 0);
@@ -498,6 +513,17 @@ export async function buildCheckedDailyBars(opts: {
       else disagreements.push({ symbol: s.s, issue: `close sharehub=${sh.close} kept=${bar.close}` });
       if (qtyAgree(bar.volume, sh.volume)) stats.sharehubMatchedQty++;
       else disagreements.push({ symbol: s.s, issue: `volume sharehub=${sh.volume} kept=${bar.volume}` });
+    }
+
+    // NepseInsights verification: share volume + LTP. Primary value is kept.
+    const ni = niBySymbol.get(s.s.toUpperCase());
+    if (ni) {
+      if (ni.ltp > 0 && !pricesAgree(bar.close, ni.ltp)) {
+        disagreements.push({ symbol: s.s, issue: `close nepseinsights=${ni.ltp} kept=${bar.close}` });
+      }
+      if (ni.volume > 0 && !qtyAgree(bar.volume, ni.volume)) {
+        disagreements.push({ symbol: s.s, issue: `volume nepseinsights=${ni.volume} kept=${bar.volume}` });
+      }
     }
 
     if (fatal.length) {

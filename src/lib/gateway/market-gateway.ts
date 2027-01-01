@@ -40,9 +40,9 @@ export type MarketFields = {
 
 export type MarketUpdate = { symbol: string; changes: Partial<MarketFields> };
 
-export type MarketChannel = "unified" | "merolagani" | "nepsealpha";
+export type MarketChannel = "unified" | "merolagani" | "nepsealpha" | "nepseinsights";
 
-export const MARKET_CHANNELS: MarketChannel[] = ["unified", "merolagani", "nepsealpha"];
+export const MARKET_CHANNELS: MarketChannel[] = ["unified", "merolagani", "nepsealpha", "nepseinsights"];
 
 export type MarketMessage = {
   type: "market_snapshot" | "market_delta";
@@ -131,6 +131,7 @@ const state: State =
       unified: emptyChannel("database"),
       merolagani: emptyChannel("merolagani"),
       nepsealpha: emptyChannel("nepsealpha"),
+      nepseinsights: emptyChannel("nepseinsights"),
     },
     started: false,
     timer: null,
@@ -398,15 +399,24 @@ export async function tickMarketGateway(force = false): Promise<{ changed: numbe
       ? applyBoard("nepsealpha", npa.rows, npa.tradeDate, "nepsealpha")
       : 0;
 
+    // 2b) NepseInsights board (price_live + price_log in one source).
+    const ni = await readSourceBoard("nepseinsights");
+    const niChanged = ni.rows.size
+      ? applyBoard("nepseinsights", ni.rows, ni.tradeDate, "nepseinsights")
+      : 0;
+
     // 3) Unified board: the MeroLagani board, plus any symbol that only the
-    //    NEPSE Alpha feed has. One view for the dashboard and the chart.
+    //    NEPSE Alpha / NepseInsights feeds have. One view for dashboard + chart.
     const unified = new Map(mero.rows);
     for (const [symbol, fields] of npa.rows) {
       if (!unified.has(symbol)) unified.set(symbol, fields);
     }
+    for (const [symbol, fields] of ni.rows) {
+      if (!unified.has(symbol)) unified.set(symbol, fields);
+    }
     const unifiedChanged = applyBoard("unified", unified, mero.tradeDate, "database");
 
-    const changed = meroChanged + npaChanged + unifiedChanged;
+    const changed = meroChanged + npaChanged + niChanged + unifiedChanged;
     state.ticks++;
     if (changed) state.deltaTicks++;
     state.lastError = null;
@@ -596,6 +606,13 @@ export async function gatewayHealth(): Promise<{
         status: sync.verifyShareHubChecked > 0 ? `matched ${sync.verifyMatchedClose}/${sync.verifyShareHubChecked}` : "no check yet",
       },
       "chart-db": { lastSuccessAt: iso(sync.lastSuccessAt), lastError: null, status: "index + stock bars written by live sync" },
+      nepseinsights: {
+        lastSuccessAt: iso(uni.lastSourceChangeAt ? Date.parse(uni.lastSourceChangeAt) : null),
+        lastError: null,
+        status: state.channels.nepseinsights.bySymbol.size
+          ? `${state.channels.nepseinsights.bySymbol.size} symbols`
+          : "no rows yet",
+      },
     },
   };
 }

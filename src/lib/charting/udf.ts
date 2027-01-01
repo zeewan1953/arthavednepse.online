@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getDailyBars, oldestBarDate, newestBarDate, findSymbol, getCorporateActions, type BarRow } from "@/lib/charting/store";
+import { getDailyBars, getMarketDailyVolume, oldestBarDate, newestBarDate, findSymbol, getCorporateActions, type BarRow } from "@/lib/charting/store";
 
 import { getIntradayCandles } from "@/lib/db";
 
@@ -588,6 +588,19 @@ export async function buildHistory(
       .filter((d) => (useCountback ? true : d.tradeDate >= fromDate) && d.tradeDate <= toDate);
 
     if (rows.length === 0) return { s: "no_data", errmsg: "No index trading data (NEPSE + archive both empty for this window)." };
+
+    // Volume bar shows real traded SHARES, not turnover. The NEPSE index's
+    // stored volume is the market turnover value; the share total is the sum
+    // of every stock's volume for that date (getMarketDailyVolume).
+    if (info.symbol.toUpperCase() === "NEPSE INDEX" && rows.length) {
+      const mv = await getMarketDailyVolume(rows[0].tradeDate, rows[rows.length - 1].tradeDate).catch(() => new Map<string, number>());
+      if (mv.size) {
+        rows = rows.map((r) => {
+          const sv = mv.get(r.tradeDate);
+          return sv != null && sv > 0 ? { ...r, volume: sv } : r;
+        });
+      }
+    }
 
     let bars = aggregateDaily(rows, resolution as "1D" | "1W" | "1M");
 
