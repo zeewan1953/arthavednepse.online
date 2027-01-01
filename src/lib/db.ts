@@ -75,21 +75,40 @@ if (nodeEnv !== "production" && !tursoUrl && !process.env.VERCEL) {
 
 // Cloudflare D1 (new production backend) wins when its binding exists; local
 // dev, tests and the old Turso backend keep their previous behaviour.
-const d1Client = (() => {
+let _d1Client: any = undefined;
+function getD1ClientLazy() {
+  if (_d1Client !== undefined) return _d1Client;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { getD1Client } = require("@/lib/d1") as typeof import("@/lib/d1");
-    return getD1Client("DB");
-  } catch {
-    return null;
+    _d1Client = getD1Client("DB");
+  } catch (e) {
+    console.error("[DB] getD1Client failed:", e);
+    _d1Client = null;
   }
-})();
+  return _d1Client;
+}
 
-export const db = d1Client
-  ? d1Client
-  : tursoUrl
-    ? createClient({ url: tursoUrl, authToken: tursoToken })
-    : createClient({ url: getDbUrl() });
+// Lazy db: resolve D1 binding on first use (when request context is available)
+let _dbInstance: any = null;
+function resolveDb() {
+  if (_dbInstance) return _dbInstance;
+  const d1 = getD1ClientLazy();
+  if (d1) { _dbInstance = d1; return _dbInstance; }
+  // Fall back to turso/local
+  if (tursoUrl) _dbInstance = createClient({ url: tursoUrl, authToken: tursoToken });
+  else _dbInstance = createClient({ url: getDbUrl() });
+  return _dbInstance;
+}
+import type { Client } from "@libsql/client";
+export const db: Client = new Proxy({} as any, {
+  get(_target, prop) {
+    const instance = resolveDb();
+    const val = instance[prop];
+    if (typeof val === "function") return val.bind(instance);
+    return val;
+  },
+});
 type SqlArgs = InArgs;
 // ─── Schema migrations ───────────────────────────────────────────────────
 async function migrateSchema(): Promise<void> {
