@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cached } from "@/lib/nepse";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -247,9 +248,9 @@ async function fetchNews(): Promise<NewsItem[]> {
 
 export async function GET() {
   try {
-    const news = await fetchNews();
-    return NextResponse.json({ news, updatedAt: Date.now() });
+    const news = await cached("news-all", 60_000, fetchNews);
+    return NextResponse.json({ news, updatedAt: Date.now() }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" } });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message, news: [] }, { status: 502 });
+    return NextResponse.json({ error: (e as Error).message, news: [] }, { status: 502, headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" } });
   }
 }

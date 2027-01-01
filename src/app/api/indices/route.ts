@@ -71,21 +71,21 @@ export async function GET() {
 
     if (!validIndex) {
       const stored = await storedIndices();
-      if (stored) return Response.json({ ...stored, source: "stored" });
-      return Response.json({ index: [], subIndices: [], source: "unavailable" }, { status: 503 });
+      if (stored) return Response.json({ ...stored, source: "stored" }, { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" } });
+      return Response.json({ index: [], subIndices: [], source: "unavailable" }, { status: 503, headers: { "Cache-Control": "public, s-maxage=5, stale-while-revalidate=15" } });
     }
 
     return Response.json({
       index: [nepseIndex],
       subIndices: validSubs ? subIndices : [],
       source: "nepse",
-    });
+    }, { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" } });
   } catch (e) {
     const stored = await storedIndices();
-    if (stored) return Response.json({ ...stored, source: "stored" });
+    if (stored) return Response.json({ ...stored, source: "stored" }, { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" } });
     return Response.json(
       { index: [], subIndices: [], source: "unavailable", error: (e as Error)?.message ?? "NEPSE unavailable" },
-      { status: 503 },
+      { status: 503, headers: { "Cache-Control": "public, s-maxage=5, stale-while-revalidate=15" } },
     );
   }
 }
