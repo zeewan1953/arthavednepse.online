@@ -1296,11 +1296,11 @@ export async function saveDailyOhlcv(date: string, rows: Array<{ symbol: string;
   const statements = rows.map((r) => ({
     sql: `INSERT INTO stock_daily_ohlcv(tradeDate, symbol, open, high, low, close, volume, value) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(tradeDate, symbol) DO UPDATE SET
-            open=CASE WHEN stock_daily_ohlcv.open > 0 THEN stock_daily_ohlcv.open ELSE excluded.open END,
-            high=max(stock_daily_ohlcv.high, excluded.high),
-            low=CASE WHEN stock_daily_ohlcv.low > 0 THEN min(stock_daily_ohlcv.low, excluded.low) ELSE excluded.low END,
+            open=excluded.open,
+            high=excluded.high,
+            low=excluded.low,
             close=excluded.close,
-            volume=max(stock_daily_ohlcv.volume, excluded.volume),
+            volume=excluded.volume,
             value=excluded.value`,
     args: [date, r.symbol, r.open, r.high, r.low, r.close, r.volume, r.value],
   }));
