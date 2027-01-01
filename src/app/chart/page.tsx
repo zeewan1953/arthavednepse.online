@@ -2,12 +2,8 @@
 import { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import NepseIndexBadge from "@/components/NepseIndexBadge";
 import { normalizeSymbol } from "@/lib/tradingview/datafeed";
 
-// The Charting Library is large. It is only fetched on this page, on the
-// client, after the shell renders — never on the server and never in the
-// dashboard bundle.
 const TradingViewAdvancedChart = dynamic(
   () => import("@/components/chart/TradingViewAdvancedChart"),
   {
@@ -31,10 +27,11 @@ function ChartPageInner() {
 
   return (
     <>
-      {/* Start the 52 KB loader before React hydrates the chart component. */}
       <link rel="preload" as="script" href="/charting_library/charting_library.js" />
-      <div className="fixed inset-0 z-[60] flex min-h-0 flex-col overflow-hidden bg-white">
-        <TradingViewAdvancedChart symbol={symbol} interval={interval} headerBadge={<NepseIndexBadge inline />} />
+      <div className="fixed inset-0 z-[60] flex min-h-0 overflow-hidden bg-white">
+        <div className="relative min-h-0 flex-1">
+          <TradingViewAdvancedChart symbol={symbol} interval={interval} />
+        </div>
       </div>
     </>
   );

@@ -1,0 +1,59 @@
+// NEW independent production deployment for https://arthavednepse.com
+// Old wrangler.jsonc (arthavednepse.online) is left untouched for rollback.
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": "./worker.ts",
+	"name": "arthavednepse-com",
+	"compatibility_date": "2026-12-23",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"vars": {
+		"NEXT_PUBLIC_BASE_URL": "https://arthavednepse.com",
+		"NEXT_PUBLIC_AUTH_ORIGIN": "https://arthavednepse.com",
+		"NEXT_PUBLIC_AUTH_ORIGINS": "https://arthavednepse.com",
+		"LIVEKIT_URL": "wss://arthaved-sjttconz.livekit.cloud",
+		"LIVEKIT_API_KEY": "APIsepLLA3N3tAH"
+	},
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"triggers": {
+		// UTC times. 09:25 UTC = 15:10 NPT (after market close).
+		"crons": [
+			"*/2 5-9 * * 1-5",
+			"*/5 5-9 * * 1-5",
+			"25 9 * * 1-5",
+			"0 13 * * 1-5",
+			"30 2 * * 1-5"
+		]
+	},
+	"services": [
+		{
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "arthavednepse-com"
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "arthavednepse-production",
+			"database_id": "5098d2ee-f76e-4232-b6d3-8de50195703a"
+		},
+		{
+			"binding": "CHART_DB",
+			"database_name": "arthavednepse-chart-production",
+			"database_id": "b90e4157-d9de-450b-a041-11d2bb431519"
+		}
+	],
+	"routes": [
+		{ "pattern": "arthavednepse.com", "custom_domain": true },
+		{ "pattern": "www.arthavednepse.com", "custom_domain": true },
+		{ "pattern": "api.arthavednepse.com", "custom_domain": true }
+	],
+	"images": {
+		"binding": "IMAGES"
+	}
+}

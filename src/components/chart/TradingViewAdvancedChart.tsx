@@ -304,10 +304,11 @@ function avShapeIds(chart: TvChart): string[] {
  */
 function fmtVol(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v) || v <= 0) return "—";
-  if (v >= 1e9) return `${(v / 1e9).toFixed(2)}B`;
-  if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
-  if (v >= 1e3) return `${(v / 1e3).toFixed(2)}K`;
-  return String(Math.round(v));
+  // Always express volume in billions (B) so the unit never changes.
+  const b = v / 1e9;
+  if (b >= 1) return `${b.toFixed(2)}B`;
+  if (b >= 0.01) return `${b.toFixed(3)}B`;
+  return `${b.toFixed(4)}B`;
 }
 
 async function focusStoredHistory(
@@ -776,105 +777,8 @@ export default function TradingViewAdvancedChart({
 
 
   return (
-    <div className="flex h-[100dvh] min-h-0 flex-1 flex-col bg-white text-[#10264B]">
-      <header className="chart-toolbar flex h-[44px] shrink-0 items-center gap-2 overflow-x-hidden border-b border-[#DCE6F5] bg-white px-2">
-        <a
-          href="/dashboard"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-sm font-bold text-[#10264B] hover:bg-[#EAF2FF]"
-          aria-label="Back to dashboard"
-        >
-          ←
-        </a>
-        <Logo size={24} className="hidden min-[400px]:inline-flex" />
-        <span className="max-w-[88px] shrink-0 truncate whitespace-nowrap rounded bg-[#EAF2FF] px-2 py-0.5 text-[11px] font-bold text-[#0757C8]">
-          {activeSym}
-        </span>
-        {lastBarMeta.vol != null && (
-          <span
-            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[#DCE6F5] bg-[#F8FBFF] px-1.5 py-0.5 text-[10.5px] font-bold text-[#10264B]"
-            title={lastBarMeta.date ? `Volume on ${lastBarMeta.date} (raw: ${Math.round(lastBarMeta.vol).toLocaleString("en-US")})` : undefined}
-          >
-            <span className="text-[#526581]">Vol</span>
-            <span>{fmtVol(lastBarMeta.vol)}</span>
-            {lastBarMeta.date && <span className="hidden text-[9.5px] font-medium text-[#64748B] sm:inline">· {lastBarMeta.date.slice(5)}</span>}
-          </span>
-        )}
-        {lastBarMeta.pct != null && (
-          <span
-            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10.5px] font-bold"
-            style={{
-              background: lastBarMeta.pct >= 0 ? "var(--positive-soft)" : "var(--negative-soft, #FDECEC)",
-              color: lastBarMeta.pct >= 0 ? "var(--positive)" : "var(--negative, #DC2626)",
-            }}
-            title="Day change from previous close (refreshes with each live tick)"
-          >
-            {lastBarMeta.pct >= 0 ? "+" : ""}{lastBarMeta.pct.toFixed(2)}%
-          </span>
-        )}
-        {loadingBars && status === "ready" && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EAF2FF] px-2 py-0.5 text-[10px] font-semibold text-[#0757C8]">
-            <span className="h-2 w-2 animate-spin rounded-full border border-[#0866E8] border-t-transparent" />
-            Syncing…
-          </span>
-        )}
-
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
-          {headerBadge}
-          <span
-            className="flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
-            style={
-              live.active
-                ? { background: "var(--positive-soft)", color: "var(--positive)" }
-                : { background: "var(--blue-050)", color: "var(--text-secondary)" }
-            }
-          >
-            <span
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ background: live.active ? "var(--positive)" : "var(--text-muted)" }}
-            />
-            {live.label}
-            {live.at ? ` · ${live.at}` : ""}
-          </span>
-          <button
-            type="button"
-            title="Show adjusted prices"
-            aria-pressed={adjustMode === "adj"}
-            onClick={() => setAdjustMode("adj")}
-            className={`grid h-7 min-w-[64px] place-items-center rounded-[6px] border px-1 text-[10px] font-bold sm:min-w-[80px] sm:text-[10.5px] ${adjustMode === "adj" ? "border-[#0866E8] bg-[#0866E8] text-white" : "border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"}`}
-          >
-            <span className="sm:hidden">Adj</span>
-            <span className="hidden sm:inline">Adjusted</span>
-          </button>
-          <button
-            type="button"
-            title="Show unadjusted prices"
-            aria-pressed={adjustMode === "unadj"}
-            onClick={() => setAdjustMode("unadj")}
-            className={`grid h-7 min-w-[64px] place-items-center rounded-[6px] border px-1 text-[10px] font-bold sm:min-w-[80px] sm:text-[10.5px] ${adjustMode === "unadj" ? "border-[#0866E8] bg-[#0866E8] text-white" : "border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"}`}
-          >
-            <span className="sm:hidden">Raw</span>
-            <span className="hidden sm:inline">Unadjusted</span>
-          </button>
-          <button
-            type="button"
-            title="Fullscreen"
-            aria-label="Toggle fullscreen"
-            onClick={() => {
-              try {
-                if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-                else document.exitFullscreen?.();
-              } catch { /* ignore */ }
-            }}
-            className="grid h-7 w-7 place-items-center rounded-[6px] border border-[#DCE6F5] bg-[#F4F8FF] text-[#526581] hover:bg-[#EAF2FF] hover:text-[#10264B]"
-          >
-            <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3" />
-            </svg>
-          </button>
-        </div>
-      </header>
-
-      <div className="relative min-h-0 flex-1">
+    <div className="relative h-[100dvh] min-h-0 flex-1 bg-white text-[#10264B]">
+      <div className="absolute inset-0">
         <div
           ref={hostRef}
           className="absolute inset-0 overscroll-contain [&_iframe]:!h-full [&_iframe]:!w-full"

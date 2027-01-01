@@ -73,9 +73,23 @@ if (nodeEnv !== "production" && !tursoUrl && !process.env.VERCEL) {
   );
 }
 
-export const db = tursoUrl
-  ? createClient({ url: tursoUrl, authToken: tursoToken })
-  : createClient({ url: getDbUrl() });
+// Cloudflare D1 (new production backend) wins when its binding exists; local
+// dev, tests and the old Turso backend keep their previous behaviour.
+const d1Client = (() => {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getD1Client } = require("@/lib/d1") as typeof import("@/lib/d1");
+    return getD1Client("DB");
+  } catch {
+    return null;
+  }
+})();
+
+export const db = d1Client
+  ? d1Client
+  : tursoUrl
+    ? createClient({ url: tursoUrl, authToken: tursoToken })
+    : createClient({ url: getDbUrl() });
 type SqlArgs = InArgs;
 // ─── Schema migrations ───────────────────────────────────────────────────
 async function migrateSchema(): Promise<void> {

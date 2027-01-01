@@ -74,6 +74,20 @@ function assertNotProdDb(url: string | undefined, label: string): void {
 
 async function init(): Promise<void> {
   if (engine) return;
+  // New production backend: Cloudflare D1 binding CHART_DB. Falls through to
+  // the existing Postgres / Turso / local SQLite paths when it is absent.
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getD1Client } = require("@/lib/d1") as typeof import("@/lib/d1");
+    const d1 = getD1Client("CHART_DB");
+    if (d1) {
+      libsql = d1;
+      engine = "libsql";
+      return;
+    }
+  } catch {
+    /* not in a Worker; use the existing paths */
+  }
   assertNotProdDb(process.env.CHART_DATABASE_URL, "CHART_DATABASE_URL");
   assertNotProdDb(process.env.CHART_TURSO_DATABASE_URL, "CHART_TURSO_DATABASE_URL");
   if (process.env.CHART_DATABASE_URL) {
@@ -233,6 +247,25 @@ export async function upsertSymbols(rows: SymbolRow[]): Promise<number> {
     } finally {
       client?.release?.();
     }
+  }
+
+  if (engine === "libsql" && libsql) {
+    const batch = rows.map((r) => ({
+      sql: `INSERT INTO symbols (symbol, name, sector, kind, listed, instrument_type, provider_id, first_trade, last_seen, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(symbol) DO UPDATE SET
+              name = excluded.name,
+              sector = excluded.sector,
+              kind = excluded.kind,
+              listed = excluded.listed,
+              instrument_type = excluded.instrument_type,
+              provider_id = COALESCE(excluded.provider_id, symbols.provider_id),
+              last_seen = excluded.last_seen,
+              updated_at = excluded.updated_at`,
+      args: [r.symbol, r.name, r.sector, r.kind, r.listed ? 1 : 0, r.instrumentType, r.providerId ?? null, null, now, now] as any,
+    }));
+    await libsql.batch(batch, "write");
+    return rows.length;
   }
 
   const stmt = lite!.prepare(

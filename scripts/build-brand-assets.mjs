@@ -1,10 +1,10 @@
 // Build brand assets for Arthaved Nepse from the supplied logo image.
-// Source: .cloud-attachments/<hash>.webp  (1600x800, white background)
+// Source: .cloud-attachments/62d89451098c3183c5bd5c784c5a131c4d7361862f6a6953018144eccdde3021.webp (white background)
 import sharp from "sharp";
 import fs from "node:fs";
 import path from "node:path";
 
-const SRC = path.resolve("../.cloud-attachments/a15581107f714cbf1c767ecfa46bfa96c9b540c204322d117a57448cba81380d.webp");
+const SRC = path.resolve("../.cloud-attachments/62d89451098c3183c5bd5c784c5a131c4d7361862f6a6953018144eccdde3021.webp");
 const OUT = path.resolve("public");
 if (!fs.existsSync(SRC)) { console.error("missing source", SRC); process.exit(1); }
 
@@ -19,6 +19,11 @@ await sharp(SRC)
   .toFile(path.join(OUT, "arthaved-nepse-logo.webp"));
 await sharp(SRC)
   .trim({ threshold: 12 })
+  .resize({ width: 900 })
+  .webp({ quality: 92 })
+  .toFile(path.join(OUT, "arthaved-nepse-market-logo.webp"));
+await sharp(SRC)
+  .trim({ threshold: 12 })
   .resize({ width: 1200 })
   .png({ compressionLevel: 9 })
   .toFile(path.join(OUT, "arthaved-nepse-logo.png"));
@@ -27,7 +32,7 @@ await sharp(SRC)
 const trimmed = await sharp(SRC).trim({ threshold: 12 }).png().toBuffer();
 const tm0 = await sharp(trimmed).metadata();
 const half = await sharp(trimmed)
-  .extract({ left: 0, top: 0, width: Math.round(tm0.width * 0.35), height: tm0.height })
+  .extract({ left: 0, top: 0, width: Math.round(tm0.width * 0.45), height: tm0.height })
   .trim({ threshold: 12 })
   .png()
   .toBuffer();
