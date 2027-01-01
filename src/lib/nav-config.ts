@@ -255,6 +255,14 @@ export const MAIN_NAV: MainNavDef[] = [
     matchPaths: ["/sector-rotation"],
     subTabs: [],
   },
+  {
+    id: "moving-scatter",
+    label: "NEPSE Moving Scatter",
+    href: "/moving-scatter",
+    icon: "chart",
+    matchPaths: ["/moving-scatter"],
+    subTabs: [],
+  },
 
   {
     id: "order-flow",
